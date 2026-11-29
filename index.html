@@ -417,7 +417,7 @@ function normalizeSpokenCode(text, language) {
 
   const words = text
   .toLowerCase()
-  .replace(/[‐‑‒–—−]/g, " dash ")
+  .replace(/[------]/g, " dash ")
   .replace(/[.,!?]/g, "")
   .split(/\s+/)
   .filter(Boolean);
