@@ -416,10 +416,11 @@ function normalizeSpokenCode(text, language) {
 
 
   const words = text
-    .toLowerCase()
-    .replace(/[.,!?]/g, "")
-    .split(/\s+/)
-    .filter(Boolean);
+  .toLowerCase()
+  .replace(/[‐‑‒–—−]/g, " dash ")
+  .replace(/[.,!?]/g, "")
+  .split(/\s+/)
+  .filter(Boolean);
 
   const normalized = words.map(word => {
 
