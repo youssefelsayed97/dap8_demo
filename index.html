@@ -1,0 +1,557 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Voice to QR Generator</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      min-height: 100vh;
+      background: #f3f5f8;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .container {
+      background: white;
+      width: 100%;
+      max-width: 440px;
+      padding: 28px;
+      border-radius: 16px;
+      box-shadow: 0 5px 25px rgba(0,0,0,.08);
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 24px;
+      margin-top: 0;
+    }
+
+    .subtitle {
+      color: #777;
+      margin-bottom: 25px;
+    }
+
+    select, input {
+      width: 100%;
+      padding: 15px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 17px;
+      margin: 10px 0;
+      background: white;
+    }
+
+    input {
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .primary {
+      background: #1769e0;
+      color: white;
+    }
+
+    .voice {
+      background: #16834a;
+      color: white;
+    }
+
+    .secondary {
+      background: #e9edf3;
+      color: #222;
+    }
+
+    #status {
+      color: #666;
+      font-size: 14px;
+      margin: 15px 0;
+      min-height: 20px;
+    }
+
+    #result {
+      display: none;
+      margin-top: 25px;
+      padding-top: 20px;
+      border-top: 1px solid #eee;
+    }
+
+    #qrcode {
+      display: flex;
+      justify-content: center;
+      margin: 20px auto;
+    }
+
+    #qrcode img,
+    #qrcode canvas {
+      max-width: 100%;
+      height: auto;
+    }
+
+    #resourceId {
+      font-size: 12px;
+      color: #777;
+      word-break: break-all;
+    }
+
+    #error {
+      display: none;
+      color: #c62828;
+      margin-top: 15px;
+      font-size: 14px;
+    }
+
+    .hint {
+      color: #888;
+      font-size: 12px;
+      margin-top: 15px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>🎙️ Voice to QR</h1>
+
+  <p class="subtitle">
+    Generate location QR codes using your voice
+  </p>
+
+  <label for="languageSelect">Recognition Language</label>
+
+  <select id="languageSelect">
+    <option value="en-US">English</option>
+    <option value="de-DE">Deutsch</option>
+  </select>
+
+  <button id="voiceBtn" class="voice">
+    🎤 Speak Location Code 🎤
+  </button>
+
+  <p id="status">
+    Press the microphone and speak your code
+  </p>
+
+  <input
+    type="text"
+    id="locationInput"
+    placeholder="Example: A1-3B"
+    autocomplete="off"
+  >
+
+  <button id="generateBtn" class="primary">
+    Generate QR Code
+  </button>
+
+  <div id="error"></div>
+
+  <div id="result">
+
+    <h2 id="locationName"></h2>
+
+    <div id="qrcode"></div>
+
+    <p>Resource ID:</p>
+
+    <p id="resourceId"></p>
+
+    <button id="downloadBtn" class="secondary">
+      Download QR Code
+    </button>
+
+  </div>
+
+  <p class="hint">
+    Microphone access requires HTTPS and browser permission.
+  </p>
+
+</div>
+
+
+<!-- QR Code library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<!-- Original location data -->
+<script src="https://workshopbox.github.io/stem2.0/locations_data.js"></script>
+
+
+<script>
+
+// =====================================
+// DOM ELEMENTS
+// =====================================
+
+const voiceBtn = document.getElementById("voiceBtn");
+const locationInput = document.getElementById("locationInput");
+const generateBtn = document.getElementById("generateBtn");
+const statusText = document.getElementById("status");
+const errorDiv = document.getElementById("error");
+const resultDiv = document.getElementById("result");
+const qrDiv = document.getElementById("qrcode");
+const languageSelect = document.getElementById("languageSelect");
+
+
+// =====================================
+// SPEECH RECOGNITION
+// =====================================
+
+const SpeechRecognition =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
+
+let recognition = null;
+
+if (SpeechRecognition) {
+
+  recognition = new SpeechRecognition();
+
+  recognition.lang = languageSelect.value;
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 5;
+
+  languageSelect.addEventListener("change", () => {
+    recognition.lang = languageSelect.value;
+  });
+
+  recognition.onstart = () => {
+    voiceBtn.textContent = "Listening...";
+    voiceBtn.disabled = true;
+    statusText.textContent = "Speak your location code...";
+  };
+
+  recognition.onresult = (event) => {
+
+    const spokenText =
+      event.results[0][0].transcript;
+
+    const normalizedCode =
+      normalizeSpokenCode(
+        spokenText,
+        languageSelect.value
+      );
+
+    locationInput.value = normalizedCode;
+
+    statusText.textContent =
+      "Heard: " + spokenText +
+      " | Converted: " + normalizedCode;
+
+    generateQRCode();
+  };
+
+  recognition.onerror = (event) => {
+
+    statusText.textContent =
+      "Speech error: " + event.error;
+
+  };
+
+  recognition.onend = () => {
+
+    voiceBtn.textContent = "🎤 Speak Location Code";
+    voiceBtn.disabled = false;
+
+  };
+
+  voiceBtn.addEventListener("click", () => {
+
+    try {
+      recognition.lang = languageSelect.value;
+      recognition.start();
+    } catch (error) {
+      statusText.textContent = "Please try again.";
+    }
+
+  });
+
+} else {
+
+  voiceBtn.disabled = true;
+
+  statusText.textContent =
+    "Speech recognition is not supported. Please type the code.";
+
+}
+
+
+// =====================================
+// CODE NORMALIZATION
+// =====================================
+
+function normalizeSpokenCode(text, language) {
+
+  const dictionary = {
+
+    // English letters
+    "ay": "A",
+    "bee": "B",
+    "be": "B",
+    "see": "C",
+    "sea": "C",
+    "dee": "D",
+    "ee": "E",
+    "eff": "F",
+    "gee": "G",
+    "aitch": "H",
+    "aitch": "H",
+    "eye": "I",
+    "jay": "J",
+    "kay": "K",
+    "el": "L",
+    "ell": "L",
+    "em": "M",
+    "en": "N",
+    "oh": "O",
+    "pee": "P",
+    "cue": "Q",
+    "queue": "Q",
+    "are": "R",
+    "ess": "S",
+    "tee": "T",
+    "you": "U",
+    "vee": "V",
+    "doubleyou": "W",
+    "ex": "X",
+    "why": "Y",
+    "zee": "Z",
+    "zed": "Z",
+
+    // German letters
+    "ah": "A",
+    "beh": "B",
+    "bäh": "B",
+    "tseh": "C",
+    "tse": "C",
+    "deh": "D",
+    "eh": "E",
+    "eff": "F",
+    "geh": "G",
+    "hah": "H",
+    "ih": "I",
+    "jott": "J",
+    "kah": "K",
+    "ell": "L",
+    "em": "M",
+    "en": "N",
+    "oh": "O",
+    "peh": "P",
+    "kuh": "Q",
+    "er": "R",
+    "ess": "S",
+    "teh": "T",
+    "uh": "U",
+    "fau": "V",
+    "veh": "W",
+    "iks": "X",
+    "ypsilon": "Y",
+    "zett": "Z",
+
+    // English numbers
+    "zero": "0",
+    "one": "1",
+    "won": "1",
+    "two": "2",
+    "to": "2",
+    "too": "2",
+    "three": "3",
+    "four": "4",
+    "for": "4",
+    "five": "5",
+    "six": "6",
+    "seven": "7",
+    "eight": "8",
+    "nine": "9",
+
+    // German numbers
+    "null": "0",
+    "eins": "1",
+    "ein": "1",
+    "eine": "1",
+    "zwei": "2",
+    "drei": "3",
+    "vier": "4",
+    "fünf": "5",
+    "funf": "5",
+    "sechs": "6",
+    "sieben": "7",
+    "acht": "8",
+    "neun": "9",
+
+    // Separators
+    "dash": "-",
+    "hyphen": "-",
+    "minus": "-",
+    "bindestrich": "-",
+    "strich": "-"
+  };
+
+
+  const words = text
+    .toLowerCase()
+    .replace(/[.,!?]/g, "")
+    .split(/\s+/)
+    .filter(Boolean);
+
+  const normalized = words.map(word => {
+
+    if (dictionary[word] !== undefined) {
+      return dictionary[word];
+    }
+
+    // Preserve already recognized letters and numbers
+    if (/^[a-z0-9-]+$/i.test(word)) {
+      return word.toUpperCase();
+    }
+
+    return "";
+
+  });
+
+  return normalized.join("");
+}
+
+
+// =====================================
+// QR CODE GENERATION
+// =====================================
+
+function generateQRCode() {
+
+  errorDiv.style.display = "none";
+
+  const location =
+    locationInput.value.trim().toUpperCase();
+
+  if (!location) {
+    showError("Please enter a location code");
+    return;
+  }
+
+  if (typeof LOCATIONS_DATA === "undefined") {
+    showError("Could not load original location data");
+    return;
+  }
+
+  const resourceID = LOCATIONS_DATA[location];
+
+  if (!resourceID) {
+
+    resultDiv.style.display = "none";
+
+    showError(
+      "Location " + location + " not found in the system"
+    );
+
+    return;
+  }
+
+  qrDiv.innerHTML = "";
+
+  new QRCode(qrDiv, {
+    text: resourceID,
+    width: 256,
+    height: 256,
+    colorDark: "#000000",
+    colorLight: "#ffffff",
+    correctLevel: QRCode.CorrectLevel.H
+  });
+
+  document.getElementById("locationName").textContent =
+    "Location: " + location;
+
+  document.getElementById("resourceId").textContent =
+    resourceID;
+
+  resultDiv.style.display = "block";
+
+  statusText.textContent =
+    "Location found successfully!";
+
+}
+
+
+// =====================================
+// ERROR HANDLING
+// =====================================
+
+function showError(message) {
+
+  errorDiv.textContent = message;
+  errorDiv.style.display = "block";
+
+}
+
+
+// =====================================
+// BUTTON EVENTS
+// =====================================
+
+generateBtn.addEventListener("click", generateQRCode);
+
+locationInput.addEventListener("keydown", (event) => {
+
+  if (event.key === "Enter") {
+    generateQRCode();
+  }
+
+});
+
+
+// =====================================
+// DOWNLOAD QR CODE
+// =====================================
+
+document.getElementById("downloadBtn")
+  .addEventListener("click", () => {
+
+    const canvas = qrDiv.querySelector("canvas");
+
+    if (!canvas) {
+      showError("QR Code is not ready");
+      return;
+    }
+
+    const link = document.createElement("a");
+
+    link.download =
+      "QR_" + locationInput.value + ".png";
+
+    link.href = canvas.toDataURL("image/png");
+
+    link.click();
+
+  });
+
+</script>
+
+</body>
+</html>
