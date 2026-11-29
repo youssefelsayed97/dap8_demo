@@ -9,7 +9,9 @@
 <script src="https://workshopbox.github.io/stem2.0/locations_data.js"></script>
 
 <style>
-* { box-sizing: border-box; }
+* {
+    box-sizing: border-box;
+}
 
 body {
     font-family: Arial, sans-serif;
@@ -28,9 +30,15 @@ body {
     box-shadow: 0 4px 20px rgba(0,0,0,.08);
 }
 
-h1 { text-align: center; font-size: 24px; }
+h1 {
+    text-align: center;
+    font-size: 24px;
+}
 
-p { color: #666; line-height: 1.5; }
+p {
+    color: #666;
+    line-height: 1.5;
+}
 
 label {
     display: block;
@@ -38,7 +46,9 @@ label {
     font-weight: bold;
 }
 
-select, input, button {
+select,
+input,
+button {
     width: 100%;
     padding: 14px;
     margin-top: 12px;
@@ -46,7 +56,10 @@ select, input, button {
     font-size: 16px;
 }
 
-select, input { border: 1px solid #ccc; }
+select,
+input {
+    border: 1px solid #ccc;
+}
 
 button {
     border: none;
@@ -61,18 +74,30 @@ button:disabled {
     cursor: not-allowed;
 }
 
-button:active { opacity: .8; }
+button:active {
+    opacity: .8;
+}
+
+/* Microphone button */
 
 .mic {
     background: #198754;
     font-size: 18px;
 }
 
-.mic.listening { background: #dc3545; }
+.mic.listening {
+    background: #dc3545;
+}
 
-.secondary { background: #555; }
+.secondary {
+    background: #555;
+}
 
-#status, #error, #suggestion {
+/* Messages */
+
+#status,
+#error,
+#suggestion {
     margin-top: 15px;
     padding: 12px;
     border-radius: 8px;
@@ -96,6 +121,8 @@ button:active { opacity: .8; }
     color: #745000;
 }
 
+/* Location grid */
+
 #locationsGrid {
     display: none;
     margin-top: 25px;
@@ -106,28 +133,66 @@ button:active { opacity: .8; }
     margin-bottom: 15px;
 }
 
+/* Horizontal scrolling grid */
+
 .location-grid {
     display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(8, 78px);
+    gap: 8px;
+    overflow-x: auto;
+    max-width: 100%;
+    padding: 5px 2px 12px;
 }
+
+/* Location buttons */
 
 .location-cell {
-    margin: 0;
-    padding: 10px 2px;
-    font-size: 12px;
+    width: 78px;
+    min-width: 78px;
     min-height: 48px;
-    overflow-wrap: anywhere;
-    border-radius: 6px;
+    margin: 0;
+    padding: 10px 4px;
+
+    background: #167D8D;
+    color: #FFFFFF;
+
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+
+    white-space: nowrap;
+    overflow: visible;
+    overflow-wrap: normal;
+
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
 }
 
-.location-cell:active { background: #0d47a1; }
+.location-cell:hover {
+    background: #105D6A;
+}
 
-.other-locations { margin-top: 22px; }
+.location-cell:active {
+    background: #0B4650;
+    transform: scale(0.97);
+}
 
-.other-locations h3 { font-size: 16px; }
+/* Other locations */
 
-.other-locations button { background: #555; }
+.other-locations {
+    margin-top: 22px;
+}
+
+.other-locations h3 {
+    font-size: 16px;
+}
+
+.other-locations button {
+    background: #555;
+}
+
+/* QR result */
 
 #result {
     display: none;
@@ -141,10 +206,13 @@ button:active { opacity: .8; }
     margin: 20px 0;
 }
 
-#qrcode img, #qrcode canvas {
+#qrcode img,
+#qrcode canvas {
     max-width: 100%;
     height: auto;
 }
+
+/* Footer */
 
 .small {
     font-size: 13px;
@@ -152,17 +220,27 @@ button:active { opacity: .8; }
     margin-top: 25px;
 }
 
+/* Mobile */
+
 @media (max-width: 380px) {
-    body { padding: 10px; }
-    .container { padding: 15px; }
-    .location-grid { gap: 4px; }
-    .location-cell {
-        font-size: 10px;
-        padding: 8px 1px;
-        min-height: 42px;
+    body {
+        padding: 10px;
     }
-}
-</style>
+
+    .container {
+        padding: 15px;
+    }
+
+    .location-grid {
+        gap: 6px;
+    }
+
+    .location-cell {
+        font-size: 12px;
+        padding: 10px 4px;
+        min-height: 48px;
+    }
+}</style>
 </head>
 
 <body>
