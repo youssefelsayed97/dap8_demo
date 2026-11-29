@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -23,10 +22,10 @@ body {
 }
 
 .container {
-    max-width: 500px;
-    margin: 30px auto;
+    max-width: 550px;
+    margin: 20px auto;
     background: white;
-    padding: 25px;
+    padding: 22px;
     border-radius: 15px;
     box-shadow: 0 4px 20px rgba(0,0,0,.08);
 }
@@ -39,6 +38,12 @@ h1 {
 p {
     color: #666;
     line-height: 1.5;
+}
+
+label {
+    display: block;
+    margin-top: 15px;
+    font-weight: bold;
 }
 
 select, input, button {
@@ -66,6 +71,10 @@ button:disabled {
     cursor: not-allowed;
 }
 
+button:active {
+    opacity: .8;
+}
+
 .mic {
     background: #198754;
     font-size: 18px;
@@ -75,12 +84,17 @@ button:disabled {
     background: #dc3545;
 }
 
+.secondary {
+    background: #555;
+}
+
 #status, #error, #suggestion {
     margin-top: 15px;
     padding: 12px;
     border-radius: 8px;
     display: none;
     overflow-wrap: anywhere;
+    white-space: pre-line;
 }
 
 #status {
@@ -98,6 +112,47 @@ button:disabled {
     color: #745000;
 }
 
+#locationsGrid {
+    display: none;
+    margin-top: 25px;
+}
+
+.grid-title {
+    text-align: center;
+    margin-bottom: 15px;
+}
+
+.location-grid {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.location-cell {
+    margin: 0;
+    padding: 10px 2px;
+    font-size: 12px;
+    min-height: 48px;
+    overflow-wrap: anywhere;
+    border-radius: 6px;
+}
+
+.location-cell:active {
+    background: #0d47a1;
+}
+
+.other-locations {
+    margin-top: 22px;
+}
+
+.other-locations h3 {
+    font-size: 16px;
+}
+
+.other-locations button {
+    background: #555;
+}
+
 #result {
     display: none;
     margin-top: 25px;
@@ -110,17 +165,36 @@ button:disabled {
     margin: 20px 0;
 }
 
-#qrcode img, #qrcode canvas {
+#qrcode img,
+#qrcode canvas {
     max-width: 100%;
-}
-
-.secondary {
-    background: #555;
+    height: auto;
 }
 
 .small {
     font-size: 13px;
     color: #777;
+    margin-top: 25px;
+}
+
+@media (max-width: 380px) {
+    body {
+        padding: 10px;
+    }
+
+    .container {
+        padding: 15px;
+    }
+
+    .location-grid {
+        gap: 4px;
+    }
+
+    .location-cell {
+        font-size: 10px;
+        padding: 8px 1px;
+        min-height: 42px;
+    }
 }
 </style>
 </head>
@@ -132,8 +206,8 @@ button:disabled {
     <h1>Location QR Generator</h1>
 
     <p>
-        Speak a location code in English or German.
-        You can pronounce numbers as words or individual digits.
+        Speak a location code in English or German,
+        or type an aisle code to select a location from the grid.
     </p>
 
     <label for="language">Recognition language</label>
@@ -151,18 +225,28 @@ button:disabled {
     <div id="suggestion"></div>
     <div id="error"></div>
 
-    <label for="locationInput">Location Code</label>
+    <label for="locationInput">Location Code / Aisle</label>
 
     <input
         id="locationInput"
         type="text"
-        placeholder="Example: A10-3B"
+        placeholder="Example: A10 or A10-3B"
         autocomplete="off"
+        autocapitalize="characters"
     >
 
     <button id="generateBtn">
-        Generate QR Code
+        Generate QR / Show Locations
     </button>
+
+    <!-- LOCATION GRID -->
+
+    <div id="locationsGrid">
+        <h3 class="grid-title" id="gridTitle"></h3>
+        <div id="gridContent"></div>
+    </div>
+
+    <!-- QR RESULT -->
 
     <div id="result">
 
@@ -183,7 +267,7 @@ button:disabled {
     </div>
 
     <p class="small">
-        Always verify the suggested location code before generating the QR.
+        Always verify the location code before generating the QR.
     </p>
 
 </div>
@@ -207,12 +291,28 @@ const resultBox = document.getElementById("result");
 const qrContainer = document.getElementById("qrcode");
 const resourceId = document.getElementById("resourceId");
 
+const locationsGrid = document.getElementById("locationsGrid");
+const gridTitle = document.getElementById("gridTitle");
+const gridContent = document.getElementById("gridContent");
+
 let recognition = null;
 let listening = false;
 
 
 // ========================================
-// 2. SPEECH RECOGNITION
+// 2. CHECK DATABASE
+// ========================================
+
+if (typeof LOCATIONS_DATA === "undefined") {
+
+    showError(
+        "Location database could not be loaded. Please refresh the page."
+    );
+}
+
+
+// ========================================
+// 3. SPEECH RECOGNITION
 // ========================================
 
 const SpeechRecognition =
@@ -238,7 +338,7 @@ if (SpeechRecognition) {
 
 
 // ========================================
-// 3. NUMBER DICTIONARIES
+// 4. NUMBER DICTIONARIES
 // ========================================
 
 const englishNumbers = {
@@ -276,8 +376,7 @@ const englishNumbers = {
     eighty: 80,
     ninety: 90,
 
-    hundred: 100,
-    a: 1
+    hundred: 100
 };
 
 
@@ -288,11 +387,13 @@ const germanNumbers = {
     ein: 1,
     eine: 1,
     einen: 1,
+
     zwei: 2,
     zwo: 2,
     drei: 3,
     vier: 4,
     fünf: 5,
+    funf: 5,
     sechs: 6,
     sieben: 7,
     acht: 8,
@@ -301,9 +402,11 @@ const germanNumbers = {
     zehn: 10,
     elf: 11,
     zwölf: 12,
+    zwolf: 12,
     dreizehn: 13,
     vierzehn: 14,
     fünfzehn: 15,
+    funfzehn: 15,
     sechzehn: 16,
     siebzehn: 17,
     achtzehn: 18,
@@ -325,12 +428,13 @@ const germanNumbers = {
 
 
 // ========================================
-// 4. LETTER DICTIONARY
+// 5. LETTER DICTIONARY
 // ========================================
 
 const letterDictionary = {
 
     // English
+
     "ay": "A",
     "bee": "B",
     "be": "B",
@@ -338,8 +442,10 @@ const letterDictionary = {
     "see": "C",
     "dee": "D",
     "ee": "E",
+
     "ef": "F",
     "eff": "F",
+
     "gee": "G",
     "aitch": "H",
     "ait": "H",
@@ -366,6 +472,7 @@ const letterDictionary = {
     "zed": "Z",
 
     // German
+
     "ah": "A",
     "beh": "B",
     "tse": "C",
@@ -377,14 +484,11 @@ const letterDictionary = {
     "ih": "I",
     "jott": "J",
     "kah": "K",
-    "ell": "L",
     "emm": "M",
     "enn": "N",
-    "oh": "O",
     "peh": "P",
     "kuh": "Q",
     "err": "R",
-    "ess": "S",
     "teh": "T",
     "uh": "U",
     "fau": "V",
@@ -396,7 +500,7 @@ const letterDictionary = {
 
 
 // ========================================
-// 5. GERMAN COMPOUND NUMBERS
+// 6. GERMAN COMPOUND NUMBERS
 // ========================================
 
 function parseGermanCompound(word) {
@@ -407,7 +511,6 @@ function parseGermanCompound(word) {
         return germanNumbers[word];
     }
 
-    // Example: einundzwanzig = 21
     const match = word.match(
         /^(ein|eins|zwei|drei|vier|fünf|funf|sechs|sieben|acht|neun)und(zwanzig|dreißig|dreissig|vierzig|fünfzig|funfzig|sechzig|siebzig|achtzig|neunzig)$/
     );
@@ -430,7 +533,7 @@ function parseGermanCompound(word) {
 
 
 // ========================================
-// 6. ENGLISH NUMBER PARSER
+// 7. ENGLISH NUMBER PARSER
 // ========================================
 
 function parseEnglishNumber(tokens, index) {
@@ -445,6 +548,7 @@ function parseEnglishNumber(tokens, index) {
     let consumed = 1;
 
     // Example: twenty five = 25
+
     if (value >= 20 && value < 100) {
 
         if (
@@ -458,7 +562,8 @@ function parseEnglishNumber(tokens, index) {
         }
     }
 
-    // Example: one hundred = 100
+    // Example: one hundred
+
     if (value === 1 && tokens[index + 1] === "hundred") {
 
         value = 100;
@@ -482,7 +587,7 @@ function parseEnglishNumber(tokens, index) {
 
 
 // ========================================
-// 7. GERMAN NUMBER PARSER
+// 8. GERMAN NUMBER PARSER
 // ========================================
 
 function parseGermanNumber(tokens, index) {
@@ -508,6 +613,7 @@ function parseGermanNumber(tokens, index) {
     let consumed = 1;
 
     // Example: ein hundert = 100
+
     if (
         value === 1 &&
         tokens[index + 1] === "hundert"
@@ -518,6 +624,7 @@ function parseGermanNumber(tokens, index) {
     }
 
     // Example: drei und zwanzig = 23
+
     if (
         value >= 1 &&
         value <= 9 &&
@@ -537,7 +644,7 @@ function parseGermanNumber(tokens, index) {
 
 
 // ========================================
-// 8. NORMALIZE SPEECH
+// 9. NORMALIZE SPEECH
 // ========================================
 
 function normalizeSpokenCode(text, language) {
@@ -545,6 +652,7 @@ function normalizeSpokenCode(text, language) {
     text = text.toLowerCase();
 
     // Preserve spoken dashes
+
     text = text.replace(
         /[-\u2010-\u2015\u2212]/g,
         " dash "
@@ -568,7 +676,8 @@ function normalizeSpokenCode(text, language) {
         text = text.replace(regex, " dash ");
     }
 
-    // Remove punctuation, keep German characters
+    // Remove punctuation
+
     text = text.replace(
         /[.,!?;:]/g,
         " "
@@ -586,6 +695,7 @@ function normalizeSpokenCode(text, language) {
         if (!token) continue;
 
         // Dash
+
         if (token === "dash") {
 
             output.push("-");
@@ -593,6 +703,7 @@ function normalizeSpokenCode(text, language) {
         }
 
         // Already numeric
+
         if (/^\d+$/.test(token)) {
 
             output.push(token);
@@ -600,6 +711,7 @@ function normalizeSpokenCode(text, language) {
         }
 
         // German compound numbers
+
         if (language === "de-DE") {
 
             let germanResult = parseGermanNumber(tokens, i);
@@ -614,6 +726,7 @@ function normalizeSpokenCode(text, language) {
         }
 
         // English numbers
+
         if (language === "en-US") {
 
             let englishResult = parseEnglishNumber(tokens, i);
@@ -628,7 +741,7 @@ function normalizeSpokenCode(text, language) {
         }
 
         // Individual digit words
-        // Example: one zero = 10
+
         let singleDigit = null;
 
         if (language === "en-US") {
@@ -689,6 +802,7 @@ function normalizeSpokenCode(text, language) {
         }
 
         // Letters
+
         if (letterDictionary[token]) {
 
             output.push(letterDictionary[token]);
@@ -696,13 +810,13 @@ function normalizeSpokenCode(text, language) {
         }
 
         // Single alphabet character
+
         if (/^[a-z]$/i.test(token)) {
 
             output.push(token.toUpperCase());
             continue;
         }
 
-        // Keep unknown words for review
         output.push(token.toUpperCase());
     }
 
@@ -711,7 +825,7 @@ function normalizeSpokenCode(text, language) {
 
 
 // ========================================
-// 9. LEVENSHTEIN DISTANCE
+// 10. LEVENSHTEIN DISTANCE
 // ========================================
 
 function levenshtein(a, b) {
@@ -750,7 +864,7 @@ function levenshtein(a, b) {
 
 
 // ========================================
-// 10. FIND DATABASE MATCHES
+// 11. FIND DATABASE MATCHES
 // ========================================
 
 function findBestMatches(spokenCode) {
@@ -784,7 +898,7 @@ function findBestMatches(spokenCode) {
 
 
 // ========================================
-// 11. DISPLAY MESSAGES
+// 12. DISPLAY MESSAGES
 // ========================================
 
 function showError(message) {
@@ -811,7 +925,230 @@ function hideStatus() {
 
 
 // ========================================
-// 12. HANDLE SPEECH RESULT
+// 13. LOCATION GRID
+// ========================================
+
+const LEVELS = ["4", "3", "2", "1"];
+
+const LETTERS = [
+    "A", "B", "C", "D",
+    "E", "G", "H", "J"
+];
+
+
+function getAisleChildren(aisle) {
+
+    if (typeof LOCATIONS_DATA === "undefined") {
+        return {
+            standard: [],
+            special: []
+        };
+    }
+
+    const escaped = aisle.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&"
+    );
+
+    const standardPattern = new RegExp(
+        "^" + escaped + "-([1-4])([A-Z])$"
+    );
+
+    const specialPattern = new RegExp(
+        "^" + escaped + "-([A-Z])$"
+    );
+
+    const codes = Object.keys(LOCATIONS_DATA);
+
+    const standard = codes.filter(code => {
+
+        const match = code.match(standardPattern);
+
+        return (
+            match &&
+            LETTERS.includes(match[2]) &&
+            LEVELS.includes(match[1])
+        );
+    });
+
+    const special = codes.filter(code => {
+
+        return (
+            specialPattern.test(code) &&
+            !standardPattern.test(code)
+        );
+    });
+
+    return {
+        standard,
+        special
+    };
+}
+
+
+function showAisleGrid(aisle) {
+
+    const children = getAisleChildren(aisle);
+
+    const standard = children.standard;
+    const special = children.special;
+
+    if (!standard.length && !special.length) {
+        return false;
+    }
+
+    locationsGrid.style.display = "block";
+
+    gridTitle.textContent =
+        "Select a location in " + aisle;
+
+    gridContent.innerHTML = "";
+
+    // Standard grid
+
+    if (standard.length) {
+
+        const grid = document.createElement("div");
+
+        grid.className = "location-grid";
+
+        LEVELS.forEach(level => {
+
+            LETTERS.forEach(letter => {
+
+                const code = `${aisle}-${level}${letter}`;
+
+                if (!LOCATIONS_DATA[code]) {
+
+                    const empty = document.createElement("div");
+
+                    grid.appendChild(empty);
+
+                    return;
+                }
+
+                const button = document.createElement("button");
+
+                button.className = "location-cell";
+
+                button.textContent = code;
+
+                button.addEventListener("click", () => {
+
+                    locationInput.value = code;
+
+                    generateLocationQR(code);
+                });
+
+                grid.appendChild(button);
+            });
+        });
+
+        gridContent.appendChild(grid);
+    }
+
+    // Special locations
+
+    if (special.length) {
+
+        const otherSection = document.createElement("div");
+
+        otherSection.className = "other-locations";
+
+        const heading = document.createElement("h3");
+
+        heading.textContent = "Other locations";
+
+        otherSection.appendChild(heading);
+
+        special.sort().forEach(code => {
+
+            const button = document.createElement("button");
+
+            button.textContent = code;
+
+            button.className = "secondary";
+
+            button.addEventListener("click", () => {
+
+                locationInput.value = code;
+
+                generateLocationQR(code);
+            });
+
+            otherSection.appendChild(button);
+        });
+
+        gridContent.appendChild(otherSection);
+    }
+
+    resultBox.style.display = "none";
+
+    locationsGrid.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+
+    return true;
+}
+
+
+// ========================================
+// 14. GENERATE QR CODE
+// ========================================
+
+function generateLocationQR(location) {
+
+    hideError();
+
+    if (
+        typeof LOCATIONS_DATA === "undefined" ||
+        !LOCATIONS_DATA[location]
+    ) {
+
+        showError("Location code not found.");
+
+        return;
+    }
+
+    if (typeof QRCode === "undefined") {
+
+        showError("QR library could not be loaded. Please refresh.");
+
+        return;
+    }
+
+    const uuid = LOCATIONS_DATA[location];
+
+    qrContainer.innerHTML = "";
+
+    new QRCode(qrContainer, {
+
+        text: uuid,
+
+        width: 250,
+        height: 250,
+
+        correctLevel: QRCode.CorrectLevel.H
+
+    });
+
+    resourceId.textContent =
+        "Location: " + location;
+
+    resultBox.style.display = "block";
+
+    locationsGrid.style.display = "none";
+
+    resultBox.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
+}
+
+
+// ========================================
+// 15. PROCESS SPEECH RESULT
 // ========================================
 
 function processSpeech(transcript, language) {
@@ -828,17 +1165,56 @@ function processSpeech(transcript, language) {
         "\nConverted: " + normalized
     );
 
+    // Check exact database match first
+
+    if (
+        typeof LOCATIONS_DATA !== "undefined" &&
+        LOCATIONS_DATA[normalized]
+    ) {
+
+        locationInput.value = normalized;
+
+        suggestionBox.style.display = "block";
+
+        suggestionBox.textContent =
+            "Exact match found: " + normalized +
+            ". Press Generate QR Code.";
+
+        locationsGrid.style.display = "none";
+
+        return;
+    }
+
+    // Check whether speech recognized a parent aisle
+
+    if (showAisleGrid(normalized)) {
+
+        locationInput.value = normalized;
+
+        suggestionBox.style.display = "block";
+
+        suggestionBox.textContent =
+            "Aisle recognized: " + normalized +
+            ". Select the exact location below.";
+
+        return;
+    }
+
+    // Find similar location codes
+
     const matches = findBestMatches(normalized);
 
     if (!matches.length) {
 
         showError("No matching location found.");
+
         return;
     }
 
-    const exactMatch = matches.find(
-        item => item.code.toUpperCase() === normalized
-    );
+    const exactMatch = matches.find(item => {
+
+        return item.code.toUpperCase() === normalized;
+    });
 
     if (exactMatch) {
 
@@ -851,6 +1227,9 @@ function processSpeech(transcript, language) {
 
         return;
     }
+
+    // One-character difference: show as a suggestion,
+    // but do not generate the QR automatically.
 
     const best = matches[0];
 
@@ -867,11 +1246,11 @@ function processSpeech(transcript, language) {
         return;
     }
 
-    // Show candidates rather than silently guessing
+    // Show candidates
+
     suggestionBox.style.display = "block";
 
-    suggestionBox.innerHTML =
-        "<strong>Possible locations:</strong><br>";
+    suggestionBox.textContent = "Possible locations:";
 
     matches.forEach(item => {
 
@@ -882,22 +1261,22 @@ function processSpeech(transcript, language) {
 
         button.className = "secondary";
 
-        button.onclick = () => {
+        button.addEventListener("click", () => {
 
             locationInput.value = item.code;
 
             suggestionBox.textContent =
-                "Selected: " + item.code;
-        };
+                "Selected: " + item.code +
+                ". Press Generate QR Code to continue.";
+        });
 
         suggestionBox.appendChild(button);
     });
-
 }
 
 
 // ========================================
-// 13. START MICROPHONE
+// 16. START MICROPHONE
 // ========================================
 
 micButton.addEventListener("click", () => {
@@ -907,12 +1286,15 @@ micButton.addEventListener("click", () => {
     if (listening) {
 
         recognition.stop();
+
         return;
     }
 
     hideError();
 
     suggestionBox.style.display = "none";
+
+    locationsGrid.style.display = "none";
 
     recognition.lang = languageSelect.value;
 
@@ -944,8 +1326,8 @@ micButton.addEventListener("click", () => {
 
         const language = languageSelect.value;
 
-        // Try all recognition alternatives
         let bestResult = null;
+
         let bestDistance = Infinity;
 
         for (const transcript of alternatives) {
@@ -954,6 +1336,40 @@ micButton.addEventListener("click", () => {
                 transcript,
                 language
             );
+
+            // Exact code or parent aisle is preferred
+
+            if (
+                typeof LOCATIONS_DATA !== "undefined" &&
+                LOCATIONS_DATA[normalized]
+            ) {
+
+                bestResult = {
+                    transcript,
+                    normalized
+                };
+
+                bestDistance = 0;
+
+                break;
+            }
+
+            const aisleChildren = getAisleChildren(normalized);
+
+            if (
+                aisleChildren.standard.length ||
+                aisleChildren.special.length
+            ) {
+
+                bestResult = {
+                    transcript,
+                    normalized
+                };
+
+                bestDistance = 0;
+
+                break;
+            }
 
             const matches = findBestMatches(normalized);
 
@@ -968,8 +1384,6 @@ micButton.addEventListener("click", () => {
                     normalized
                 };
             }
-
-            if (matches[0].distance === 0) break;
         }
 
         if (bestResult) {
@@ -1004,66 +1418,68 @@ micButton.addEventListener("click", () => {
         micButton.classList.remove("listening");
     };
 
-    recognition.start();
+    try {
+
+        recognition.start();
+
+    } catch (error) {
+
+        showError("Could not start microphone. Please try again.");
+    }
 
 });
 
 
 // ========================================
-// 14. GENERATE QR CODE
+// 17. GENERATE QR OR SHOW GRID
 // ========================================
 
 generateBtn.addEventListener("click", () => {
 
     hideError();
 
+    suggestionBox.style.display = "none";
+
     const location = locationInput.value
         .trim()
         .toUpperCase();
 
+    locationInput.value = location;
+
     if (!location) {
 
-        showError("Please enter a location code.");
+        showError("Please enter a location or aisle code.");
+
         return;
     }
+
+    // Full location code: generate QR directly
 
     if (
-        typeof LOCATIONS_DATA === "undefined" ||
-        !LOCATIONS_DATA[location]
+        typeof LOCATIONS_DATA !== "undefined" &&
+        LOCATIONS_DATA[location]
     ) {
 
-        showError(
-            "Location code not found in the database."
-        );
+        generateLocationQR(location);
 
         return;
     }
 
-    const uuid = LOCATIONS_DATA[location];
+    // Parent aisle: show its child locations
 
-    qrContainer.innerHTML = "";
+    if (showAisleGrid(location)) {
 
-    new QRCode(qrContainer, {
+        return;
+    }
 
-        text: uuid,
-
-        width: 250,
-        height: 250,
-
-        correctLevel: QRCode.CorrectLevel.H
-
-    });
-
-    resourceId.textContent =
-        "Location: " + location;
-
-    resultBox.style.display = "block";
-
+    showError(
+        "No locations found for: " + location
+    );
 });
 
 
 // ========================================
-// 15. DOWNLOAD QR
+// 18. DOWNLOAD QR
 // ========================================
 
 document.getElementById("downloadBtn")
@@ -1087,6 +1503,7 @@ document.getElementById("downloadBtn")
     if (!imageURL) {
 
         showError("QR code is not ready.");
+
         return;
     }
 
@@ -1094,18 +1511,18 @@ document.getElementById("downloadBtn")
 
     link.href = imageURL;
 
-    link.download =
-        "location-" +
-        locationInput.value.trim() +
-        ".png";
+    const safeLocation = locationInput.value
+        .trim()
+        .replace(/[^A-Z0-9-]/gi, "_");
+
+    link.download = "location-" + safeLocation + ".png";
 
     link.click();
-
 });
 
 
 // ========================================
-// 16. RESET
+// 19. RESET
 // ========================================
 
 document.getElementById("resetBtn")
@@ -1117,11 +1534,26 @@ document.getElementById("resetBtn")
 
     resultBox.style.display = "none";
 
+    locationsGrid.style.display = "none";
+
     suggestionBox.style.display = "none";
 
     hideError();
-    hideStatus();
 
+    hideStatus();
+});
+
+
+// ========================================
+// 20. ENTER KEY
+// ========================================
+
+locationInput.addEventListener("keydown", event => {
+
+    if (event.key === "Enter") {
+
+        generateBtn.click();
+    }
 });
 
 </script>
