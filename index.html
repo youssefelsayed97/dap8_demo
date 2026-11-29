@@ -1,11 +1,12 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <title>DAP8 Location QR Generator</title>
+  <title>Voice Location QR Generator</title>
 
   <style>
     * {
@@ -26,15 +27,15 @@
     .container {
       background: white;
       width: 100%;
-      max-width: 440px;
+      max-width: 460px;
       padding: 28px;
-      border-radius: 16px;
+      border-radius: 18px;
       box-shadow: 0 5px 25px rgba(0,0,0,.08);
       text-align: center;
     }
 
     h1 {
-      font-size: 24px;
+      font-size: 26px;
       margin-top: 0;
     }
 
@@ -43,13 +44,20 @@
       margin-bottom: 25px;
     }
 
+    label {
+      display: block;
+      text-align: left;
+      margin-top: 18px;
+      font-weight: bold;
+    }
+
     select, input {
       width: 100%;
       padding: 15px;
       border: 1px solid #ccc;
-      border-radius: 8px;
-      font-size: 17px;
-      margin: 10px 0;
+      border-radius: 9px;
+      font-size: 18px;
+      margin-top: 9px;
       background: white;
     }
 
@@ -60,12 +68,12 @@
 
     button {
       width: 100%;
-      padding: 14px;
+      padding: 15px;
       border: none;
-      border-radius: 8px;
-      font-size: 16px;
+      border-radius: 9px;
+      font-size: 17px;
       cursor: pointer;
-      margin-top: 10px;
+      margin-top: 14px;
     }
 
     button:disabled {
@@ -73,13 +81,13 @@
       cursor: not-allowed;
     }
 
-    .primary {
-      background: #1769e0;
+    .voice {
+      background: #16834a;
       color: white;
     }
 
-    .voice {
-      background: #16834a;
+    .primary {
+      background: #2864df;
       color: white;
     }
 
@@ -91,8 +99,15 @@
     #status {
       color: #666;
       font-size: 14px;
-      margin: 15px 0;
+      line-height: 1.5;
+      margin: 17px 0;
       min-height: 20px;
+    }
+
+    #error {
+      display: none;
+      color: #c62828;
+      margin-top: 15px;
     }
 
     #result {
@@ -108,29 +123,38 @@
       margin: 20px auto;
     }
 
-    #qrcode img,
-    #qrcode canvas {
-      max-width: 100%;
-      height: auto;
-    }
-
     #resourceId {
       font-size: 12px;
       color: #777;
       word-break: break-all;
     }
 
-    #error {
-      display: none;
-      color: #c62828;
-      margin-top: 15px;
-      font-size: 14px;
-    }
-
     .hint {
       color: #888;
       font-size: 12px;
+      margin-top: 20px;
+      line-height: 1.5;
+    }
+
+    .suggestion {
+      background: #f1f6ff;
+      border: 1px solid #d5e3ff;
+      padding: 15px;
+      border-radius: 10px;
       margin-top: 15px;
+    }
+
+    .suggestion strong {
+      display: block;
+      font-size: 25px;
+      margin-top: 8px;
+      letter-spacing: 1px;
+    }
+
+    .warning {
+      color: #986500;
+      font-size: 13px;
+      margin-top: 8px;
     }
   </style>
 </head>
@@ -145,7 +169,9 @@
     Generate location QR codes using your voice
   </p>
 
-  <label for="languageSelect">Recognition Language</label>
+  <label for="languageSelect">
+    Recognition Language
+  </label>
 
   <select id="languageSelect">
     <option value="en-US">English</option>
@@ -153,18 +179,29 @@
   </select>
 
   <button id="voiceBtn" class="voice">
-    🎤 Speak Location Code 🎤
+    🎤 Speak Location Code
   </button>
 
   <p id="status">
-    Press the microphone and speak your code
+    Press the microphone and speak your location code.
   </p>
+
+  <div id="suggestion" class="suggestion" style="display:none;">
+    Suggested Location Code:
+    <strong id="suggestedCode"></strong>
+    <p id="suggestionNote" class="warning"></p>
+  </div>
+
+  <label for="locationInput">
+    Location Code
+  </label>
 
   <input
     type="text"
     id="locationInput"
     placeholder="Example: A1-3B"
     autocomplete="off"
+    spellcheck="false"
   >
 
   <button id="generateBtn" class="primary">
@@ -196,10 +233,13 @@
 </div>
 
 
-<!-- QR Code library -->
+<!-- QR Code Library -->
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
-<!-- Original location data -->
+
+<!-- Original Location Database -->
+
 <script src="https://workshopbox.github.io/stem2.0/locations_data.js"></script>
 
 
@@ -217,6 +257,10 @@ const errorDiv = document.getElementById("error");
 const resultDiv = document.getElementById("result");
 const qrDiv = document.getElementById("qrcode");
 const languageSelect = document.getElementById("languageSelect");
+
+const suggestionDiv = document.getElementById("suggestion");
+const suggestedCode = document.getElementById("suggestedCode");
+const suggestionNote = document.getElementById("suggestionNote");
 
 
 // =====================================
@@ -242,31 +286,91 @@ if (SpeechRecognition) {
     recognition.lang = languageSelect.value;
   });
 
+
   recognition.onstart = () => {
+
     voiceBtn.textContent = "Listening...";
     voiceBtn.disabled = true;
-    statusText.textContent = "Speak your location code...";
+
+    statusText.textContent = "Listening... Speak your location code.";
+
+    errorDiv.style.display = "none";
+    suggestionDiv.style.display = "none";
+    resultDiv.style.display = "none";
+
   };
+
 
   recognition.onresult = (event) => {
 
-    const spokenText =
-      event.results[0][0].transcript;
+    // Try all available speech recognition alternatives.
+    const alternatives = Array.from(event.results[0])
+      .map(item => item.transcript);
 
-    const normalizedCode =
-      normalizeSpokenCode(
+    const candidates = alternatives.map(spokenText => {
+
+      const normalizedCode = normalizeSpokenCode(
         spokenText,
         languageSelect.value
       );
 
-    locationInput.value = normalizedCode;
+      return {
+        spokenText,
+        normalizedCode,
+        match: findBestLocationMatch(normalizedCode)
+      };
 
-    statusText.textContent =
-      "Heard: " + spokenText +
-      " | Converted: " + normalizedCode;
+    });
 
-    generateQRCode();
+    // Prefer exact database matches.
+    const exactCandidate = candidates.find(
+      item => item.match && item.match.confidence === "exact"
+    );
+
+    // Otherwise use a unique one-character match.
+    const guessedCandidate = candidates.find(
+      item => item.match && item.match.confidence === "guess"
+    );
+
+    const selected = exactCandidate || guessedCandidate;
+
+    if (selected) {
+
+      locationInput.value = selected.match.code;
+
+      suggestedCode.textContent = selected.match.code;
+
+      if (selected.match.confidence === "exact") {
+
+        suggestionNote.textContent =
+          "Exact match found in the database.";
+
+      } else {
+
+        suggestionNote.textContent =
+          "Best match found. Please verify before generating the QR.";
+
+      }
+
+      suggestionDiv.style.display = "block";
+
+      statusText.textContent =
+        "Heard: " + selected.spokenText;
+
+    } else {
+
+      // No reliable database match.
+      locationInput.value =
+        candidates[0].normalizedCode;
+
+      statusText.textContent =
+        "Heard: " + candidates[0].spokenText +
+        " | No reliable database match. Please check the code.";
+
+    }
+
   };
+
 
   recognition.onerror = (event) => {
 
@@ -275,6 +379,7 @@ if (SpeechRecognition) {
 
   };
 
+
   recognition.onend = () => {
 
     voiceBtn.textContent = "🎤 Speak Location Code";
@@ -282,13 +387,19 @@ if (SpeechRecognition) {
 
   };
 
+
   voiceBtn.addEventListener("click", () => {
 
     try {
+
       recognition.lang = languageSelect.value;
       recognition.start();
+
     } catch (error) {
-      statusText.textContent = "Please try again.";
+
+      statusText.textContent =
+        "Please wait and try again.";
+
     }
 
   });
@@ -298,13 +409,14 @@ if (SpeechRecognition) {
   voiceBtn.disabled = true;
 
   statusText.textContent =
-    "Speech recognition is not supported. Please type the code.";
+    "Speech recognition is not supported in this browser.";
 
 }
 
 
 // =====================================
-// CODE NORMALIZATION
+// SPEECH NORMALIZATION
+// Convert spoken words into code
 // =====================================
 
 function normalizeSpokenCode(text, language) {
@@ -312,11 +424,13 @@ function normalizeSpokenCode(text, language) {
   const dictionary = {
 
     // English letters
+
     "ay": "A",
     "bee": "B",
     "be": "B",
     "see": "C",
     "sea": "C",
+    "cee": "C",
     "dee": "D",
     "ee": "E",
     "eff": "F",
@@ -346,6 +460,7 @@ function normalizeSpokenCode(text, language) {
     "zed": "Z",
 
     // German letters
+
     "ah": "A",
     "beh": "B",
     "bäh": "B",
@@ -353,29 +468,25 @@ function normalizeSpokenCode(text, language) {
     "tse": "C",
     "deh": "D",
     "eh": "E",
-    "eff": "F",
     "geh": "G",
     "hah": "H",
     "ih": "I",
     "jott": "J",
     "kah": "K",
-    "ell": "L",
-    "em": "M",
-    "en": "N",
-    "oh": "O",
     "peh": "P",
     "kuh": "Q",
     "er": "R",
-    "ess": "S",
     "teh": "T",
     "uh": "U",
     "fau": "V",
     "veh": "W",
     "iks": "X",
     "ypsilon": "Y",
+    "üpsilon": "Y",
     "zett": "Z",
 
     // English numbers
+
     "zero": "0",
     "one": "1",
     "won": "1",
@@ -392,10 +503,10 @@ function normalizeSpokenCode(text, language) {
     "nine": "9",
 
     // German numbers
+
     "null": "0",
     "eins": "1",
     "ein": "1",
-    "eine": "1",
     "zwei": "2",
     "drei": "3",
     "vier": "4",
@@ -407,60 +518,212 @@ function normalizeSpokenCode(text, language) {
     "neun": "9",
 
     // Separators
+
     "dash": "-",
     "hyphen": "-",
     "minus": "-",
     "bindestrich": "-",
     "strich": "-"
+
   };
 
 
-  const words = text
-  .toLowerCase()
-  .replace(/[------]/g, " dash ")
-  .replace(/[.,!?]/g, "")
-  .split(/\s+/)
-  .filter(Boolean);
+  // Convert all dash variations to the word "dash".
+  // This preserves the separator in the final location code.
 
-  const normalized = words.map(word => {
+  const words = text
+    .toLowerCase()
+    .replace(/[-‐‑‒–—−]/g, " dash ")
+    .replace(/[.,!?;:]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+
+
+  const result = [];
+
+  for (let i = 0; i < words.length; i++) {
+
+    let word = words[i];
+
+    // Handle "double you" as W.
+    if (
+      word === "double" &&
+      words[i + 1] === "you"
+    ) {
+      result.push("W");
+      i++;
+      continue;
+    }
 
     if (dictionary[word] !== undefined) {
-      return dictionary[word];
+
+      result.push(dictionary[word]);
+
+    } else if (/^[a-z0-9]+$/i.test(word)) {
+
+      // Keep already recognized letters and numbers.
+      result.push(word.toUpperCase());
+
     }
 
-    // Preserve already recognized letters and numbers
-    if (/^[a-z0-9-]+$/i.test(word)) {
-      return word.toUpperCase();
-    }
+  }
 
-    return "";
+  return result.join("");
 
-  });
-
-  return normalized.join("");
 }
 
 
 // =====================================
-// QR CODE GENERATION
+// LEVENSHTEIN DISTANCE
+// Compare two codes
+// =====================================
+
+function levenshtein(a, b) {
+
+  const dp = Array.from(
+    { length: a.length + 1 },
+    () => Array(b.length + 1).fill(0)
+  );
+
+  for (let i = 0; i <= a.length; i++) {
+    dp[i][0] = i;
+  }
+
+  for (let j = 0; j <= b.length; j++) {
+    dp[0][j] = j;
+  }
+
+  for (let i = 1; i <= a.length; i++) {
+
+    for (let j = 1; j <= b.length; j++) {
+
+      const cost =
+        a[i - 1] === b[j - 1] ? 0 : 1;
+
+      dp[i][j] = Math.min(
+        dp[i - 1][j] + 1,
+        dp[i][j - 1] + 1,
+        dp[i - 1][j - 1] + cost
+      );
+
+    }
+
+  }
+
+  return dp[a.length][b.length];
+
+}
+
+
+// =====================================
+// FIND BEST LOCATION MATCH
+// =====================================
+
+function findBestLocationMatch(spokenCode) {
+
+  if (typeof LOCATIONS_DATA === "undefined") {
+    return null;
+  }
+
+  // Remove separators ONLY for comparison.
+  // The original database code keeps its dash.
+
+  const input = spokenCode
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+
+  if (!input) {
+    return null;
+  }
+
+  const matches = Object.keys(LOCATIONS_DATA).map(code => {
+
+    const normalizedCode = code
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "");
+
+    return {
+      code: code,
+      distance: levenshtein(input, normalizedCode)
+    };
+
+  });
+
+  matches.sort((a, b) => a.distance - b.distance);
+
+  const best = matches[0];
+  const second = matches[1];
+
+  if (!best) {
+    return null;
+  }
+
+  // Exact match must also be unique.
+  if (best.distance === 0) {
+
+    const sameMatches = matches.filter(
+      item => item.distance === 0
+    );
+
+    if (sameMatches.length > 1) {
+      return null;
+    }
+
+    return {
+      code: best.code,
+      confidence: "exact"
+    };
+
+  }
+
+  // Allow only one character difference.
+  if (best.distance > 1) {
+    return null;
+  }
+
+  // Reject ambiguous matches.
+  if (second && second.distance === best.distance) {
+    return null;
+  }
+
+  return {
+    code: best.code,
+    confidence: "guess"
+  };
+
+}
+
+
+// =====================================
+// GENERATE QR CODE
 // =====================================
 
 function generateQRCode() {
 
   errorDiv.style.display = "none";
 
-  const location =
-    locationInput.value.trim().toUpperCase();
+  const location = locationInput.value
+    .trim()
+    .toUpperCase();
 
   if (!location) {
-    showError("Please enter a location code");
+
+    showError("Please enter a location code.");
+
     return;
+
   }
 
   if (typeof LOCATIONS_DATA === "undefined") {
-    showError("Could not load original location data");
+
+    showError("Could not load original location data.");
+
     return;
+
   }
+
+  // Final validation uses the actual database key.
+  // No guessed code is accepted unless it exists.
 
   const resourceID = LOCATIONS_DATA[location];
 
@@ -469,21 +732,28 @@ function generateQRCode() {
     resultDiv.style.display = "none";
 
     showError(
-      "Location " + location + " not found in the system"
+      "Location " + location + " not found in the system."
     );
 
     return;
+
   }
 
   qrDiv.innerHTML = "";
 
   new QRCode(qrDiv, {
+
+    // QR contains the original resource UUID.
     text: resourceID,
+
     width: 256,
     height: 256,
+
     colorDark: "#000000",
     colorLight: "#ffffff",
+
     correctLevel: QRCode.CorrectLevel.H
+
   });
 
   document.getElementById("locationName").textContent =
@@ -495,7 +765,9 @@ function generateQRCode() {
   resultDiv.style.display = "block";
 
   statusText.textContent =
-    "Location found successfully!";
+    "QR Code generated successfully.";
+
+  suggestionDiv.style.display = "none";
 
 }
 
@@ -518,6 +790,7 @@ function showError(message) {
 
 generateBtn.addEventListener("click", generateQRCode);
 
+
 locationInput.addEventListener("keydown", (event) => {
 
   if (event.key === "Enter") {
@@ -537,8 +810,11 @@ document.getElementById("downloadBtn")
     const canvas = qrDiv.querySelector("canvas");
 
     if (!canvas) {
-      showError("QR Code is not ready");
+
+      showError("QR Code is not ready.");
+
       return;
+
     }
 
     const link = document.createElement("a");
