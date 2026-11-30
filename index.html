@@ -6,6 +6,7 @@
 <title>Voice Location QR Generator</title>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://workshopbox.github.io/stem2.0/locations_data.js"></script>
 
 <style>
@@ -78,8 +79,6 @@ button:active {
     opacity: .8;
 }
 
-/* Microphone button */
-
 .mic {
     background: #198754;
     font-size: 18px;
@@ -93,7 +92,34 @@ button:active {
     background: #555;
 }
 
-/* Messages */
+.scan-button {
+    background: #6f42c1;
+    font-size: 18px;
+}
+
+.stop-button {
+    background: #dc3545;
+}
+
+#scannerSection {
+    display: none;
+    margin-top: 20px;
+    padding: 12px;
+    background: #f3f0fa;
+    border-radius: 10px;
+}
+
+#reader {
+    width: 100%;
+    overflow: hidden;
+    border-radius: 8px;
+}
+
+#scanMessage {
+    text-align: center;
+    font-weight: bold;
+    margin-top: 10px;
+}
 
 #status,
 #error,
@@ -121,8 +147,6 @@ button:active {
     color: #745000;
 }
 
-/* Location grid */
-
 #locationsGrid {
     display: none;
     margin-top: 25px;
@@ -133,8 +157,6 @@ button:active {
     margin-bottom: 15px;
 }
 
-/* Horizontal scrolling grid */
-
 .location-grid {
     display: grid;
     grid-template-columns: repeat(8, 78px);
@@ -144,41 +166,33 @@ button:active {
     padding: 5px 2px 12px;
 }
 
-/* Location buttons */
-
 .location-cell {
     width: 78px;
     min-width: 78px;
     min-height: 48px;
     margin: 0;
     padding: 10px 4px;
-
     background: #ffff00;
     color: #000000;
-
     font-size: 12px;
     font-weight: bold;
     text-align: center;
-
     white-space: nowrap;
     overflow: visible;
     overflow-wrap: normal;
-
     border: none;
     border-radius: 8px;
     cursor: pointer;
 }
 
-.location-cell:hover {
+.location-cell:hover,
+.location-cell:active {
     background: #ffff00;
 }
 
 .location-cell:active {
-    background: #ffff00;
     transform: scale(0.97);
 }
-
-/* Other locations */
 
 .other-locations {
     margin-top: 22px;
@@ -189,10 +203,8 @@ button:active {
 }
 
 .other-locations button {
-    background: #800080 ;
+    background: #800080;
 }
-
-/* QR result */
 
 #result {
     display: none;
@@ -212,15 +224,11 @@ button:active {
     height: auto;
 }
 
-/* Footer */
-
 .small {
     font-size: 13px;
     color: #777;
     margin-top: 25px;
 }
-
-/* Mobile */
 
 @media (max-width: 380px) {
     body {
@@ -240,7 +248,8 @@ button:active {
         padding: 10px 4px;
         min-height: 48px;
     }
-}</style>
+}
+</style>
 </head>
 
 <body>
@@ -250,7 +259,7 @@ button:active {
 
     <p>
         Speak a location code in English or German,
-        or type an aisle code to select a location from the grid.
+        type an aisle code, or scan a shelf QR code.
     </p>
 
     <label for="language">Recognition language</label>
@@ -261,6 +270,14 @@ button:active {
     </select>
 
     <button id="micButton" class="mic">🎤 Start Speaking</button>
+
+    <button id="scanButton" class="scan-button">📷 Scan QR</button>
+
+    <div id="scannerSection">
+        <div id="reader"></div>
+        <p id="scanMessage">Point your camera at a shelf QR code.</p>
+        <button id="stopScanButton" class="stop-button">Stop Camera</button>
+    </div>
 
     <div id="status"></div>
     <div id="suggestion"></div>
@@ -290,7 +307,6 @@ button:active {
         <div id="qrcode"></div>
         <p id="resourceId"></p>
         <button id="downloadBtn">Download QR Code</button>
-        <button id="backToLocationsBtn" class="secondary" style="display:none;">← Back to locations</button>
         <button id="resetBtn" class="secondary">Reset</button>
     </div>
 
@@ -323,9 +339,15 @@ const locationsGrid = document.getElementById("locationsGrid");
 const gridTitle = document.getElementById("gridTitle");
 const gridContent = document.getElementById("gridContent");
 
+const scanButton = document.getElementById("scanButton");
+const stopScanButton = document.getElementById("stopScanButton");
+const scannerSection = document.getElementById("scannerSection");
+const scanMessage = document.getElementById("scanMessage");
+
 let recognition = null;
 let listening = false;
-let currentAisle = null;
+let html5QrCode = null;
+let scannerRunning = false;
 
 
 // ========================================
@@ -395,7 +417,6 @@ const germanNumbers = {
 // ========================================
 
 const letterDictionary = {
-    // English
     "ay": "A",
     "bee": "B", "be": "B",
     "cee": "C", "see": "C",
@@ -418,7 +439,6 @@ const letterDictionary = {
     "ex": "X", "why": "Y",
     "zee": "Z", "zed": "Z",
 
-    // German
     "ah": "A", "beh": "B",
     "tse": "C", "deh": "D",
     "eh": "E", "effe": "F",
@@ -804,6 +824,10 @@ function getAisleChildren(aisle) {
 }
 
 
+// ========================================
+// 14. SHOW FULL AISLE GRID
+// ========================================
+
 function showAisleGrid(aisle) {
     const children = getAisleChildren(aisle);
 
@@ -814,9 +838,6 @@ function showAisleGrid(aisle) {
         return false;
     }
 
-    currentAisle = aisle;
-    document.getElementById("backToLocationsBtn").style.display = "none";
-    resultBox.style.display = "none";
     locationsGrid.style.display = "block";
 
     gridTitle.textContent = "Select a location in " + aisle;
@@ -888,7 +909,253 @@ function showAisleGrid(aisle) {
 
 
 // ========================================
-// 14. GENERATE QR CODE
+// 15. SHOW FOUR LEVELS OF SCANNED COLUMN
+// ========================================
+
+function showScannedColumn(location) {
+
+    // Example: A1-1C
+    // Aisle = A1
+    // Level = 1
+    // Letter = C
+
+    const match = location.match(/^(.+)-([1-4])([A-Z])$/);
+
+    if (!match) {
+        showError(
+            "The scanned location is not a standard shelf code: " + location
+        );
+        return;
+    }
+
+    const aisle = match[1];
+    const letter = match[3];
+
+    const columnLocations = LEVELS
+        .map(level => `${aisle}-${level}${letter}`)
+        .filter(code => LOCATIONS_DATA[code]);
+
+    if (!columnLocations.length) {
+        showError("No matching shelf levels found.");
+        return;
+    }
+
+    gridTitle.textContent =
+        "All levels in " + aisle + " - Column " + letter;
+
+    gridContent.innerHTML = "";
+
+    const grid = document.createElement("div");
+
+    // Four buttons in one column, ordered 4, 3, 2, 1
+    grid.style.display = "grid";
+    grid.style.gridTemplateColumns = "1fr";
+    grid.style.gap = "10px";
+    grid.style.maxWidth = "250px";
+    grid.style.margin = "0 auto";
+
+    LEVELS.forEach(level => {
+
+        const code = `${aisle}-${level}${letter}`;
+
+        if (!LOCATIONS_DATA[code]) return;
+
+        const button = document.createElement("button");
+        button.className = "location-cell";
+        button.style.width = "100%";
+        button.style.minWidth = "100%";
+        button.style.fontSize = "16px";
+        button.textContent = code;
+
+        button.addEventListener("click", () => {
+            locationInput.value = code;
+            generateLocationQR(code);
+        });
+
+        grid.appendChild(button);
+    });
+
+    gridContent.appendChild(grid);
+
+    locationsGrid.style.display = "block";
+    resultBox.style.display = "none";
+
+    locationInput.value = location;
+
+    locationsGrid.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
+
+
+// ========================================
+// 16. FIND LOCATION FROM SCANNED UUID
+// ========================================
+
+function findLocationFromQR(scannedValue) {
+
+    if (typeof LOCATIONS_DATA === "undefined") {
+        return null;
+    }
+
+    const value = scannedValue.trim();
+
+    // Allow QR containing the location code directly
+    if (LOCATIONS_DATA[value]) {
+        return value;
+    }
+
+    // Most of your existing QR codes contain UUIDs.
+    // Find the location whose database value matches this UUID.
+
+    const entry = Object.entries(LOCATIONS_DATA).find(
+        ([code, uuid]) =>
+            String(uuid).trim().toLowerCase() === value.toLowerCase()
+    );
+
+    return entry ? entry[0] : null;
+}
+
+
+// ========================================
+// 17. QR SCANNER
+// ========================================
+
+async function startScanner() {
+
+    hideError();
+    hideStatus();
+
+    if (typeof Html5Qrcode === "undefined") {
+        showError("QR Scanner library could not be loaded. Please refresh.");
+        return;
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showError("Camera access requires HTTPS and a supported browser.");
+        return;
+    }
+
+    scannerSection.style.display = "block";
+    scanMessage.textContent = "Starting camera...";
+
+    scanButton.disabled = true;
+
+    try {
+
+        html5QrCode = new Html5Qrcode("reader");
+
+        const cameras = await Html5Qrcode.getCameras();
+
+        if (!cameras || cameras.length === 0) {
+            throw new Error("No camera found.");
+        }
+
+        // Prefer the back camera on mobile devices
+        let cameraId = cameras[cameras.length - 1].id;
+
+        const backCamera = cameras.find(camera =>
+            /back|rear|environment/i.test(camera.label)
+        );
+
+        if (backCamera) {
+            cameraId = backCamera.id;
+        }
+
+        await html5QrCode.start(
+            cameraId,
+            {
+                fps: 10,
+                qrbox: {
+                    width: 250,
+                    height: 250
+                },
+                aspectRatio: 1
+            },
+
+            async decodedText => {
+
+                // Stop after the first successful scan
+                await stopScanner();
+
+                const location = findLocationFromQR(decodedText);
+
+                if (!location) {
+                    showError(
+                        "QR scanned, but its UUID was not found in LOCATIONS_DATA."
+                    );
+                    return;
+                }
+
+                showStatus("Scanned location: " + location);
+
+                // Display all four levels of the same column
+                showScannedColumn(location);
+            },
+
+            () => {
+                // Ignore unsuccessful frame scans
+            }
+        );
+
+        scannerRunning = true;
+        scanMessage.textContent = "Point your camera at a shelf QR code.";
+
+    } catch (error) {
+
+        scannerSection.style.display = "none";
+
+        showError(
+            "Could not start camera: " + error.message +
+            "\nPlease allow camera permission and try again."
+        );
+
+    } finally {
+        scanButton.disabled = false;
+    }
+}
+
+
+async function stopScanner() {
+
+    if (html5QrCode && scannerRunning) {
+
+        try {
+            await html5QrCode.stop();
+            await html5QrCode.clear();
+        } catch (error) {
+            console.log("Scanner stop:", error);
+        }
+
+    } else if (html5QrCode) {
+
+        try {
+            await html5QrCode.clear();
+        } catch (error) {
+            console.log("Scanner clear:", error);
+        }
+    }
+
+    html5QrCode = null;
+    scannerRunning = false;
+
+    scannerSection.style.display = "none";
+    scanButton.disabled = false;
+}
+
+
+// Scanner buttons
+
+scanButton.addEventListener("click", startScanner);
+
+stopScanButton.addEventListener("click", async () => {
+    await stopScanner();
+});
+
+
+// ========================================
+// 18. GENERATE QR CODE
 // ========================================
 
 function generateLocationQR(location) {
@@ -921,8 +1188,6 @@ function generateLocationQR(location) {
     resourceId.textContent = "Location: " + location;
 
     resultBox.style.display = "block";
-    document.getElementById("backToLocationsBtn").style.display =
-        currentAisle ? "block" : "none";
     locationsGrid.style.display = "none";
 
     resultBox.scrollIntoView({
@@ -933,7 +1198,7 @@ function generateLocationQR(location) {
 
 
 // ========================================
-// 15. PROCESS SPEECH RESULT
+// 19. PROCESS SPEECH RESULT
 // ========================================
 
 function processSpeech(transcript, language) {
@@ -945,9 +1210,6 @@ function processSpeech(transcript, language) {
         "Heard: " + transcript +
         "\nConverted: " + normalized
     );
-
-    // FIX: Check for aisle FIRST.
-    // This allows A10 to show its grid even if A10 itself is a database key.
 
     if (showAisleGrid(normalized)) {
         locationInput.value = normalized;
@@ -961,13 +1223,10 @@ function processSpeech(transcript, language) {
         return;
     }
 
-    // Then check exact full location code.
-
     if (
         typeof LOCATIONS_DATA !== "undefined" &&
         LOCATIONS_DATA[normalized]
     ) {
-        currentAisle = null;
         locationInput.value = normalized;
 
         suggestionBox.style.display = "block";
@@ -978,8 +1237,6 @@ function processSpeech(transcript, language) {
         locationsGrid.style.display = "none";
         return;
     }
-
-    // Find similar location codes.
 
     const matches = findBestMatches(normalized);
 
@@ -1040,7 +1297,7 @@ function processSpeech(transcript, language) {
 
 
 // ========================================
-// 16. START MICROPHONE
+// 20. START MICROPHONE
 // ========================================
 
 micButton.addEventListener("click", () => {
@@ -1078,8 +1335,6 @@ micButton.addEventListener("click", () => {
 
         for (const transcript of alternatives) {
             const normalized = normalizeSpokenCode(transcript, language);
-
-            // FIX: Prefer aisle matches before exact database keys.
 
             const aisleChildren = getAisleChildren(normalized);
 
@@ -1137,7 +1392,7 @@ micButton.addEventListener("click", () => {
 
 
 // ========================================
-// 17. GENERATE QR OR SHOW GRID
+// 21. GENERATE QR OR SHOW GRID
 // ========================================
 
 generateBtn.addEventListener("click", () => {
@@ -1153,19 +1408,14 @@ generateBtn.addEventListener("click", () => {
         return;
     }
 
-    // FIX: Always check for aisle children FIRST.
-
     if (showAisleGrid(location)) {
         return;
     }
-
-    // If there are no child locations, check exact full code.
 
     if (
         typeof LOCATIONS_DATA !== "undefined" &&
         LOCATIONS_DATA[location]
     ) {
-        currentAisle = null;
         generateLocationQR(location);
         return;
     }
@@ -1175,7 +1425,7 @@ generateBtn.addEventListener("click", () => {
 
 
 // ========================================
-// 18. DOWNLOAD QR
+// 22. DOWNLOAD QR
 // ========================================
 
 document.getElementById("downloadBtn").addEventListener("click", () => {
@@ -1208,33 +1458,17 @@ document.getElementById("downloadBtn").addEventListener("click", () => {
 
 
 // ========================================
-// 19. BACK TO LOCATIONS
+// 23. RESET
 // ========================================
 
-document.getElementById("backToLocationsBtn").addEventListener("click", () => {
-    resultBox.style.display = "none";
-    qrContainer.innerHTML = "";
-    hideError();
+document.getElementById("resetBtn").addEventListener("click", async () => {
 
-    if (currentAisle) {
-        showAisleGrid(currentAisle);
-    } else {
-        locationInput.focus();
-    }
-});
+    await stopScanner();
 
-
-// ========================================
-// 20. RESET
-// ========================================
-
-document.getElementById("resetBtn").addEventListener("click", () => {
     locationInput.value = "";
     qrContainer.innerHTML = "";
-    currentAisle = null;
 
     resultBox.style.display = "none";
-    document.getElementById("backToLocationsBtn").style.display = "none";
     locationsGrid.style.display = "none";
     suggestionBox.style.display = "none";
 
@@ -1244,7 +1478,7 @@ document.getElementById("resetBtn").addEventListener("click", () => {
 
 
 // ========================================
-// 21. ENTER KEY
+// 24. ENTER KEY
 // ========================================
 
 locationInput.addEventListener("keydown", event => {
