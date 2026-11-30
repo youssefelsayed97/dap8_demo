@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Voice Location QR Generator</title>
+<title>📦 DAP8</title>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://unpkg.com/html5-qrcode"></script>
@@ -255,7 +255,7 @@ button:active {
 <body>
 <div class="container">
 
-    <h1>Location QR Generator</h1>
+    <h1>📦 DAP8</h1>
 
     <p>
         Speak a location code in English or German,
@@ -307,6 +307,9 @@ button:active {
         <div id="qrcode"></div>
         <p id="resourceId"></p>
         <button id="downloadBtn">Download QR Code</button>
+        <button id="backToLocationsBtn" class="secondary" style="display:none;">
+            ← Back to locations
+        </button>
         <button id="resetBtn" class="secondary">Reset</button>
     </div>
 
@@ -343,11 +346,17 @@ const scanButton = document.getElementById("scanButton");
 const stopScanButton = document.getElementById("stopScanButton");
 const scannerSection = document.getElementById("scannerSection");
 const scanMessage = document.getElementById("scanMessage");
+const backToLocationsBtn = document.getElementById("backToLocationsBtn");
 
 let recognition = null;
 let listening = false;
 let html5QrCode = null;
 let scannerRunning = false;
+
+// Remember which selection screen should be restored by the Back button.
+let previousGridType = null;
+let previousAisle = null;
+let previousScannedLocation = null;
 
 
 // ========================================
@@ -838,6 +847,10 @@ function showAisleGrid(aisle) {
         return false;
     }
 
+    previousGridType = "aisle";
+    previousAisle = aisle;
+    previousScannedLocation = null;
+
     locationsGrid.style.display = "block";
 
     gridTitle.textContent = "Select a location in " + aisle;
@@ -863,7 +876,7 @@ function showAisleGrid(aisle) {
 
                 button.addEventListener("click", () => {
                     locationInput.value = code;
-                    generateLocationQR(code);
+                    generateLocationQR(code, true);
                 });
 
                 grid.appendChild(button);
@@ -888,7 +901,7 @@ function showAisleGrid(aisle) {
 
             button.addEventListener("click", () => {
                 locationInput.value = code;
-                generateLocationQR(code);
+                generateLocationQR(code, true);
             });
 
             otherSection.appendChild(button);
@@ -940,6 +953,10 @@ function showScannedColumn(location) {
         return;
     }
 
+    previousGridType = "scanned";
+    previousScannedLocation = location;
+    previousAisle = null;
+
     gridTitle.textContent =
         "All levels in " + aisle + " - Column " + letter;
 
@@ -969,7 +986,7 @@ function showScannedColumn(location) {
 
         button.addEventListener("click", () => {
             locationInput.value = code;
-            generateLocationQR(code);
+            generateLocationQR(code, true);
         });
 
         grid.appendChild(button);
@@ -1158,8 +1175,15 @@ stopScanButton.addEventListener("click", async () => {
 // 18. GENERATE QR CODE
 // ========================================
 
-function generateLocationQR(location) {
+function generateLocationQR(location, fromGrid = false) {
     hideError();
+
+    // A manually entered or spoken full code should not restore an old grid.
+    if (!fromGrid) {
+        previousGridType = null;
+        previousAisle = null;
+        previousScannedLocation = null;
+    }
 
     if (
         typeof LOCATIONS_DATA === "undefined" ||
@@ -1189,6 +1213,8 @@ function generateLocationQR(location) {
 
     resultBox.style.display = "block";
     locationsGrid.style.display = "none";
+    backToLocationsBtn.style.display =
+        fromGrid && previousGridType ? "block" : "none";
 
     resultBox.scrollIntoView({
         behavior: "smooth",
@@ -1458,7 +1484,30 @@ document.getElementById("downloadBtn").addEventListener("click", () => {
 
 
 // ========================================
-// 23. RESET
+// 23. BACK TO PREVIOUS LOCATION LIST
+// ========================================
+
+backToLocationsBtn.addEventListener("click", () => {
+    const gridType = previousGridType;
+    const aisle = previousAisle;
+    const scannedLocation = previousScannedLocation;
+
+    if (!gridType) return;
+
+    resultBox.style.display = "none";
+    qrContainer.innerHTML = "";
+    backToLocationsBtn.style.display = "none";
+
+    if (gridType === "aisle" && aisle) {
+        showAisleGrid(aisle);
+    } else if (gridType === "scanned" && scannedLocation) {
+        showScannedColumn(scannedLocation);
+    }
+});
+
+
+// ========================================
+// 24. RESET
 // ========================================
 
 document.getElementById("resetBtn").addEventListener("click", async () => {
@@ -1471,6 +1520,11 @@ document.getElementById("resetBtn").addEventListener("click", async () => {
     resultBox.style.display = "none";
     locationsGrid.style.display = "none";
     suggestionBox.style.display = "none";
+    backToLocationsBtn.style.display = "none";
+
+    previousGridType = null;
+    previousAisle = null;
+    previousScannedLocation = null;
 
     hideError();
     hideStatus();
@@ -1478,7 +1532,7 @@ document.getElementById("resetBtn").addEventListener("click", async () => {
 
 
 // ========================================
-// 24. ENTER KEY
+// 25. ENTER KEY
 // ========================================
 
 locationInput.addEventListener("keydown", event => {
