@@ -256,8 +256,8 @@ button:active {
     <label for="language">Recognition language</label>
 
     <select id="language">
-        <option value="en-US">English</option>
         <option value="de-DE">German</option>
+        <option value="en-US">English</option>
     </select>
 
     <button id="micButton" class="mic">🎤 Start Speaking</button>
@@ -290,6 +290,7 @@ button:active {
         <div id="qrcode"></div>
         <p id="resourceId"></p>
         <button id="downloadBtn">Download QR Code</button>
+        <button id="backToLocationsBtn" class="secondary" style="display:none;">← Back to locations</button>
         <button id="resetBtn" class="secondary">Reset</button>
     </div>
 
@@ -324,6 +325,7 @@ const gridContent = document.getElementById("gridContent");
 
 let recognition = null;
 let listening = false;
+let currentAisle = null;
 
 
 // ========================================
@@ -812,6 +814,9 @@ function showAisleGrid(aisle) {
         return false;
     }
 
+    currentAisle = aisle;
+    document.getElementById("backToLocationsBtn").style.display = "none";
+    resultBox.style.display = "none";
     locationsGrid.style.display = "block";
 
     gridTitle.textContent = "Select a location in " + aisle;
@@ -916,6 +921,8 @@ function generateLocationQR(location) {
     resourceId.textContent = "Location: " + location;
 
     resultBox.style.display = "block";
+    document.getElementById("backToLocationsBtn").style.display =
+        currentAisle ? "block" : "none";
     locationsGrid.style.display = "none";
 
     resultBox.scrollIntoView({
@@ -960,6 +967,7 @@ function processSpeech(transcript, language) {
         typeof LOCATIONS_DATA !== "undefined" &&
         LOCATIONS_DATA[normalized]
     ) {
+        currentAisle = null;
         locationInput.value = normalized;
 
         suggestionBox.style.display = "block";
@@ -1157,6 +1165,7 @@ generateBtn.addEventListener("click", () => {
         typeof LOCATIONS_DATA !== "undefined" &&
         LOCATIONS_DATA[location]
     ) {
+        currentAisle = null;
         generateLocationQR(location);
         return;
     }
@@ -1199,14 +1208,33 @@ document.getElementById("downloadBtn").addEventListener("click", () => {
 
 
 // ========================================
-// 19. RESET
+// 19. BACK TO LOCATIONS
+// ========================================
+
+document.getElementById("backToLocationsBtn").addEventListener("click", () => {
+    resultBox.style.display = "none";
+    qrContainer.innerHTML = "";
+    hideError();
+
+    if (currentAisle) {
+        showAisleGrid(currentAisle);
+    } else {
+        locationInput.focus();
+    }
+});
+
+
+// ========================================
+// 20. RESET
 // ========================================
 
 document.getElementById("resetBtn").addEventListener("click", () => {
     locationInput.value = "";
     qrContainer.innerHTML = "";
+    currentAisle = null;
 
     resultBox.style.display = "none";
+    document.getElementById("backToLocationsBtn").style.display = "none";
     locationsGrid.style.display = "none";
     suggestionBox.style.display = "none";
 
@@ -1216,7 +1244,7 @@ document.getElementById("resetBtn").addEventListener("click", () => {
 
 
 // ========================================
-// 20. ENTER KEY
+// 21. ENTER KEY
 // ========================================
 
 locationInput.addEventListener("keydown", event => {
