@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -196,15 +195,69 @@ button:active {
 }
 
 .other-locations {
-    margin-top: 22px;
+    width: 100%;
+    margin: 18px 0 0;
 }
 
 .other-locations h3 {
-    font-size: 16px;
+    position: static;
+    width: auto;
+    max-width: none;
+    margin: 0 0 18px;
+    transform: none;
+    text-align: center;
+    white-space: normal;
+    font-size: 18px;
+    color: #222;
 }
 
-.other-locations button {
+.other-location-columns {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: max-content;
+    max-width: 100%;
+    margin: 0 auto;
+    overflow-x: auto;
+    padding: 8px 2px 14px;
+    direction: ltr;
+}
+
+/* Match the yellow aisle columns: same holder width, button size and spacing. */
+.other-location-pair {
+    flex: 0 0 82px;
+    min-width: 82px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px;
+    background: #e8edf3;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+}
+
+.other-location-button {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    height: auto;
+    margin: 0;
+    padding: 8px 6px;
+    border: none;
+    border-radius: 8px;
     background: #800080;
+    color: #fff;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.other-location-button:active {
+    opacity: .8;
+    transform: scale(.97);
 }
 
 #result {
@@ -910,8 +963,8 @@ function getAisleChildren(aisle) {
     }
 
     const escaped = aisle.replace(
-        /[.*+?^${}()|[\]\\]/g,
-        "\\$&"
+        /[.*+?^${}()|[\\]\\\\]/g,
+        "\\\\$&"
     );
 
     const standardPattern = new RegExp(
@@ -1013,36 +1066,32 @@ closeAisleMapBtn.addEventListener("click", () => {
 
 function showAisleGrid(aisle) {
     aisleMapSection.style.display = "none";
-    const children = getAisleChildren(aisle);
 
+    const children = getAisleChildren(aisle);
     const standard = children.standard;
     const special = children.special;
 
-    if (!standard.length && !special.length) {
-        return false;
-    }
+    if (!standard.length && !special.length) return false;
 
     previousGridType = "aisle";
     previousAisle = aisle;
     previousScannedLocation = null;
 
-    // NEW: Hide return-to-aisle button on the aisle's own grid
     backToAisleBtn.style.display = "none";
-
     locationsGrid.style.display = "block";
-
     gridTitle.textContent = "Select a location in " + aisle;
     gridContent.innerHTML = "";
 
-    if (standard.length) {
-        // Each letter is displayed as its own vertical road.
-        // Locations are ordered from the highest number to the lowest.
-        const roadMap = document.createElement("div");
-        roadMap.className = "aisle-road-map";
+    // One horizontal row: standard shelf columns followed immediately by
+    // the Other locations group.
+    const roadMap = document.createElement("div");
+    roadMap.className = "aisle-road-map";
 
+    if (standard.length) {
         const availableLetters = LETTERS.filter(letter =>
             standard.some(code => code.endsWith(letter))
         );
+
         const availableLevels = [...new Set(
             standard.map(code => Number(code.match(/-([1-4])[A-Z]$/)[1]))
         )].sort((a, b) => b - a);
@@ -1062,6 +1111,7 @@ function showAisleGrid(aisle) {
 
                 const button = document.createElement("button");
                 button.className = "location-cell";
+                button.type = "button";
                 button.textContent = code;
                 button.addEventListener("click", () => {
                     locationInput.value = code;
@@ -1072,8 +1122,6 @@ function showAisleGrid(aisle) {
 
             roadMap.appendChild(road);
         });
-
-        gridContent.appendChild(roadMap);
     }
 
     if (special.length) {
@@ -1084,23 +1132,52 @@ function showAisleGrid(aisle) {
         heading.textContent = "Other locations";
         otherSection.appendChild(heading);
 
-        special.sort().forEach(code => {
-            const button = document.createElement("button");
-            button.textContent = code;
-            button.className = "secondary";
+        // Match the compact two-row layout with P first from left to right.
+        const pairOrder = [["P", "R"], ["T", "U"], ["W", "X"], ["Y", "Z"]];
+        const remaining = new Map(
+            special.map(code => [code.slice(aisle.length + 1).toUpperCase(), code])
+        );
+        const pairs = [];
 
-            button.addEventListener("click", () => {
-                locationInput.value = code;
-                generateLocationQR(code, true);
-            });
-
-            otherSection.appendChild(button);
+        pairOrder.forEach(pairLetters => {
+            const pair = pairLetters.map(letter => remaining.get(letter)).filter(Boolean);
+            pairLetters.forEach(letter => remaining.delete(letter));
+            if (pair.length) pairs.push(pair);
         });
 
+        [...remaining.values()].sort().forEach(code => pairs.push([code]));
+
+        const columns = document.createElement("div");
+        columns.className = "other-location-columns";
+
+        pairs.forEach(pair => {
+            const pairColumn = document.createElement("div");
+            pairColumn.className = "other-location-pair";
+
+            pair.forEach(code => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = code;
+                button.className = "other-location-button";
+                button.addEventListener("click", () => {
+                    locationInput.value = code;
+                    generateLocationQR(code, true);
+                });
+                pairColumn.appendChild(button);
+            });
+
+            columns.appendChild(pairColumn);
+        });
+
+        otherSection.appendChild(columns);
+        gridContent.appendChild(roadMap);
         gridContent.appendChild(otherSection);
+    } else {
+        gridContent.appendChild(roadMap);
     }
 
     resultBox.style.display = "none";
+    locationInput.value = aisle;
 
     locationsGrid.scrollIntoView({
         behavior: "smooth",
@@ -1109,7 +1186,6 @@ function showAisleGrid(aisle) {
 
     return true;
 }
-
 
 // ========================================
 // 15. SHOW FOUR LEVELS OF SCANNED COLUMN
@@ -1673,7 +1749,7 @@ document.getElementById("downloadBtn").addEventListener("click", () => {
 
     const safeLocation = locationInput.value
         .trim()
-        .replace(/[^A-Z0-9-]/gi, "_");
+        .replace(/[^A-Z0-9-]/gi, "\_");
 
     link.download = "location-" + safeLocation + ".png";
     link.click();
