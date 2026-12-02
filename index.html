@@ -250,6 +250,85 @@ button:active {
         min-height: 48px;
     }
 }
+
+
+
+/* Vertical aisle roads: one letter per road, numbered top to bottom */
+.aisle-road-map {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    overflow-x: auto;
+    padding: 8px 2px 14px;
+}
+.aisle-road {
+    flex: 0 0 82px;
+    min-width: 82px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px;
+    background: #e8edf3;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+}
+.aisle-road-label {
+    margin: 0 0 2px;
+    padding: 9px 4px;
+    text-align: center;
+    color: #fff;
+    background: #174a7e;
+    border-radius: 7px;
+    font-size: 18px;
+}
+.aisle-road .location-cell {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 8px 6px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* Aisle map */
+#openAisleMapBtn { background: #174a7e; }
+#aisleMapSection {
+    display: none;
+    margin-top: 22px;
+    padding: 14px;
+    background: #f5f8fc;
+    border: 1px solid #d8e1ee;
+    border-radius: 12px;
+}
+.aisle-map-header { text-align: center; margin-bottom: 14px; }
+.aisle-map-header h2 { margin: 4px 0; color: #174a7e; }
+.aisle-map-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+    gap: 10px;
+}
+.aisle-map-card {
+    min-height: 112px;
+    margin: 0;
+    padding: 12px 6px;
+    background: #e4edf7;
+    color: #173653;
+    border: 2px solid #b8cce1;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.aisle-map-card:hover { background: #d3e4f5; }
+.aisle-map-card .rack-icon { font-size: 27px; line-height: 1; }
+.aisle-map-card .aisle-name { font-size: 17px; }
+.aisle-map-card .aisle-count { font-size: 12px; font-weight: normal; }
+.map-note { text-align: center; font-size: 12px; color: #687789; margin: 12px 0 0; }
+
 </style>
 </head>
 
@@ -297,6 +376,18 @@ button:active {
     <button id="generateBtn">
         Generate QR / Show Locations
     </button>
+
+    <button id="openAisleMapBtn" type="button">🗺️ Open Aisle Map</button>
+
+    <div id="aisleMapSection">
+        <div class="aisle-map-header">
+            <h2>Warehouse Aisles</h2>
+            <p>Choose an aisle to view its locations.</p>
+        </div>
+        <div id="aisleMapGrid" class="aisle-map-grid"></div>
+        <p class="map-note">Schematic view based on the aisle codes in the location data.</p>
+        <button id="closeAisleMapBtn" class="secondary" type="button">← Close Map</button>
+    </div>
 
     <div id="locationsGrid">
         <h3 class="grid-title" id="gridTitle"></h3>
@@ -361,6 +452,10 @@ const backToLocationsBtn = document.getElementById("backToLocationsBtn");
 
 // NEW: Return-to-aisle button
 const backToAisleBtn = document.getElementById("backToAisleBtn");
+const openAisleMapBtn = document.getElementById("openAisleMapBtn");
+const closeAisleMapBtn = document.getElementById("closeAisleMapBtn");
+const aisleMapSection = document.getElementById("aisleMapSection");
+const aisleMapGrid = document.getElementById("aisleMapGrid");
 
 let recognition = null;
 let listening = false;
@@ -851,10 +946,73 @@ function getAisleChildren(aisle) {
 
 
 // ========================================
+// 13.5. DYNAMIC AISLE MAP
+// ========================================
+
+function getAvailableAisles() {
+    if (typeof LOCATIONS_DATA === "undefined") return [];
+
+    const aisles = new Set();
+    Object.keys(LOCATIONS_DATA).forEach(code => {
+        // Standard shelf codes, e.g. A10-3B
+        let match = code.match(/^(.+)-[1-4][A-Z]$/);
+        // Special location codes, e.g. A10-B
+        if (!match) match = code.match(/^(.+)-[A-Z]$/);
+        if (match) aisles.add(match[1]);
+    });
+
+    return [...aisles].sort((a, b) =>
+        a.localeCompare(b, undefined, { numeric: true })
+    );
+}
+
+function showAisleMap() {
+    const aisles = getAvailableAisles();
+    aisleMapGrid.innerHTML = "";
+
+    if (!aisles.length) {
+        showError("No aisle codes were found in the location data.");
+        return;
+    }
+
+    aisles.forEach(aisle => {
+        const children = getAisleChildren(aisle);
+        const count = children.standard.length + children.special.length;
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "aisle-map-card";
+        card.innerHTML = `
+            <span class="rack-icon" aria-hidden="true">▤</span>
+            <span class="aisle-name">${aisle}</span>
+            <span class="aisle-count">${count} locations</span>
+        `;
+        card.addEventListener("click", () => {
+            aisleMapSection.style.display = "none";
+            locationInput.value = aisle;
+            hideError();
+            showAisleGrid(aisle);
+        });
+        aisleMapGrid.appendChild(card);
+    });
+
+    locationsGrid.style.display = "none";
+    resultBox.style.display = "none";
+    aisleMapSection.style.display = "block";
+    aisleMapSection.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+openAisleMapBtn.addEventListener("click", showAisleMap);
+closeAisleMapBtn.addEventListener("click", () => {
+    aisleMapSection.style.display = "none";
+});
+
+
+// ========================================
 // 14. SHOW FULL AISLE GRID
 // ========================================
 
 function showAisleGrid(aisle) {
+    aisleMapSection.style.display = "none";
     const children = getAisleChildren(aisle);
 
     const standard = children.standard;
@@ -877,33 +1035,45 @@ function showAisleGrid(aisle) {
     gridContent.innerHTML = "";
 
     if (standard.length) {
-        const grid = document.createElement("div");
-        grid.className = "location-grid";
+        // Each letter is displayed as its own vertical road.
+        // Locations are ordered from the highest number to the lowest.
+        const roadMap = document.createElement("div");
+        roadMap.className = "aisle-road-map";
 
-        LEVELS.forEach(level => {
-            LETTERS.forEach(letter => {
+        const availableLetters = LETTERS.filter(letter =>
+            standard.some(code => code.endsWith(letter))
+        );
+        const availableLevels = [...new Set(
+            standard.map(code => Number(code.match(/-([1-4])[A-Z]$/)[1]))
+        )].sort((a, b) => b - a);
+
+        availableLetters.forEach(letter => {
+            const road = document.createElement("div");
+            road.className = "aisle-road";
+
+            const roadLabel = document.createElement("h4");
+            roadLabel.className = "aisle-road-label";
+            roadLabel.textContent = letter;
+            road.appendChild(roadLabel);
+
+            availableLevels.forEach(level => {
                 const code = `${aisle}-${level}${letter}`;
-
-                if (!LOCATIONS_DATA[code]) {
-                    const empty = document.createElement("div");
-                    grid.appendChild(empty);
-                    return;
-                }
+                if (!LOCATIONS_DATA[code]) return;
 
                 const button = document.createElement("button");
                 button.className = "location-cell";
                 button.textContent = code;
-
                 button.addEventListener("click", () => {
                     locationInput.value = code;
                     generateLocationQR(code, true);
                 });
-
-                grid.appendChild(button);
+                road.appendChild(button);
             });
+
+            roadMap.appendChild(road);
         });
 
-        gridContent.appendChild(grid);
+        gridContent.appendChild(roadMap);
     }
 
     if (special.length) {
@@ -946,6 +1116,7 @@ function showAisleGrid(aisle) {
 // ========================================
 
 function showScannedColumn(location) {
+    aisleMapSection.style.display = "none";
 
     // Example: A1-1C
     // Aisle = A1
@@ -1560,6 +1731,7 @@ document.getElementById("resetBtn").addEventListener("click", async () => {
 
     locationInput.value = "";
     qrContainer.innerHTML = "";
+    aisleMapSection.style.display = "none";
 
     resultBox.style.display = "none";
     locationsGrid.style.display = "none";
