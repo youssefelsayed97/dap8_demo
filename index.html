@@ -18,8 +18,77 @@ body {
     font-family: Arial, sans-serif;
     background: #f3f5f8;
     margin: 0;
-    padding: 20px;
+    padding: 0 20px 20px;
     color: #222;
+}
+
+/* Simple DAP8 header */
+.topbar {
+    min-height: 82px;
+    margin: 0 -20px;
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #fff;
+    border-bottom: 1px solid #e1e7f0;
+}
+.topbar-brand {
+    color: #123f7b;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: .3px;
+}
+.help-open {
+    width: auto;
+    margin: 0;
+    padding: 11px 20px;
+    border-radius: 10px;
+    background: #123f7b;
+    font-size: 15px;
+}
+.help-open:hover { background: #0c3264; }
+
+/* Bilingual How to Use dialog */
+.help-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    padding: 18px;
+    background: rgba(15, 31, 54, .48);
+    align-items: center;
+    justify-content: center;
+}
+.help-overlay.open { display: flex; }
+.help-dialog {
+    width: min(100%, 620px);
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 24px;
+    background: #fff;
+    border-radius: 15px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.2);
+}
+.help-dialog h2 { margin: 0 0 8px; color: #123f7b; text-align: left; }
+.help-dialog h3 { margin: 18px 0 8px; color: #123f7b; }
+.help-dialog p { margin: 6px 0; color: #4c596b; }
+.help-dialog ol { margin: 8px 0 16px; padding-left: 22px; color: #344256; line-height: 1.65; }
+.help-divider { border: 0; border-top: 1px solid #e3e9f1; margin: 18px 0; }
+.help-close {
+    display: block;
+    width: auto;
+    min-width: 120px;
+    margin: 18px 0 0 auto;
+    padding: 10px 22px;
+    background: #123f7b;
+}
+@media (max-width: 480px) {
+    .topbar { min-height: 70px; padding: 12px 16px; }
+    .topbar-brand { font-size: 25px; }
+    .help-open { padding: 10px 13px; font-size: 13px; }
+    .help-dialog { padding: 19px; }
 }
 
 .container {
@@ -345,6 +414,15 @@ button:active {
     white-space: nowrap;
 }
 
+.scanned-column-map {
+    justify-content: center;
+    overflow-x: visible;
+}
+
+.scanned-column-map .aisle-road {
+    flex: 0 0 82px;
+}
+
 /* Aisle map */
 #openAisleMapBtn { background: #174a7e; }
 #aisleMapSection {
@@ -439,6 +517,11 @@ button:active {
 </head>
 
 <body>
+<header class="topbar">
+    <div class="topbar-brand">📦 DAP8</div>
+    <button class="help-open" id="openHelpBtn" type="button">📖 Help / Hilfe</button>
+</header>
+
 <div class="container">
 
     <h1>📦 DAP8</h1>
@@ -525,6 +608,35 @@ button:active {
         Always verify the location code before generating the QR.
     </p>
 
+</div>
+
+<div class="help-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <section class="help-dialog">
+        <h2 id="helpTitle">How to Use</h2>
+        <p>Follow these simple steps to find a warehouse location.</p>
+        <h3>English</h3>
+        <ol>
+            <li><strong>Choose a language:</strong> Select German or English for voice recognition.</li>
+            <li><strong>Speak a location:</strong> Press “Start Speaking” and say the location code clearly.</li>
+            <li><strong>Scan a QR code:</strong> Press “Scan QR” and point your camera at a shelf QR code.</li>
+            <li><strong>Enter a code:</strong> Type a location or aisle code (for example, A10 or A10-3B), then press “Generate QR / Show Locations”.</li>
+            <li><strong>Browse the aisle map:</strong> Press “Open Aisle Map” and choose an aisle to view its locations.</li>
+            <li><strong>QR code:</strong> Check the displayed location, then download its QR code if needed.</li>
+        </ol>
+        <hr class="help-divider">
+        <h2>Bedienungsanleitung</h2>
+        <p>Folgen Sie diesen einfachen Schritten, um einen Lagerplatz zu finden.</p>
+        <h3>Deutsch</h3>
+        <ol>
+            <li><strong>Sprache auswählen:</strong> Wählen Sie Deutsch oder Englisch für die Spracherkennung.</li>
+            <li><strong>Standort sprechen:</strong> Drücken Sie auf „Start Speaking“ und sprechen Sie den Lagerplatzcode deutlich aus.</li>
+            <li><strong>QR-Code scannen:</strong> Drücken Sie auf „Scan QR“ und richten Sie die Kamera auf den QR-Code am Regal.</li>
+            <li><strong>Code eingeben:</strong> Geben Sie einen Lagerplatz- oder Gangcode ein (zum Beispiel A10 oder A10-3B) und drücken Sie auf „Generate QR / Show Locations“.</li>
+            <li><strong>Gangübersicht öffnen:</strong> Drücken Sie auf „Open Aisle Map“ und wählen Sie einen Gang aus, um die Lagerplätze anzuzeigen.</li>
+            <li><strong>QR-Code:</strong> Prüfen Sie den angezeigten Lagerplatz und laden Sie bei Bedarf den QR-Code herunter.</li>
+        </ol>
+        <button class="help-close" id="closeHelpBtn" type="button">Close / Schließen</button>
+    </section>
 </div>
 
 <script>
@@ -1307,26 +1419,26 @@ function showScannedColumn(location) {
 
     gridContent.innerHTML = "";
 
-    const grid = document.createElement("div");
+    // Match the compact vertical aisle-column design:
+    // blue letter header followed by yellow location buttons (4, 3, 2, 1).
+    const roadMap = document.createElement("div");
+    roadMap.className = "aisle-road-map scanned-column-map";
 
-    // Four buttons in one column, ordered 4, 3, 2, 1
-    grid.style.display = "grid";
-    grid.style.gridTemplateColumns = "1fr";
-    grid.style.gap = "10px";
-    grid.style.maxWidth = "250px";
-    grid.style.margin = "0 auto";
+    const road = document.createElement("div");
+    road.className = "aisle-road";
+
+    const roadLabel = document.createElement("h4");
+    roadLabel.className = "aisle-road-label";
+    roadLabel.textContent = letter;
+    road.appendChild(roadLabel);
 
     LEVELS.forEach(level => {
-
         const code = `${aisle}-${level}${letter}`;
-
         if (!LOCATIONS_DATA[code]) return;
 
         const button = document.createElement("button");
+        button.type = "button";
         button.className = "location-cell";
-        button.style.width = "100%";
-        button.style.minWidth = "100%";
-        button.style.fontSize = "16px";
         button.textContent = code;
 
         button.addEventListener("click", () => {
@@ -1334,10 +1446,11 @@ function showScannedColumn(location) {
             generateLocationQR(code, true);
         });
 
-        grid.appendChild(button);
+        road.appendChild(button);
     });
 
-    gridContent.appendChild(grid);
+    roadMap.appendChild(road);
+    gridContent.appendChild(roadMap);
 
     locationsGrid.style.display = "block";
     resultBox.style.display = "none";
@@ -1908,6 +2021,28 @@ locationInput.addEventListener("keydown", event => {
     }
 });
 
+</script>
+<script>
+(() => {
+    const overlay = document.getElementById("helpOverlay");
+    const openButton = document.getElementById("openHelpBtn");
+    const closeButton = document.getElementById("closeHelpBtn");
+    const closeHelp = () => {
+        overlay.classList.remove("open");
+        openButton.focus();
+    };
+    openButton.addEventListener("click", () => {
+        overlay.classList.add("open");
+        closeButton.focus();
+    });
+    closeButton.addEventListener("click", closeHelp);
+    overlay.addEventListener("click", event => {
+        if (event.target === overlay) closeHelp();
+    });
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && overlay.classList.contains("open")) closeHelp();
+    });
+})();
 </script>
 </body>
 </html>
