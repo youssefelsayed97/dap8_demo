@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -299,6 +300,16 @@ button:active {
 
     <div id="locationsGrid">
         <h3 class="grid-title" id="gridTitle"></h3>
+
+        <!-- NEW: Return to the aisle from the scanned column screen -->
+        <button
+            id="backToAisleBtn"
+            class="secondary"
+            style="display:none;"
+        >
+            ← Return to Aisle
+        </button>
+
         <div id="gridContent"></div>
     </div>
 
@@ -348,6 +359,9 @@ const scannerSection = document.getElementById("scannerSection");
 const scanMessage = document.getElementById("scanMessage");
 const backToLocationsBtn = document.getElementById("backToLocationsBtn");
 
+// NEW: Return-to-aisle button
+const backToAisleBtn = document.getElementById("backToAisleBtn");
+
 let recognition = null;
 let listening = false;
 let html5QrCode = null;
@@ -357,6 +371,9 @@ let scannerRunning = false;
 let previousGridType = null;
 let previousAisle = null;
 let previousScannedLocation = null;
+
+// NEW: Remember the aisle of the scanned location
+let scannedAisle = null;
 
 
 // ========================================
@@ -851,6 +868,9 @@ function showAisleGrid(aisle) {
     previousAisle = aisle;
     previousScannedLocation = null;
 
+    // NEW: Hide return-to-aisle button on the aisle's own grid
+    backToAisleBtn.style.display = "none";
+
     locationsGrid.style.display = "block";
 
     gridTitle.textContent = "Select a location in " + aisle;
@@ -957,8 +977,15 @@ function showScannedColumn(location) {
     previousScannedLocation = location;
     previousAisle = null;
 
+    // NEW: Remember the aisle so the button can return to it
+    scannedAisle = aisle;
+
     gridTitle.textContent =
         "All levels in " + aisle + " - Column " + letter;
+
+    // NEW: Show return button and set its aisle name
+    backToAisleBtn.style.display = "block";
+    backToAisleBtn.textContent = "← Return to " + aisle;
 
     gridContent.innerHTML = "";
 
@@ -1507,6 +1534,24 @@ backToLocationsBtn.addEventListener("click", () => {
 
 
 // ========================================
+// NEW: 23.5. RETURN TO AISLE
+// ========================================
+
+backToAisleBtn.addEventListener("click", () => {
+
+    if (!scannedAisle) return;
+
+    // Return to the full aisle grid without retyping the aisle
+    locationInput.value = scannedAisle;
+
+    showAisleGrid(scannedAisle);
+
+    // Keep the aisle code in the input
+    locationInput.value = scannedAisle;
+});
+
+
+// ========================================
 // 24. RESET
 // ========================================
 
@@ -1521,6 +1566,10 @@ document.getElementById("resetBtn").addEventListener("click", async () => {
     locationsGrid.style.display = "none";
     suggestionBox.style.display = "none";
     backToLocationsBtn.style.display = "none";
+
+    // NEW: Hide return button and clear remembered aisle
+    backToAisleBtn.style.display = "none";
+    scannedAisle = null;
 
     previousGridType = null;
     previousAisle = null;
