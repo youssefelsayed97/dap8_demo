@@ -537,23 +537,177 @@ button:active {
 .aisle-map-card .aisle-count { font-size: 12px; font-weight: normal; }
 .map-note { text-align: center; font-size: 12px; color: #687789; margin: 12px 0 0; }
 
+
+/* DAP8 reference-screen visual refresh */
+:root { --navy:#0b477f; --deep:#07396d; --blue:#0872c9; --pale:#eaf3ff; }
+html { min-height:100%; }
+body {
+  min-height:100vh; padding:0 20px 34px; margin:0;
+  font-family:Arial, sans-serif; color:#123d6b;
+  background:linear-gradient(180deg,#edf5ff 0%,#e5f0ff 100%);
+}
+.topbar {
+  min-height:102px; margin:0 -20px; padding:12px 34px;
+  background:linear-gradient(105deg,#06427a,#0b4b83);
+  border:0; color:white; box-shadow:0 3px 12px rgba(10,48,88,.12);
+}
+.topbar-brand { display:flex; align-items:center; gap:18px; color:#fff; font-size:42px; letter-spacing:.2px; }
+.brand-cube { display:inline-flex; align-items:center; justify-content:center; font-size:68px; line-height:1; filter:drop-shadow(0 3px 2px #052d56); }
+.help-open { border:2px solid #fff; border-radius:16px; background:transparent; color:#fff; padding:14px 22px; font-size:20px; }
+.help-open:hover { background:rgba(255,255,255,.12); }
+.container {
+  max-width:840px; margin:24px auto 16px; padding:28px 44px 38px;
+  border-radius:28px; background:#fff;
+  box-shadow:0 12px 30px rgba(30,75,125,.13);
+}
+.hero-brand { display:flex; align-items:center; justify-content:center; gap:26px; margin:0 auto 2px; }
+.hero-logo { font-size:112px; line-height:1.05; filter:drop-shadow(3px 4px 1px rgba(10,54,94,.22)); }
+h1 { margin:0; color:#073f78; font-size:94px; line-height:1; font-weight:800; letter-spacing:-2px; }
+.tagline { margin:6px 0 0; text-align:center; color:#073f78; font-size:34px; font-weight:700; font-style:italic; line-height:1.25; }
+.tagline-accent { width:225px; height:12px; margin:14px auto 30px; border-top:7px solid #f6bd24; border-radius:50%; transform:rotate(-2deg); }
+label { margin-top:18px; color:#123f70; font-size:24px; }
+select, input { width:100%; min-height:70px; padding:14px 22px; margin-top:10px; border:2px solid #d4dfed; border-radius:13px; color:#132b49; background:#fff; font-size:26px; }
+button { min-height:68px; padding:14px 18px; border-radius:13px; font-size:25px; }
+#micButton, #scanButton { width:calc(50% - 10px); display:inline-block; margin-top:24px; vertical-align:top; }
+#micButton { margin-right:14px; background:#079447; }
+#micButton.listening { background:#dc3545; }
+.scan-button { background:#702ca0; }
+#generateBtn { margin-top:22px; background:#0871c9; }
+#openAisleMapBtn { margin-top:14px; background:#073f78; }
+#scannerSection { margin-top:26px; padding:0 0 14px; overflow:hidden; background:#e5f1ff; border:2px solid #83b9eb; border-radius:16px; }
+.scanner-heading { padding:13px 22px; background:#075091; color:#fff; font-size:24px; font-weight:700; }
+#reader { width:100%; border-radius:0; background:#dce9f7; }
+#reader video { object-fit:cover; }
+#scanMessage { margin:14px 10px 8px; color:#103d70; font-size:22px; }
+#stopScanButton { display:block; width:auto; min-width:280px; min-height:52px; margin:10px auto 0; padding:8px 26px; border-radius:999px; background:#dc2028; font-size:21px; }
+#status, #error, #suggestion { font-size:17px; }
+#locationsGrid, #result, #aisleMapSection { color:#123d6b; }
+.small { text-align:center; }
+@media (max-width:650px) {
+  body { padding:0 12px 22px; }
+  .topbar { min-height:76px; margin:0 -12px; padding:10px 16px; }
+  .topbar-brand { gap:8px; font-size:28px; }
+  .brand-cube { font-size:45px; }
+  .help-open { padding:9px 11px; font-size:14px; border-radius:10px; }
+  .container { margin:14px auto; padding:22px 18px 28px; border-radius:20px; }
+  .hero-brand { gap:12px; }
+  .hero-logo { font-size:68px; }
+  h1 { font-size:58px; }
+  .tagline { font-size:21px; }
+  .tagline-accent { margin:10px auto 22px; }
+  label { font-size:18px; }
+  select, input { min-height:54px; font-size:18px; padding:12px 14px; }
+  button { min-height:54px; font-size:17px; padding:12px 9px; }
+  #micButton, #scanButton { width:calc(50% - 6px); margin-top:16px; }
+  #micButton { margin-right:8px; }
+  .scanner-heading { font-size:18px; }
+  #scanMessage { font-size:16px; }
+  #stopScanButton { min-width:210px; font-size:16px; }
+}
+
+
+/* Mobile-first finishing pass: keep the reference layout, sized for phones. */
+@media (max-width: 600px) {
+  html, body { width:100%; min-width:0; overflow-x:hidden; }
+  body {
+    padding: 0 10px max(18px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg,#edf5ff 0%,#e5f0ff 100%);
+  }
+  .topbar {
+    width: calc(100% + 20px);
+    min-height: 66px;
+    margin: 0 -10px;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .topbar-brand { gap: 6px; font-size: 25px; }
+  .brand-cube { font-size: 39px; }
+  .help-open {
+    width: auto;
+    min-height: 42px;
+    margin: 0;
+    padding: 8px 10px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .container {
+    width: 100%;
+    max-width: 480px;
+    margin: 12px auto;
+    padding: 19px 15px 24px;
+    border-radius: 20px;
+  }
+  .hero-brand { gap: 9px; }
+  .hero-logo { font-size: clamp(48px, 14vw, 64px); }
+  h1 { font-size: clamp(43px, 13vw, 56px); letter-spacing: -1px; }
+  .tagline { margin-top: 8px; font-size: clamp(16px, 4.5vw, 20px); line-height: 1.3; }
+  .tagline-accent { width: 145px; height: 8px; margin: 9px auto 18px; border-top-width: 5px; }
+  label { margin-top: 15px; font-size: 16px; }
+  select, input {
+    width: 100%; min-width: 0; min-height: 52px;
+    margin-top: 8px; padding: 11px 12px;
+    border-radius: 10px; font-size: 16px;
+  }
+  button { min-height: 50px; padding: 11px 8px; border-radius: 10px; font-size: 15px; }
+  #micButton, #scanButton {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: calc(50% - 5px); min-height: 58px;
+    margin-top: 15px; padding: 9px 5px; font-size: 15px;
+    line-height: 1.2; white-space: normal;
+  }
+  #micButton { margin-right: 6px; }
+  #scannerSection { margin-top: 16px; padding: 0 0 11px; border-radius: 13px; }
+  .scanner-heading { padding: 11px 13px; font-size: 16px; }
+  #reader { width:100% !important; max-width:100%; min-height: 180px; }
+  #reader video, #reader canvas { width:100% !important; max-width:100% !important; height:auto !important; object-fit:cover; }
+  #scanMessage { margin: 10px 8px 7px; font-size: 14px; }
+  #stopScanButton { width: auto; min-width: 0; min-height: 44px; margin: 8px auto 0; padding: 8px 22px; font-size: 15px; }
+  #generateBtn, #openAisleMapBtn { width:100%; min-height:54px; margin-top:12px; font-size:16px; }
+  #status, #error, #suggestion { padding:10px; font-size:14px; }
+  #locationsGrid, #result, #aisleMapSection { margin-top:17px; }
+  .location-grid { grid-template-columns: repeat(4, minmax(68px, 1fr)); gap:7px; overflow-x:auto; }
+  .location-cell { width:100%; min-width:68px; min-height:46px; font-size:12px; }
+  .aisle-map-columns { grid-template-columns: repeat(4, minmax(76px, 1fr)); min-width:340px; }
+  #aisleMapSection { overflow-x:auto; padding:10px; }
+  .aisle-map-close { min-width:0; width:100%; font-size:14px; }
+  .scanned-column-map { justify-content:flex-start; overflow-x:auto; }
+  .scanned-column-map .aisle-road { flex-basis:100px; min-width:100px; }
+  .other-location-columns, .aisle-road-map { justify-content:flex-start; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .help-overlay { padding:10px; }
+  .help-dialog { width:100%; max-height:90dvh; padding:17px; border-radius:14px; }
+  .help-dialog h2 { font-size:21px; }
+  .help-language-tabs { gap:7px; }
+  .help-language-tab { min-height:44px; font-size:14px; }
+  .small { font-size:12px; margin-top:18px; }
+}
+
+@media (max-width: 360px) {
+  body { padding-left:7px; padding-right:7px; }
+  .topbar { width:calc(100% + 14px); margin-left:-7px; margin-right:-7px; padding-left:9px; padding-right:9px; }
+  .topbar-brand { font-size:22px; }
+  .brand-cube { font-size:34px; }
+  .help-open { padding:7px 8px; font-size:12px; }
+  .container { padding:16px 12px 20px; }
+  #micButton, #scanButton { font-size:13px; }
+}
+
 </style>
 </head>
 
 <body>
 <header class="topbar">
-    <div class="topbar-brand">📦 DAP8</div>
+    <div class="topbar-brand"><span class="brand-cube">📦</span><span>DAP8</span></div>
     <button class="help-open" id="openHelpBtn" type="button">📖 Help / Hilfe</button>
 </header>
 
 <div class="container">
 
-    <h1>📦 DAP8</h1>
-
-    <p>
-        Speak a location code in English or German,
-        type an aisle code, or scan a shelf QR code.
-    </p>
+    <div class="hero-brand">
+        <div class="hero-logo">📦</div>
+        <h1>DAP8</h1>
+    </div>
+    <p class="tagline">Find the right location, quickly and easily.</p>
+    <div class="tagline-accent"></div>
 
     <label for="language">Recognition language</label>
 
@@ -567,6 +721,7 @@ button:active {
     <button id="scanButton" class="scan-button">📷 Scan QR</button>
 
     <div id="scannerSection">
+        <div class="scanner-heading">📷 QR Scanner</div>
         <div id="reader"></div>
         <p id="scanMessage">Point your camera at a shelf QR code.</p>
         <button id="stopScanButton" class="stop-button">Stop Camera</button>
