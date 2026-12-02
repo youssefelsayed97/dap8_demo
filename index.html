@@ -51,6 +51,13 @@ body {
 .help-open:hover { background: #0c3264; }
 
 /* Bilingual How to Use dialog */
+.help-language-tabs { display: flex; gap: 10px; margin: 16px 0; }
+.help-language-tab { flex: 1; width: auto; margin: 0; padding: 10px 14px; background: #eaf0f8; color: #123f7b; border: 1px solid #d5dfec; }
+.help-language-tab.active { background: #123f7b; color: #fff; border-color: #123f7b; }
+.help-language-panel { display: none; }
+.help-language-panel.active { display: block; }
+.help-language-panel ol { margin-bottom: 12px; }
+.help-note { background: #eef5ff; border-left: 4px solid #2164ae; border-radius: 8px; padding: 11px 13px; margin: 12px 0; color: #263d5c; line-height: 1.55; }
 .help-overlay {
     display: none;
     position: fixed;
@@ -424,10 +431,20 @@ button:active {
     min-width: 92px;
 }
 
-/* Slightly wider location buttons only on the post-scan column screen. */
+/* Wider, evenly aligned location buttons only on the post-scan column screen. */
+.scanned-column-map .aisle-road {
+    flex: 0 0 116px;
+    min-width: 116px;
+}
+
 .scanned-column-map .location-cell {
-    width: 84px;
-    min-width: 84px;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 10px 8px;
+    font-size: 14px;
+    text-align: center;
 }
 
 /* Aisle map */
@@ -620,28 +637,47 @@ button:active {
 <div class="help-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <section class="help-dialog">
         <h2 id="helpTitle">How to Use</h2>
-        <p>Follow these simple steps to find a warehouse location.</p>
-        <h3>English</h3>
-        <ol>
-            <li><strong>Choose a language:</strong> Select German or English for voice recognition.</li>
-            <li><strong>Speak a location:</strong> Press “Start Speaking” and say the location code clearly.</li>
-            <li><strong>Scan a QR code:</strong> Press “Scan QR” and point your camera at a shelf QR code.</li>
-            <li><strong>Enter a code:</strong> Type a location or aisle code (for example, A10 or A10-3B), then press “Generate QR / Show Locations”.</li>
-            <li><strong>Browse the aisle map:</strong> Press “Open Aisle Map” and choose an aisle to view its locations.</li>
-            <li><strong>QR code:</strong> Check the displayed location, then download its QR code if needed.</li>
-        </ol>
-        <hr class="help-divider">
-        <h2>Bedienungsanleitung</h2>
-        <p>Folgen Sie diesen einfachen Schritten, um einen Lagerplatz zu finden.</p>
-        <h3>Deutsch</h3>
-        <ol>
-            <li><strong>Sprache auswählen:</strong> Wählen Sie Deutsch oder Englisch für die Spracherkennung.</li>
-            <li><strong>Standort sprechen:</strong> Drücken Sie auf „Start Speaking“ und sprechen Sie den Lagerplatzcode deutlich aus.</li>
-            <li><strong>QR-Code scannen:</strong> Drücken Sie auf „Scan QR“ und richten Sie die Kamera auf den QR-Code am Regal.</li>
-            <li><strong>Code eingeben:</strong> Geben Sie einen Lagerplatz- oder Gangcode ein (zum Beispiel A10 oder A10-3B) und drücken Sie auf „Generate QR / Show Locations“.</li>
-            <li><strong>Gangübersicht öffnen:</strong> Drücken Sie auf „Open Aisle Map“ und wählen Sie einen Gang aus, um die Lagerplätze anzuzeigen.</li>
-            <li><strong>QR-Code:</strong> Prüfen Sie den angezeigten Lagerplatz und laden Sie bei Bedarf den QR-Code herunter.</li>
-        </ol>
+        <p>Choose your language to see how the website works.</p>
+        <div class="help-language-tabs" role="tablist" aria-label="Help language">
+            <button class="help-language-tab active" id="helpEnglishTab" type="button" role="tab" aria-selected="true" aria-controls="helpEnglishPanel">English</button>
+            <button class="help-language-tab" id="helpGermanTab" type="button" role="tab" aria-selected="false" aria-controls="helpGermanPanel">Deutsch</button>
+        </div>
+
+        <div class="help-language-panel active" id="helpEnglishPanel" role="tabpanel" aria-labelledby="helpEnglishTab">
+            <h3>How to Use DAP8</h3>
+            <ol>
+                <li><strong>Scan a shelf QR code:</strong> Press <strong>Scan QR</strong> and point the camera at a DAP8 QR code attached to a warehouse shelf or location. The scanner reads the code automatically.</li>
+                <li><strong>What happens after scanning?</strong> The website checks the scanned QR value against the warehouse location database. The QR may contain the location code itself or its unique ID. If it matches, the website identifies the exact aisle and shelf column.</li>
+                <li><strong>View the whole column:</strong> The website displays the scanned column as a vertical list: the column letter in a blue header, with the available shelf locations in yellow buttons, ordered from level 4 down to level 1.</li>
+                <li><strong>Open a location:</strong> Select any yellow location button to display that location's QR code. Check the location code before using or downloading the QR.</li>
+                <li><strong>Return to the aisle:</strong> Use <strong>Return to [aisle]</strong> to go back to the full aisle location list.</li>
+            </ol>
+            <div class="help-note"><strong>Important:</strong> You can scan a DAP8 shelf QR code anywhere in the warehouse, as long as that QR code belongs to a location saved in the website's database. If it is not recognized, check that it is a valid DAP8 location QR.</div>
+            <h3>Other ways to find a location</h3>
+            <ol>
+                <li><strong>Speak:</strong> Choose German or English, press <strong>Start Speaking</strong>, and say the location code.</li>
+                <li><strong>Type:</strong> Enter a location or aisle code, then press <strong>Generate QR / Show Locations</strong>.</li>
+                <li><strong>Aisle Map:</strong> Press <strong>Open Aisle Map</strong> and select an aisle to browse its locations.</li>
+            </ol>
+        </div>
+
+        <div class="help-language-panel" id="helpGermanPanel" role="tabpanel" aria-labelledby="helpGermanTab" hidden>
+            <h3>Bedienungsanleitung für DAP8</h3>
+            <ol>
+                <li><strong>Regal-QR-Code scannen:</strong> Drücken Sie auf <strong>Scan QR</strong> und richten Sie die Kamera auf einen DAP8-QR-Code, der an einem Regal oder Lagerplatz im Lager angebracht ist. Der Code wird automatisch gelesen.</li>
+                <li><strong>Was passiert nach dem Scannen?</strong> Die Website vergleicht den gescannten QR-Code mit der Lagerplatz-Datenbank. Der QR-Code kann direkt den Lagerplatzcode oder eine eindeutige ID enthalten. Bei einer Übereinstimmung erkennt die Website den genauen Gang und die Regalspalte.</li>
+                <li><strong>Die gesamte Spalte anzeigen:</strong> Die gescannte Spalte erscheint als vertikale Liste: Der Spaltenbuchstabe steht in einem blauen Feld. Die verfügbaren Lagerplätze werden darunter als gelbe Schaltflächen angezeigt, von Ebene 4 bis Ebene 1.</li>
+                <li><strong>Lagerplatz öffnen:</strong> Wählen Sie eine gelbe Schaltfläche aus, um den QR-Code dieses Lagerplatzes anzuzeigen. Prüfen Sie den Lagerplatzcode, bevor Sie den QR-Code verwenden oder herunterladen.</li>
+                <li><strong>Zum Gang zurückkehren:</strong> Mit <strong>Return to [aisle]</strong> gelangen Sie zurück zur vollständigen Lagerplatzliste des Gangs.</li>
+            </ol>
+            <div class="help-note"><strong>Wichtig:</strong> Sie können einen DAP8-Regal-QR-Code überall im Lager scannen, sofern dieser QR-Code zu einem Lagerplatz gehört, der in der Datenbank der Website gespeichert ist. Wird der Code nicht erkannt, prüfen Sie bitte, ob es ein gültiger DAP8-Lagerplatz-QR-Code ist.</div>
+            <h3>Weitere Möglichkeiten, einen Lagerplatz zu finden</h3>
+            <ol>
+                <li><strong>Sprechen:</strong> Wählen Sie Deutsch oder Englisch, drücken Sie auf <strong>Start Speaking</strong> und sprechen Sie den Lagerplatzcode aus.</li>
+                <li><strong>Eingeben:</strong> Geben Sie einen Lagerplatz- oder Gangcode ein und drücken Sie auf <strong>Generate QR / Show Locations</strong>.</li>
+                <li><strong>Gangübersicht:</strong> Drücken Sie auf <strong>Open Aisle Map</strong> und wählen Sie einen Gang aus, um die Lagerplätze anzuzeigen.</li>
+            </ol>
+        </div>
         <button class="help-close" id="closeHelpBtn" type="button">Close / Schließen</button>
     </section>
 </div>
@@ -2034,11 +2070,32 @@ locationInput.addEventListener("keydown", event => {
     const overlay = document.getElementById("helpOverlay");
     const openButton = document.getElementById("openHelpBtn");
     const closeButton = document.getElementById("closeHelpBtn");
+    const englishTab = document.getElementById("helpEnglishTab");
+    const germanTab = document.getElementById("helpGermanTab");
+    const englishPanel = document.getElementById("helpEnglishPanel");
+    const germanPanel = document.getElementById("helpGermanPanel");
+
+    const selectHelpLanguage = language => {
+        const english = language === "en";
+        englishTab.classList.toggle("active", english);
+        germanTab.classList.toggle("active", !english);
+        englishTab.setAttribute("aria-selected", String(english));
+        germanTab.setAttribute("aria-selected", String(!english));
+        englishPanel.classList.toggle("active", english);
+        germanPanel.classList.toggle("active", !english);
+        englishPanel.hidden = !english;
+        germanPanel.hidden = english;
+    };
+
+    englishTab.addEventListener("click", () => selectHelpLanguage("en"));
+    germanTab.addEventListener("click", () => selectHelpLanguage("de"));
+
     const closeHelp = () => {
         overlay.classList.remove("open");
         openButton.focus();
     };
     openButton.addEventListener("click", () => {
+        selectHelpLanguage("en");
         overlay.classList.add("open");
         closeButton.focus();
     });
