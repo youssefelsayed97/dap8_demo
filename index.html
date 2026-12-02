@@ -362,6 +362,59 @@ button:active {
     grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
     gap: 10px;
 }
+/* Four fixed aisle columns: A, B, C and D, with aisles stacked vertically. */
+.aisle-map-columns {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    align-items: start;
+    width: 100%;
+}
+.aisle-map-column {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px;
+    background: #e8edf3;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+}
+.aisle-map-column-title {
+    margin: 0;
+    padding: 8px 4px;
+    text-align: center;
+    color: #fff;
+    background: #174a7e;
+    border-radius: 8px;
+    font-size: 17px;
+}
+.aisle-map-close {
+    display: block;
+    width: auto;
+    min-width: 190px;
+    max-width: 100%;
+    margin: 18px auto 2px;
+    padding: 12px 22px;
+    background: #174a7e;
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: bold;
+    box-shadow: 0 3px 8px rgba(23, 74, 126, .18);
+}
+.aisle-map-close:hover { background: #10395f; }
+.aisle-map-close:active { transform: scale(.98); }
+@media (max-width: 420px) {
+    .aisle-map-columns { gap: 6px; }
+    .aisle-map-column { padding: 5px; gap: 7px; }
+    .aisle-map-card { padding: 10px 3px; }
+    .aisle-map-card .aisle-name { font-size: 14px; }
+    .aisle-map-card .aisle-count { font-size: 10px; }
+}
+
 .aisle-map-card {
     min-height: 112px;
     margin: 0;
@@ -439,7 +492,7 @@ button:active {
         </div>
         <div id="aisleMapGrid" class="aisle-map-grid"></div>
         <p class="map-note">Schematic view based on the aisle codes in the location data.</p>
-        <button id="closeAisleMapBtn" class="secondary" type="button">← Close Map</button>
+        <button id="closeAisleMapBtn" class="aisle-map-close" type="button">✕ Close Warehouse Map</button>
     </div>
 
     <div id="locationsGrid">
@@ -1028,25 +1081,43 @@ function showAisleMap() {
         return;
     }
 
-    aisles.forEach(aisle => {
-        const children = getAisleChildren(aisle);
-        const count = children.standard.length + children.special.length;
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "aisle-map-card";
-        card.innerHTML = `
-            <span class="rack-icon" aria-hidden="true">▤</span>
-            <span class="aisle-name">${aisle}</span>
-            <span class="aisle-count">${count} locations</span>
-        `;
-        card.addEventListener("click", () => {
-            aisleMapSection.style.display = "none";
-            locationInput.value = aisle;
-            hideError();
-            showAisleGrid(aisle);
+    // Four fixed columns: all aisle buttons beginning with A, B, C or D
+    // are stacked under their matching letter.
+    const columns = document.createElement("div");
+    columns.className = "aisle-map-columns";
+
+    ["A", "B", "C", "D"].forEach(letter => {
+        const column = document.createElement("div");
+        column.className = "aisle-map-column";
+
+        const heading = document.createElement("h3");
+        heading.className = "aisle-map-column-title";
+        heading.textContent = letter;
+        column.appendChild(heading);
+
+        aisles.filter(aisle => aisle.toUpperCase().startsWith(letter)).forEach(aisle => {
+            const children = getAisleChildren(aisle);
+            const count = children.standard.length + children.special.length;
+            const card = document.createElement("button");
+            card.type = "button";
+            card.className = "aisle-map-card";
+            card.innerHTML = `
+                <span class="rack-icon" aria-hidden="true">▤</span>
+                <span class="aisle-name">${aisle}</span>
+                <span class="aisle-count">${count} locations</span>
+            `;
+            card.addEventListener("click", () => {
+                aisleMapSection.style.display = "none";
+                locationInput.value = aisle;
+                hideError();
+                showAisleGrid(aisle);
+            });
+            column.appendChild(card);
         });
-        aisleMapGrid.appendChild(card);
+
+        columns.appendChild(column);
     });
+    aisleMapGrid.appendChild(columns);
 
     locationsGrid.style.display = "none";
     resultBox.style.display = "none";
