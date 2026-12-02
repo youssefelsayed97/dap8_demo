@@ -988,8 +988,9 @@ if (SpeechRecognition) {
     recognition.interimResults = false;
     recognition.maxAlternatives = 5;
 } else {
-    micButton.disabled = true;
-    showError("Speech recognition is not supported in this browser. Try another browser.");
+    // Keep the button usable on browsers without the Web Speech API.
+    // The phone keyboard's built-in dictation can still fill the location field.
+    micButton.disabled = false;
 }
 
 
@@ -2060,7 +2061,20 @@ function processSpeech(transcript, language) {
 // ========================================
 
 micButton.addEventListener("click", () => {
-    if (!recognition) return;
+    // Web Speech API is not available in every mobile browser (notably some
+    // Safari/iOS versions). Fall back to the phone keyboard's dictation.
+    if (!recognition) {
+        locationInput.focus();
+        locationInput.placeholder = "Tap your keyboard mic and say the location code";
+        showStatus("Voice recognition is not supported in this browser. Tap the microphone on your phone keyboard to dictate the location code here.");
+        return;
+    }
+
+    if (!window.isSecureContext) {
+        locationInput.focus();
+        showError("Voice input requires a secure HTTPS website. Open DAP8 using its HTTPS address, then allow microphone access.");
+        return;
+    }
 
     if (listening) {
         recognition.stop();
@@ -2071,21 +2085,28 @@ micButton.addEventListener("click", () => {
     suggestionBox.style.display = "none";
     locationsGrid.style.display = "none";
 
-    recognition.lang = languageSelect.value;
+    recognition.lang = languageSelect.value || "de-DE";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 5;
 
     recognition.onstart = () => {
         listening = true;
         micButton.textContent = "🔴 Listening...";
         micButton.classList.add("listening");
-
-        showStatus("Listening... Speak your location code.");
+        showStatus("Listening... Speak your location code now.");
     };
 
     recognition.onresult = event => {
-        let alternatives = [];
+        const result = event.results && event.results[0];
+        if (!result || !result.length) {
+            showError("No speech was detected. Please try again and speak clearly.");
+            return;
+        }
 
-        for (let i = 0; i < event.results[0].length; i++) {
-            alternatives.push(event.results[0][i].transcript);
+        const alternatives = [];
+        for (let i = 0; i < result.length; i++) {
+            alternatives.push(result[i].transcript);
         }
 
         const language = languageSelect.value;
@@ -2094,46 +2115,43 @@ micButton.addEventListener("click", () => {
 
         for (const transcript of alternatives) {
             const normalized = normalizeSpokenCode(transcript, language);
-
             const aisleChildren = getAisleChildren(normalized);
 
-            if (
-                aisleChildren.standard.length ||
-                aisleChildren.special.length
-            ) {
-                bestResult = { transcript, normalized };
-                bestDistance = 0;
-                break;
-            }
-
-            if (
-                typeof LOCATIONS_DATA !== "undefined" &&
-                LOCATIONS_DATA[normalized]
-            ) {
+            if (aisleChildren.standard.length || aisleChildren.special.length ||
+                (typeof LOCATIONS_DATA !== "undefined" && LOCATIONS_DATA[normalized])) {
                 bestResult = { transcript, normalized };
                 bestDistance = 0;
                 break;
             }
 
             const matches = findBestMatches(normalized);
-
-            if (!matches.length) continue;
-
-            if (matches[0].distance < bestDistance) {
+            if (matches.length && matches[0].distance < bestDistance) {
                 bestDistance = matches[0].distance;
                 bestResult = { transcript, normalized };
             }
         }
 
-        if (bestResult) {
-            processSpeech(bestResult.transcript, language);
-        } else {
-            processSpeech(alternatives[0], language);
-        }
+        processSpeech(bestResult ? bestResult.transcript : alternatives[0], language);
+    };
+
+    recognition.onnomatch = () => {
+        showError("I couldn't recognize that location code. Please try again, a little more slowly.");
     };
 
     recognition.onerror = event => {
-        showError("Speech recognition error: " + event.error);
+        listening = false;
+        micButton.textContent = "🎤 Start Speaking";
+        micButton.classList.remove("listening");
+
+        const messages = {
+            "not-allowed": "Microphone permission was blocked. Allow microphone access in your browser settings and try again.",
+            "service-not-allowed": "The browser's speech recognition service is unavailable. Try Chrome on Android or use your keyboard's voice typing.",
+            "audio-capture": "No microphone was found. Check your phone's microphone and permissions.",
+            "network": "Speech recognition needs an internet connection. Check your connection and try again.",
+            "no-speech": "No speech was detected. Tap Start Speaking and try again.",
+            "aborted": "Voice input was stopped. Tap Start Speaking to try again."
+        };
+        showError(messages[event.error] || ("Speech recognition error: " + event.error));
     };
 
     recognition.onend = () => {
@@ -2145,7 +2163,14 @@ micButton.addEventListener("click", () => {
     try {
         recognition.start();
     } catch (error) {
-        showError("Could not start microphone. Please try again.");
+        listening = false;
+        micButton.textContent = "🎤 Start Speaking";
+        micButton.classList.remove("listening");
+        if (error.name === "InvalidStateError") {
+            showError("Voice input is already starting. Wait a moment and try again.");
+        } else {
+            showError("Could not start voice input: " + (error.message || error.name) + ". Check HTTPS and microphone permission.");
+        }
     }
 });
 
