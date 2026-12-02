@@ -1282,12 +1282,11 @@ function processSpeech(transcript, language) {
     ) {
         locationInput.value = normalized;
 
-        suggestionBox.style.display = "block";
-        suggestionBox.textContent =
-            "Exact match found: " + normalized +
-            ". Press Generate QR Code.";
-
+        suggestionBox.style.display = "none";
         locationsGrid.style.display = "none";
+
+        // Automatically generate the QR after an exact spoken location match.
+        generateLocationQR(normalized);
         return;
     }
 
