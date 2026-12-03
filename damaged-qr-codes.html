@@ -17,7 +17,7 @@
   <p class="foot">Removing a request marks it as <b>Replaced</b> in the database, so it disappears from this active list while the record is retained for history.</p>
 </main>
 <script>
-const FUNCTION_URL="https://yaicibhruugjjcimzipr.supabase.co/functions/v1/damaged-qr";
+const DAMAGED_QR_FUNCTION_URL = "https://yaicibhruugjjcimzipr.supabase.co/functions/v1/super-responder";
 const listEl=document.getElementById('requestList');const noticeEl=document.getElementById('notice');const countEl=document.getElementById('pendingCount');const refreshBtn=document.getElementById('refreshBtn');
 async function callFunction(payload){const r=await fetch(FUNCTION_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||'Request failed');return data;}
 function showNotice(message,type=''){noticeEl.textContent=message;noticeEl.className='notice'+(type?' '+type:'');noticeEl.style.display='block';}
