@@ -768,13 +768,27 @@ button { min-height:68px; padding:14px 18px; border-radius:13px; font-size:25px;
   }
 }
 
+
+/* Damaged QR workflow additions */
+.topbar-actions{display:flex;align-items:center;gap:10px}
+.damaged-nav{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border:1px solid rgba(255,255,255,.75);border-radius:12px;color:#fff;text-decoration:none;font-weight:700;font-size:15px;white-space:nowrap}
+.damaged-nav:hover{background:rgba(255,255,255,.12)}
+.request-qr-button{display:block;width:100%;margin:12px auto 0;background:#dc2626;color:#fff;border:0;border-radius:12px;font-weight:800;box-shadow:0 4px 10px rgba(220,38,38,.18)}
+.request-qr-button:hover{background:#b91c1c}
+.request-qr-button:disabled{background:#8c9aaa;cursor:wait}
+#damagedRequestMessage{display:none;margin:10px 0 0;padding:12px;border-radius:10px;font-size:14px;line-height:1.45}
+#damagedRequestMessage.success{display:block;background:#e8f7ed;color:#176534}
+#damagedRequestMessage.failure{display:block;background:#ffe8e8;color:#a00000}
+@media(max-width:600px){.topbar-actions{gap:6px}.damaged-nav{min-height:40px;padding:7px 8px;font-size:11px}.help-open{font-size:11px!important;padding:7px 8px!important}}
+
 </style>
 </head>
 
 <body>
 <header class="topbar">
     <div class="topbar-brand"><span class="brand-cube">📦</span><span>DAP8</span></div>
-    <button class="help-open" id="openHelpBtn" type="button">📖 Help / Hilfe</button>
+    <div class="topbar-actions"><a class="damaged-nav" href="damaged-qr-codes.html">⚠️ Damaged QR Codes</a>
+    <button class="help-open" id="openHelpBtn" type="button">📖 Help / Hilfe</button></div>
 </header>
 
 <div class="container">
@@ -854,6 +868,8 @@ button { min-height:68px; padding:14px 18px; border-radius:13px; font-size:25px;
         <h2>QR Code</h2>
         <div id="qrcode"></div>
         <p id="resourceId"></p>
+        <button id="requestDamagedQrBtn" class="request-qr-button" type="button">⚠️ Request a New QR Sticker</button>
+        <p id="damagedRequestMessage" role="status" aria-live="polite"></p>
         <button id="downloadBtn">Download QR Code</button>
         <button id="backToLocationsBtn" class="secondary" style="display:none;">
             ← Back to locations
@@ -933,6 +949,44 @@ const suggestionBox = document.getElementById("suggestion");
 const resultBox = document.getElementById("result");
 const qrContainer = document.getElementById("qrcode");
 const resourceId = document.getElementById("resourceId");
+
+// Public website calls this Edge Function. Keep the Supabase service-role key
+// ONLY in the Edge Function environment; never put it in this HTML file.
+const DAMAGED_QR_FUNCTION_URL = "https://yaicibhruugjjcimzipr.supabase.co/functions/v1/damaged-qr";
+let currentQrShelfId = null;
+let currentQrUuid = null;
+const requestDamagedQrBtn = document.getElementById("requestDamagedQrBtn");
+const damagedRequestMessage = document.getElementById("damagedRequestMessage");
+
+requestDamagedQrBtn.addEventListener("click", async () => {
+    if (!currentQrShelfId || !currentQrUuid) {
+        damagedRequestMessage.className = "failure";
+        damagedRequestMessage.textContent = "Generate a shelf QR code first.";
+        return;
+    }
+    requestDamagedQrBtn.disabled = true;
+    requestDamagedQrBtn.textContent = "Sending request...";
+    damagedRequestMessage.className = "";
+    damagedRequestMessage.style.display = "none";
+    try {
+        const response = await fetch(DAMAGED_QR_FUNCTION_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "report", shelf_id: currentQrShelfId, qr_id: String(currentQrUuid) })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "Could not save the request.");
+        damagedRequestMessage.className = "success";
+        damagedRequestMessage.textContent = "✓ Request saved. The damaged sticker is now listed in Damaged QR Codes.";
+        requestDamagedQrBtn.textContent = "✓ Request Submitted";
+        requestDamagedQrBtn.disabled = true;
+    } catch (error) {
+        damagedRequestMessage.className = "failure";
+        damagedRequestMessage.textContent = "Could not submit the request. Please try again. " + error.message;
+        requestDamagedQrBtn.disabled = false;
+        requestDamagedQrBtn.textContent = "⚠️ Request a New QR Sticker";
+    }
+});
 
 const locationsGrid = document.getElementById("locationsGrid");
 const gridTitle = document.getElementById("gridTitle");
@@ -1933,6 +1987,13 @@ function generateLocationQR(location, fromGrid = false) {
     }
 
     const uuid = LOCATIONS_DATA[location];
+    currentQrShelfId = location;
+    currentQrUuid = uuid;
+    requestDamagedQrBtn.disabled = false;
+    requestDamagedQrBtn.textContent = "⚠️ Request a New QR Sticker";
+    damagedRequestMessage.className = "";
+    damagedRequestMessage.textContent = "";
+    damagedRequestMessage.style.display = "none";
 
     qrContainer.innerHTML = "";
 
