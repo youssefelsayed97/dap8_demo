@@ -32,9 +32,11 @@ start.onclick = async () => {
           // Display barcode format only.
           const format = result.getBarcodeFormat();
 
+        const format = result.getBarcodeFormat();
+        const barcodeValue = result.getText();
+
         status.textContent =
-          "Detected successfully! Format: " +
-          (format === 4 ? "CODE_39" : format);
+        "Format: CODE_39\nBarcode Content: " + barcodeValue;
 
           scannerControls.stop();
 
