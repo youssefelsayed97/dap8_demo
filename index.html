@@ -781,6 +781,8 @@ button { min-height:68px; padding:14px 18px; border-radius:13px; font-size:25px;
 #damagedRequestMessage.failure{display:block;background:#ffe8e8;color:#a00000}
 @media(max-width:600px){.topbar-actions{gap:6px}.damaged-nav{min-height:40px;padding:7px 8px;font-size:11px}.help-open{font-size:11px!important;padding:7px 8px!important}}
 
+
+#employeePanel [hidden] { display:none !important; }
 </style>
 </head>
 
@@ -799,6 +801,14 @@ button { min-height:68px; padding:14px 18px; border-radius:13px; font-size:25px;
     </div>
     <p class="tagline">Find the right location, quickly and easily.</p>
     <div class="tagline-accent"></div>
+    <section id="employeePanel" style="margin:16px 0;padding:14px;border:1px solid #83b9eb;border-radius:12px;background:#e5f1ff;color:#123d6b">
+        <strong id="employeeStatus">Employee: Not signed in</strong>
+        <div id="employeeTime" aria-live="off"></div>
+        <button id="employeeScan" type="button" class="scan-button">Scan Employee ID</button>
+        <button id="employeeLogout" type="button" class="stop-button" hidden>Logout</button>
+        <div id="employeeCamera" hidden><div id="employeeReader"></div><button id="employeeCancel" type="button">Stop Camera</button></div>
+        <p id="employeeMessage" role="status"></p>
+    </section>
 
     <label for="language">Recognition language</label>
 
@@ -958,7 +968,96 @@ let currentQrUuid = null;
 const requestDamagedQrBtn = document.getElementById("requestDamagedQrBtn");
 const damagedRequestMessage = document.getElementById("damagedRequestMessage");
 
+
+const employeeUI = Object.fromEntries(["Status","Time","Scan","Logout","Camera","Cancel","Message"].map(k => [k, document.getElementById("employee"+k)]));
+let employeeSession = null;
+let employeeScanner = null;
+let employeeBusy = false;
+const employeeStorageKey = "dap8_employee_session";
+async function employeeApi(payload) {
+    const response = await fetch(DAMAGED_QR_FUNCTION_URL, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
+    const data = await response.json().catch(()=>({}));
+    if (!response.ok) { const error = new Error(data.error || "Request failed"); error.status = response.status; throw error; }
+    return data;
+}
+function setEmployeeSession(session) {
+    employeeSession = session;
+    try { if(session) sessionStorage.setItem(employeeStorageKey, session.session_token); else sessionStorage.removeItem(employeeStorageKey); } catch {}
+    updateEmployeeUI();
+}
+function updateEmployeeUI() {
+    let remaining = employeeSession ? Math.ceil((Date.parse(employeeSession.expires_at)-Date.now())/1000) : 0;
+    if(employeeSession && !(remaining > 0)) { setEmployeeSession(null); employeeUI.Message.textContent="Session expired. Scan your Employee ID again."; return; }
+    employeeUI.Status.textContent = employeeSession ? "Employee: " + employeeSession.employee_name : "Employee: Not signed in";
+    employeeUI.Time.textContent = employeeSession ? "Session remaining: " + [Math.floor(remaining/3600), Math.floor(remaining/60)%60, remaining%60].map(n=>String(n).padStart(2,"0")).join(":") : "";
+    employeeUI.Scan.hidden = !!employeeSession;
+    employeeUI.Logout.hidden = !employeeSession;
+}
+async function stopEmployeeScanner() {
+    const scanner = employeeScanner;
+    if(scanner) { if(scanner.isScanning) await scanner.stop(); await scanner.clear(); employeeScanner = null; }
+    employeeUI.Camera.hidden = true;
+    employeeUI.Scan.disabled = false;
+    scanButton.disabled = false;
+}
+async function startEmployeeScanner() {
+    if(employeeBusy || employeeScanner || employeeSession) return;
+    employeeBusy = true;
+    employeeUI.Scan.disabled = true;
+    employeeUI.Message.textContent = "Starting camera...";
+    try {
+        await stopScanner();
+        scanButton.disabled = true;
+        employeeUI.Camera.hidden = false;
+        employeeUI.Cancel.disabled = true;
+        employeeScanner = new Html5Qrcode("employeeReader", {formatsToSupport:[Html5QrcodeSupportedFormats.CODE_39]});
+        let captured = false;
+        await employeeScanner.start({facingMode:"environment"}, {fps:10}, async text => {
+            if(captured || employeeBusy) return;
+            captured = true;
+            employeeBusy = true;
+            try {
+                await stopEmployeeScanner();
+                const data = await employeeApi({action:"login",employee_id:text.trim()});
+                setEmployeeSession(data);
+                employeeUI.Message.textContent = "Signed in successfully.";
+            } catch(error) { employeeUI.Message.textContent = error.message; }
+            finally { employeeBusy = false; employeeUI.Scan.disabled = false; }
+        }, ()=>{});
+        employeeUI.Message.textContent = "Point the camera at your Employee ID barcode.";
+    } catch(error) { employeeUI.Message.textContent = String(error.message || error); try { await stopEmployeeScanner(); } catch {} }
+    finally { employeeBusy = false; employeeUI.Cancel.disabled = false; }
+}
+employeeUI.Scan.addEventListener("click", startEmployeeScanner);
+employeeUI.Cancel.addEventListener("click", async()=>{try {await stopEmployeeScanner(); employeeUI.Message.textContent="Camera stopped.";} catch(error){employeeUI.Message.textContent=String(error);}});
+employeeUI.Logout.addEventListener("click", async()=>{
+    if(!employeeSession || employeeBusy) return;
+    employeeBusy = true; employeeUI.Logout.disabled = true;
+    try { await employeeApi({action:"logout",session_token:employeeSession.session_token}); setEmployeeSession(null); employeeUI.Message.textContent="Logged out."; }
+    catch(error){employeeUI.Message.textContent="Logout failed. Try again. "+error.message;}
+    finally {employeeBusy=false;employeeUI.Logout.disabled=false;}
+});
+async function restoreEmployeeSession(){
+    let token; try {token=sessionStorage.getItem(employeeStorageKey);} catch {}
+    if(!token) return;
+    employeeBusy=true; employeeUI.Scan.disabled=true;
+    try {const data=await employeeApi({action:"validate_session",session_token:token});setEmployeeSession({...data,session_token:token});}
+    catch(error){if(error.status===401) setEmployeeSession(null); employeeUI.Message.textContent=error.message;}
+    finally{employeeBusy=false;employeeUI.Scan.disabled=false;}
+}
+setInterval(updateEmployeeUI,1000);
+restoreEmployeeSession();
+
 requestDamagedQrBtn.addEventListener("click", async () => {
+    updateEmployeeUI();
+    if (!employeeSession || employeeBusy) {
+        damagedRequestMessage.className = "failure";
+        damagedRequestMessage.style.display = "block";
+        damagedRequestMessage.textContent = "Please scan your Employee ID first.";
+        document.getElementById("employeePanel").scrollIntoView({behavior:"smooth"});
+        return;
+    }
+    const reportToken = employeeSession.session_token;
     if (!currentQrShelfId || !currentQrUuid) {
         damagedRequestMessage.className = "failure";
         damagedRequestMessage.textContent = "Generate a shelf QR code first.";
@@ -972,16 +1071,18 @@ requestDamagedQrBtn.addEventListener("click", async () => {
         const response = await fetch(DAMAGED_QR_FUNCTION_URL, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "report", shelf_id: currentQrShelfId, qr_id: String(currentQrUuid) })
+            body: JSON.stringify({ action: "report", shelf_id: currentQrShelfId, qr_id: String(currentQrUuid), session_token: reportToken })
         });
         const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error || "Could not save the request.");
+        if (!response.ok) { if(response.status === 401 && employeeSession?.session_token === reportToken) setEmployeeSession(null); throw new Error(result.error || "Could not save the request."); }
+        damagedRequestMessage.style.display = "block";
         damagedRequestMessage.className = "success";
         damagedRequestMessage.textContent = "✓ Request saved. The damaged sticker is now listed in Damaged QR Codes.";
         requestDamagedQrBtn.textContent = "✓ Request Submitted";
         requestDamagedQrBtn.disabled = true;
     } catch (error) {
         damagedRequestMessage.className = "failure";
+        damagedRequestMessage.style.display = "block";
         damagedRequestMessage.textContent = "Could not submit the request. Please try again. " + error.message;
         requestDamagedQrBtn.disabled = false;
         requestDamagedQrBtn.textContent = "⚠️ Mark as Damaged";
@@ -1828,6 +1929,7 @@ function findLocationFromQR(scannedValue) {
 // ========================================
 
 async function startScanner() {
+    if(employeeScanner || employeeBusy) return;
 
     hideError();
     hideStatus();
