@@ -806,7 +806,7 @@ button { min-height:68px; padding:14px 18px; border-radius:13px; font-size:25px;
         <div id="employeeTime" aria-live="off"></div>
         <button id="employeeScan" type="button" class="scan-button">Scan Employee ID</button>
         <button id="employeeLogout" type="button" class="stop-button" hidden>Logout</button>
-        <div id="employeeCamera" hidden><div id="employeeReader"></div><button id="employeeCancel" type="button">Stop Camera</button></div>
+        <div id="employeeCamera" hidden><div id="employeeReader"><video id="employeeVideo" autoplay muted playsinline style="width:100%;display:block;border-radius:8px"></video></div><button id="employeeCancel" type="button">Stop Camera</button></div>
         <p id="employeeMessage" role="status"></p>
     </section>
 
@@ -995,38 +995,64 @@ function updateEmployeeUI() {
 }
 async function stopEmployeeScanner() {
     const scanner = employeeScanner;
-    if(scanner) { if(scanner.isScanning) await scanner.stop(); await scanner.clear(); employeeScanner = null; }
+    employeeScanner = null;
+    if (scanner?.controls) scanner.controls.stop();
+    const video = document.getElementById("employeeVideo");
+    if (video.srcObject) {
+        video.srcObject.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+    }
     employeeUI.Camera.hidden = true;
     employeeUI.Scan.disabled = false;
     scanButton.disabled = false;
 }
+
 async function startEmployeeScanner() {
-    if(employeeBusy || employeeScanner || employeeSession) return;
+    if (employeeBusy || employeeScanner || employeeSession) return;
     employeeBusy = true;
     employeeUI.Scan.disabled = true;
+    employeeUI.Cancel.disabled = true;
     employeeUI.Message.textContent = "Starting camera...";
+    let state;
     try {
         await stopScanner();
         scanButton.disabled = true;
         employeeUI.Camera.hidden = false;
-        employeeUI.Cancel.disabled = true;
-        employeeScanner = new Html5Qrcode("employeeReader", {formatsToSupport:[Html5QrcodeSupportedFormats.CODE_39]});
-        let captured = false;
-        await employeeScanner.start({facingMode:"environment"}, {fps:10}, async text => {
-            if(captured || employeeBusy) return;
-            captured = true;
+        const { BrowserMultiFormatReader } = await import("https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/+esm");
+        const reader = new BrowserMultiFormatReader();
+        state = { reader, controls: null, captured: false };
+        employeeScanner = state;
+        const video = document.getElementById("employeeVideo");
+        state.controls = await reader.decodeFromVideoDevice(undefined, video, async (result, error, controls) => {
+            if (!result || state.captured || employeeScanner !== state) return;
+            state.captured = true;
+            state.controls = controls;
             employeeBusy = true;
             try {
                 await stopEmployeeScanner();
-                const data = await employeeApi({action:"login",employee_id:text.trim()});
+                employeeUI.Scan.disabled = true;
+                const data = await employeeApi({action:"login", employee_id:result.getText().trim()});
                 setEmployeeSession(data);
                 employeeUI.Message.textContent = "Signed in successfully.";
-            } catch(error) { employeeUI.Message.textContent = error.message; }
-            finally { employeeBusy = false; employeeUI.Scan.disabled = false; }
-        }, ()=>{});
-        employeeUI.Message.textContent = "Point the camera at your Employee ID barcode.";
-    } catch(error) { employeeUI.Message.textContent = String(error.message || error); try { await stopEmployeeScanner(); } catch {} }
-    finally { employeeBusy = false; employeeUI.Cancel.disabled = false; }
+            } catch (error) {
+                employeeUI.Message.textContent = error.message;
+            } finally {
+                employeeBusy = false;
+                employeeUI.Scan.disabled = false;
+            }
+        });
+        if (employeeScanner === state) {
+            employeeUI.Message.textContent = "Point the camera at your Employee ID barcode.";
+        } else {
+            state.controls.stop();
+        }
+    } catch (error) {
+        employeeUI.Message.textContent = String(error.message || error);
+        try { await stopEmployeeScanner(); } catch {}
+    } finally {
+        if (!state?.captured) employeeBusy = false;
+        employeeUI.Cancel.disabled = false;
+    }
 }
 employeeUI.Scan.addEventListener("click", startEmployeeScanner);
 employeeUI.Cancel.addEventListener("click", async()=>{try {await stopEmployeeScanner(); employeeUI.Message.textContent="Camera stopped.";} catch(error){employeeUI.Message.textContent=String(error);}});
