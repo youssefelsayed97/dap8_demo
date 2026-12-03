@@ -984,7 +984,7 @@ requestDamagedQrBtn.addEventListener("click", async () => {
         damagedRequestMessage.className = "failure";
         damagedRequestMessage.textContent = "Could not submit the request. Please try again. " + error.message;
         requestDamagedQrBtn.disabled = false;
-        requestDamagedQrBtn.textContent = "⚠️ Request a New QR Sticker";
+        requestDamagedQrBtn.textContent = "⚠️ Mark as Damaged";
     }
 });
 
@@ -1990,7 +1990,7 @@ function generateLocationQR(location, fromGrid = false) {
     currentQrShelfId = location;
     currentQrUuid = uuid;
     requestDamagedQrBtn.disabled = false;
-    requestDamagedQrBtn.textContent = "⚠️ Request a New QR Sticker";
+    requestDamagedQrBtn.textContent = "⚠️ Mark as Damaged";
     damagedRequestMessage.className = "";
     damagedRequestMessage.textContent = "";
     damagedRequestMessage.style.display = "none";
