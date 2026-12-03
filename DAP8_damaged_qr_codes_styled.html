@@ -1,0 +1,576 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DAP8 | Damaged QR Codes</title>
+
+<style>
+
+* { box-sizing: border-box; }
+
+:root {
+  --navy: #0b477f;
+  --deep: #07396d;
+  --blue: #0872c9;
+  --pale: #eaf3ff;
+  --text: #123d6b;
+  --muted: #687789;
+  --line: #d7e7f8;
+}
+
+html { min-height: 100%; }
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  padding: 0 20px 34px;
+  font-family: Arial, sans-serif;
+  color: var(--text);
+  background: linear-gradient(180deg, #edf5ff 0%, #e5f0ff 100%);
+}
+
+.topbar {
+  min-height: 102px;
+  margin: 0 -20px;
+  padding: 12px 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: #fff;
+  background: linear-gradient(105deg, #06427a, #0b4b83);
+  border: 0;
+  box-shadow: 0 3px 12px rgba(10, 48, 88, .12);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #fff;
+  font-size: 42px;
+  font-weight: 800;
+  letter-spacing: .2px;
+}
+
+.nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 12px 22px;
+  color: #fff;
+  text-decoration: none;
+  border: 2px solid rgba(255,255,255,.95);
+  border-radius: 16px;
+  background: transparent;
+  font-size: 18px;
+  font-weight: 700;
+  transition: background .18s ease, transform .18s ease;
+}
+.nav:hover { background: rgba(255,255,255,.12); }
+.nav:active { transform: translateY(1px); }
+
+.wrap {
+  width: 100%;
+  max-width: 900px;
+  margin: 24px auto 16px;
+  padding: 28px 36px 32px;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 12px 30px rgba(30, 75, 125, .13);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.heading h1 {
+  margin: 0;
+  color: #073f78;
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -.8px;
+}
+.heading h1::before {
+  content: "⚠️";
+  display: inline-block;
+  margin-right: 12px;
+  font-size: .9em;
+}
+
+.sub {
+  margin: 12px 0 22px;
+  color: #536b8b;
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 1px solid #ffdc83;
+  border-radius: 999px;
+  background: #fff1ca;
+  color: #805600;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.btn {
+  min-height: 48px;
+  width: auto;
+  margin: 0;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(7, 57, 109, .14);
+  transition: background .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.btn:hover { background: var(--deep); box-shadow: 0 5px 12px rgba(7,57,109,.18); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .55; cursor: wait; }
+
+#lastUpdated {
+  padding-left: 14px;
+  border-left: 2px solid #c9dcf1;
+  color: #60799b;
+  font-size: 14px;
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 15px;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(30,75,125,.035);
+}
+
+.shelf {
+  color: #123f70;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: .1px;
+}
+.meta {
+  margin-top: 5px;
+  color: #718096;
+  font-size: 13px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 92px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: #fff0c7;
+  color: #805600;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 9px;
+}
+.actions button {
+  min-height: 46px;
+  width: auto;
+  padding: 10px 14px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.show-qr { background: #0871c9; }
+.show-qr:hover { background: #075ba3; }
+.remove { background: #dc2626; }
+.remove:hover { background: #b91c1c; }
+
+.empty, .notice {
+  padding: 16px 18px;
+  border: 1px solid #d5e7fa;
+  border-radius: 14px;
+  background: #eaf3ff;
+  color: #365879;
+  text-align: center;
+  line-height: 1.5;
+}
+.notice.error { border-color: #ffd1d1; background: #ffe8e8; color: #a00000; }
+.notice.success { border-color: #c9ebd4; background: #e8f7ed; color: #176534; }
+
+.foot {
+  margin: 18px 0 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #e5f1ff;
+  color: #315779;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* QR popup */
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(3, 25, 48, .62);
+  backdrop-filter: blur(3px);
+}
+.modal.open { display: flex; }
+.modal-content {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  padding: 28px 24px 24px;
+  border: 1px solid #e0ecf8;
+  border-radius: 22px;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 18px 48px rgba(0,0,0,.2);
+}
+.modal-content h2 { margin: 0 0 8px; color: #073f78; }
+.qr-holder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  margin: 20px auto;
+}
+.qr-holder img { max-width: 100%; height: auto; }
+.close-modal {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  min-height: 36px;
+  padding: 6px 11px;
+  border: 0;
+  border-radius: 9px;
+  background: #edf3fa;
+  color: #123d6b;
+  font-size: 17px;
+  cursor: pointer;
+}
+.qr-caption { margin-top: 10px; color: #718096; font-size: 13px; }
+
+@media (max-width: 760px) {
+  body { padding: 0 12px 24px; }
+  .topbar { min-height: 76px; margin: 0 -12px; padding: 10px 16px; }
+  .brand { gap: 8px; font-size: 28px; }
+  .nav { min-height: 42px; padding: 8px 12px; border-radius: 11px; font-size: 14px; }
+  .wrap { margin: 14px auto; padding: 22px 18px 26px; border-radius: 20px; }
+  .heading h1 { font-size: clamp(24px, 6vw, 32px); }
+  .sub { font-size: 15px; }
+  .item { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+  .actions { grid-column: 1 / -1; justify-content: stretch; }
+  .actions button { flex: 1 1 145px; }
+}
+
+@media (max-width: 480px) {
+  body { padding: 0 9px 20px; }
+  .topbar { min-height: 66px; margin: 0 -9px; padding: 8px 11px; }
+  .brand { font-size: 24px; }
+  .nav { min-height: 40px; padding: 7px 9px; font-size: 12px; }
+  .wrap { padding: 18px 13px 21px; }
+  .heading { gap: 9px; }
+  .heading h1 { font-size: 24px; }
+  .heading h1::before { margin-right: 6px; }
+  .count { min-height: 35px; padding: 7px 11px; font-size: 12px; }
+  .toolbar { align-items: stretch; }
+  .toolbar .btn { flex: 0 0 auto; }
+  #lastUpdated { display: flex; align-items: center; padding-left: 10px; font-size: 12px; }
+  .item { grid-template-columns: 1fr; padding: 13px; }
+  .status { justify-self: start; }
+  .actions { display: grid; grid-template-columns: 1fr; width: 100%; }
+  .actions button { width: 100%; min-height: 44px; }
+  .foot { font-size: 12px; }
+}
+
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+  <div class="brand">📦 DAP8</div>
+  <a class="nav" href="index.html">← Back</a>
+</header>
+
+<main class="wrap">
+  <div class="heading">
+    <h1>Damaged QR Codes</h1>
+    <span id="pendingCount" class="count">Loading…</span>
+  </div>
+
+  <p class="sub">
+    Reported shelf stickers that need replacement.
+    When a sticker is repaired, remove it from this active list.
+  </p>
+
+  <div class="toolbar">
+    <button class="btn" id="refreshBtn" type="button">↻ Refresh list</button>
+    <span id="lastUpdated" class="meta"></span>
+  </div>
+
+  <div id="notice" class="notice" role="status">Loading requests…</div>
+  <div id="requestList" class="list"></div>
+
+  <p class="foot">
+    Removing a request marks it as <b>Replaced</b> in the database,
+    so it disappears from this active list while the record is retained for history.
+  </p>
+</main>
+
+<!-- QR Code Popup -->
+<div class="modal" id="qrModal">
+  <div class="modal-content">
+    <button class="close-modal" id="closeQr" type="button">✕</button>
+    <h2 id="qrTitle">Shelf QR Code</h2>
+    <div class="qr-holder" id="qrHolder"></div>
+    <div class="qr-caption" id="qrCaption"></div>
+  </div>
+</div>
+
+<!-- QR generator library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script>
+const DAMAGED_QR_FUNCTION_URL =
+  "https://yaicibhruugjjcimzipr.supabase.co/functions/v1/super-responder";
+
+const listEl = document.getElementById("requestList");
+const noticeEl = document.getElementById("notice");
+const countEl = document.getElementById("pendingCount");
+const refreshBtn = document.getElementById("refreshBtn");
+
+const qrModal = document.getElementById("qrModal");
+const qrHolder = document.getElementById("qrHolder");
+const qrTitle = document.getElementById("qrTitle");
+const qrCaption = document.getElementById("qrCaption");
+
+async function callFunction(payload) {
+  const r = await fetch(DAMAGED_QR_FUNCTION_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+
+  const data = await r.json().catch(() => ({}));
+
+  if (!r.ok) {
+    throw new Error(data.error || "Request failed");
+  }
+
+  return data;
+}
+
+function showNotice(message, type = "") {
+  noticeEl.textContent = message;
+  noticeEl.className = "notice" + (type ? " " + type : "");
+  noticeEl.style.display = "block";
+}
+
+function showQRCode(row) {
+  if (!row.qr_id) {
+    showNotice(
+      "No QR ID is saved for shelf " + row.shelf_id,
+      "error"
+    );
+    return;
+  }
+
+  if (typeof QRCode === "undefined") {
+    showNotice("QR generator library could not load. Check your internet connection.", "error");
+    return;
+  }
+
+  qrHolder.replaceChildren();
+
+  qrTitle.textContent = "Shelf " + row.shelf_id;
+  qrCaption.textContent = "QR ID: " + row.qr_id;
+
+  new QRCode(qrHolder, {
+    text: String(row.qr_id),
+    width: 220,
+    height: 220,
+    colorDark: "#123d6b",
+    colorLight: "#ffffff",
+    correctLevel: QRCode.CorrectLevel.H
+  });
+
+  qrModal.classList.add("open");
+}
+
+function closeQRCode() {
+  qrModal.classList.remove("open");
+  qrHolder.replaceChildren();
+}
+
+document.getElementById("closeQr").addEventListener("click", closeQRCode);
+
+qrModal.addEventListener("click", (event) => {
+  if (event.target === qrModal) closeQRCode();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeQRCode();
+});
+
+function makeRequestCard(row) {
+  const card = document.createElement("article");
+  card.className = "item";
+
+  const info = document.createElement("div");
+
+  const shelf = document.createElement("div");
+  shelf.className = "shelf";
+  shelf.textContent = row.shelf_id;
+
+  const meta = document.createElement("div");
+  meta.className = "meta";
+
+  const date = row.reported_at
+    ? new Date(row.reported_at).toLocaleString()
+    : "";
+
+  meta.textContent = "Reported: " + date;
+
+  const status = document.createElement("span");
+  status.className = "status";
+  status.textContent = row.status || "Pending";
+
+  info.append(shelf, meta, status);
+
+  const actions = document.createElement("div");
+  actions.className = "actions";
+
+  // Show QR Code button
+  const showBtn = document.createElement("button");
+  showBtn.className = "btn show-qr";
+  showBtn.type = "button";
+  showBtn.textContent = "▦ Show QR Code";
+
+  showBtn.addEventListener("click", () => {
+    showQRCode(row);
+  });
+
+  // Remove from Damaged List button
+  const removeBtn = document.createElement("button");
+  removeBtn.className = "btn remove";
+  removeBtn.type = "button";
+  removeBtn.textContent = "✕ Remove from Damaged List";
+
+  removeBtn.addEventListener("click", async () => {
+    if (!confirm(
+      "Mark " + row.shelf_id +
+      " as repaired and remove it from the damaged list?"
+    )) return;
+
+    removeBtn.disabled = true;
+    removeBtn.textContent = "Updating…";
+
+    try {
+      await callFunction({
+        action: "resolve",
+        id: row.id
+      });
+
+      await loadRequests();
+    } catch (e) {
+      removeBtn.disabled = false;
+      removeBtn.textContent = "✕ Remove from Damaged List";
+      showNotice(e.message, "error");
+    }
+  });
+
+  actions.append(showBtn, removeBtn);
+  card.append(info, actions);
+
+  return card;
+}
+
+async function loadRequests() {
+  refreshBtn.disabled = true;
+  refreshBtn.textContent = "Loading…";
+
+  listEl.replaceChildren();
+  showNotice("Loading requests…");
+
+  try {
+    const data = await callFunction({ action: "list" });
+    const rows = Array.isArray(data.requests) ? data.requests : [];
+
+    countEl.textContent =
+      rows.length + " active request" + (rows.length === 1 ? "" : "s");
+
+    if (!rows.length) {
+      showNotice(
+        "No damaged QR stickers are waiting right now.",
+        "success"
+      );
+    } else {
+      noticeEl.style.display = "none";
+      rows.forEach(row => {
+        listEl.appendChild(makeRequestCard(row));
+      });
+    }
+
+    document.getElementById("lastUpdated").textContent =
+      "Updated " + new Date().toLocaleTimeString();
+
+  } catch (e) {
+    countEl.textContent = "Unavailable";
+    showNotice("Could not load the list: " + e.message, "error");
+
+  } finally {
+    refreshBtn.disabled = false;
+    refreshBtn.textContent = "↻ Refresh list";
+  }
+}
+
+refreshBtn.addEventListener("click", loadRequests);
+
+loadRequests();
+</script>
+
+</body>
+</html>
