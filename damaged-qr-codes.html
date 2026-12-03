@@ -530,7 +530,7 @@ function makeRequestCard(row) {
       await loadRequests();
     } catch (e) {
       removeBtn.disabled = false;
-      removeBtn.textContent = "✕ Remove from Damaged List";
+      removeBtn.textContent = "✕ Remove from Damaged";
       showNotice(e.message, "error");
     }
   });
