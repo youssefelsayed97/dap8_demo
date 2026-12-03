@@ -361,6 +361,7 @@ body {
 
   <div class="toolbar">
     <button class="btn" id="refreshBtn" type="button">↻ Refresh list</button>
+    <a class="btn" style="text-decoration:none;display:inline-flex;align-items:center" href="history.html">History</a>
     <span id="lastUpdated" class="meta"></span>
   </div>
 
@@ -368,7 +369,7 @@ body {
   <div id="requestList" class="list"></div>
 
   <p class="foot">
-    Removing a request marks it as <b>Replaced</b> in the database,
+    Marking a request as fixed marks it as <b>Replaced</b> in the database,
     so it disappears from this active list while the record is retained for history.
   </p>
 </main>
@@ -410,6 +411,7 @@ async function callFunction(payload) {
   const data = await r.json().catch(() => ({}));
 
   if (!r.ok) {
+    if (r.status === 401) sessionStorage.removeItem("dap8_employee_session");
     throw new Error(data.error || "Request failed");
   }
 
@@ -518,9 +520,14 @@ function makeRequestCard(row) {
   const removeBtn = document.createElement("button");
   removeBtn.className = "btn remove";
   removeBtn.type = "button";
-  removeBtn.textContent = "✕ Remove from Damaged";
+  removeBtn.textContent = "✓ Mark as Fixed";
 
   removeBtn.addEventListener("click", async () => {
+    const token = sessionStorage.getItem("dap8_employee_session");
+    if (!token) {
+      showNotice("Please scan your Employee ID on the main page first.", "error");
+      return;
+    }
     if (!confirm(
       "Mark " + row.shelf_id +
       " as repaired and remove it from the damaged list?"
@@ -532,13 +539,14 @@ function makeRequestCard(row) {
     try {
       await callFunction({
         action: "resolve",
-        id: row.id
+        id: row.id,
+        session_token: token
       });
 
       await loadRequests();
     } catch (e) {
       removeBtn.disabled = false;
-      removeBtn.textContent = "✕ Remove from Damaged";
+      removeBtn.textContent = "✓ Mark as Fixed";
       showNotice(e.message, "error");
     }
   });
