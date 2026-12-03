@@ -1,0 +1,97 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Employee Barcode Test</title>
+  <script type="module">
+    import {
+      BrowserMultiFormatReader
+    } from "https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/+esm";
+
+    const reader = new BrowserMultiFormatReader();
+
+    let controls;
+
+    const video = document.getElementById("video");
+    const status = document.getElementById("status");
+    const start = document.getElementById("start");
+    const stop = document.getElementById("stop");
+
+    start.onclick = async () => {
+      try {
+        status.textContent = "Opening camera...";
+
+        controls = await reader.decodeFromVideoDevice(
+          undefined,
+          video,
+          (result, error, scannerControls) => {
+            if (result) {
+              status.textContent = "Barcode detected successfully!";
+              scannerControls.stop();
+              start.disabled = false;
+              stop.disabled = true;
+            }
+          }
+        );
+
+        start.disabled = true;
+        stop.disabled = false;
+        status.textContent = "Scanning...";
+
+      } catch (error) {
+        status.textContent = "Camera error. Check permissions.";
+      }
+    };
+
+    stop.onclick = () => {
+      if (controls) controls.stop();
+      status.textContent = "Scanner stopped.";
+      start.disabled = false;
+      stop.disabled = true;
+    };
+  </script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 500px;
+      margin: 40px auto;
+      padding: 20px;
+      text-align: center;
+      background: #f5f6f8;
+    }
+    video {
+      width: 100%;
+      border-radius: 12px;
+      background: #222;
+    }
+    button {
+      padding: 14px 22px;
+      margin: 10px 5px;
+      border: 0;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    #status {
+      margin: 20px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Employee Barcode Test</h2>
+  <p>Point your camera at your employee barcode.</p>
+
+  <video id="video" muted playsinline></video>
+
+  <div>
+    <button id="start">Start Scanner</button>
+    <button id="stop" disabled>Stop</button>
+  </div>
+
+  <p id="status">Ready to scan</p>
+
+</body>
+</html>
