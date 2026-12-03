@@ -6,51 +6,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Employee Barcode Test</title>
   <script type="module">
-    import {
-      BrowserMultiFormatReader
-    } from "https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/+esm";
 
-    const reader = new BrowserMultiFormatReader();
+import {
+  BrowserMultiFormatReader
+} from "https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/+esm";
 
-    let controls;
+const reader = new BrowserMultiFormatReader();
 
-    const video = document.getElementById("video");
-    const status = document.getElementById("status");
-    const start = document.getElementById("start");
-    const stop = document.getElementById("stop");
+const video = document.getElementById("video");
+const status = document.getElementById("status");
+const start = document.getElementById("start");
+const stop = document.getElementById("stop");
 
-    start.onclick = async () => {
-      try {
-        status.textContent = "Opening camera...";
+let controls;
 
-        controls = await reader.decodeFromVideoDevice(
-          undefined,
-          video,
-          (result, error, scannerControls) => {
-            if (result) {
-              status.textContent = "Barcode detected successfully!";
-              scannerControls.stop();
-              start.disabled = false;
-              stop.disabled = true;
-            }
-          }
-        );
+start.onclick = async () => {
+  try {
+    status.textContent = "Opening camera...";
 
-        start.disabled = true;
-        stop.disabled = false;
-        status.textContent = "Scanning...";
+    controls = await reader.decodeFromVideoDevice(
+      undefined,
+      video,
+      (result, error, scannerControls) => {
+        if (result) {
+          // Display barcode format only.
+          const format = result.getBarcodeFormat();
 
-      } catch (error) {
-        status.textContent = "Camera error. Check permissions.";
+          status.textContent =
+            "Detected successfully! Format: " + format;
+
+          scannerControls.stop();
+
+          start.disabled = false;
+          stop.disabled = true;
+        }
       }
-    };
+    );
 
-    stop.onclick = () => {
-      if (controls) controls.stop();
-      status.textContent = "Scanner stopped.";
-      start.disabled = false;
-      stop.disabled = true;
-    };
+    start.disabled = true;
+    stop.disabled = false;
+    status.textContent = "Scanning...";
+
+  } catch (error) {
+    status.textContent = "Camera error. Check permissions.";
+  }
+};
+
+stop.onclick = () => {
+  if (controls) controls.stop();
+
+  status.textContent = "Scanner stopped.";
+  start.disabled = false;
+  stop.disabled = true;
+};
+
   </script>
   <style>
     body {
