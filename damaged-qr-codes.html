@@ -491,7 +491,15 @@ function makeRequestCard(row) {
   status.className = "status";
   status.textContent = row.status || "Pending";
 
-  info.append(shelf, meta, status);
+  const reporter = document.createElement("div");
+  reporter.className = "meta";
+  reporter.textContent = "Reported by: " + (row.reported_by || "Unknown");
+
+  const employeeId = document.createElement("div");
+  employeeId.className = "meta";
+  employeeId.textContent = "Employee ID: " + (row.employee_id || "Unknown");
+
+  info.append(shelf, meta, reporter, employeeId, status);
 
   const actions = document.createElement("div");
   actions.className = "actions";
