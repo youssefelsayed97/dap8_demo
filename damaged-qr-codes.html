@@ -26,7 +26,21 @@ body{margin:0;padding:0 16px 30px;background:linear-gradient(180deg,#edf5ff,#e5f
 .shelf{font-size:19px;font-weight:800;color:#123f70}
 .meta{font-size:13px;color:#718096;margin-top:6px}
 .status{display:inline-block;margin-top:8px;padding:5px 9px;border-radius:999px;background:#fff1cf;color:#805600;font-size:12px;font-weight:700}
-.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions{
+  display:flex;
+  flex-direction:row;
+  flex-wrap:nowrap;
+  gap:8px;
+  align-items:center;
+  flex-shrink:0;
+}
+
+.actions button{
+  width:auto;
+  white-space:nowrap;
+  font-size:12px;
+  padding:11px 12px;
+}
 .show-qr{background:#0b477f}
 .remove{background:#dc2626}
 .remove:hover{background:#b91c1c}
@@ -49,8 +63,6 @@ body{margin:0;padding:0 16px 30px;background:linear-gradient(180deg,#edf5ff,#e5f
 .wrap{padding:18px;margin:16px auto}
 .heading h1{font-size:23px}
 .item{align-items:flex-start;flex-direction:column}
-.actions{width:100%;flex-direction:column}
-.actions button{width:100%}
 .toolbar{justify-content:space-between}
 .topbar{padding:12px}
 .brand{font-size:21px}
