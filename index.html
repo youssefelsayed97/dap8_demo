@@ -866,6 +866,9 @@ body #requestDamagedQrBtn.is-fixed-action{background:#e8f7ed;color:#176534;borde
 body #requestDamagedQrBtn.is-fixed-action:hover:not(:disabled){background:#d5f0df}
 body #requestDamagedQrBtn.is-fixed-action:disabled{opacity:.65;cursor:wait}
 .aisle-map-header .topbar-brand,.dash-head .topbar-brand{min-width:0;margin-bottom:8px}.aisle-map-header .brand-cube,.dash-head .brand-cube{flex-shrink:0}.panel-title{font-size:22px;margin:4px 0 12px}.aisle-map-header h2{margin-top:8px}
+</style><style>
+body #result{background:#0f1f367a!important;padding:18px!important;align-content:center}body .qr-sheet{max-width:390px;width:100%;border:1px solid #e0ecf8;border-radius:12px;padding:24px 16px;box-shadow:0 12px 40px #0003;margin:0 auto}body .qr-sheet h2{color:#12304b;margin:0 35px 8px}body .qr-sheet #qrcode{min-height:220px;margin:20px auto;padding:16px;background:white;align-items:center}body .qr-sheet #resourceId{font-size:13px;font-weight:400;color:#718096;margin:10px 0}body .qr-sheet button{min-height:40px!important;padding:9px 12px;font:600 13px/1.3 system-ui,Arial,sans-serif!important;box-shadow:none;border-radius:10px;margin:8px 0 0}body .qr-sheet #qrClose{top:10px;right:10px;background:#eaf4ff;color:#12304b;margin:0;padding:0;min-height:36px!important}body .qr-sheet #downloadBtn{background:#1677b8;color:white;border:1px solid #1677b8}body .qr-sheet #printLocationQr,body .qr-sheet #backToLocationsBtn{background:#eaf4ff;color:#12304b;border:1px solid #d6e8fa}body .qr-sheet #resetBtn{display:none!important}
+@media print{body.print-location-qr *{visibility:hidden!important}body.print-location-qr #result,body.print-location-qr .qr-sheet,body.print-location-qr .qr-sheet h2,body.print-location-qr #qrcode,body.print-location-qr #qrcode *,body.print-location-qr #resourceId{visibility:visible!important}body.print-location-qr #result{position:absolute;inset:0;background:white!important;overflow:visible}body.print-location-qr .qr-sheet{box-shadow:none;border:0}body.print-location-qr .qr-sheet button,body.print-location-qr #damagedRequestMessage{display:none!important}}
 </style></head>
 
 <body>
@@ -946,11 +949,12 @@ body #requestDamagedQrBtn.is-fixed-action:disabled{opacity:.65;cursor:wait}
         <p id="resourceId"></p>
         <button id="requestDamagedQrBtn" class="request-qr-button" type="button">⚠️ Report as Damaged</button>
         <p id="damagedRequestMessage" role="status" aria-live="polite"></p>
-        <button id="downloadBtn">Download QR Code</button>
+        <button id="downloadBtn">↓ Download QR Code</button>
+        <button id="printLocationQr" type="button">Print QR Code</button>
         <button id="backToLocationsBtn" class="secondary" style="display:none;">
             ← Back to Map
         </button>
-        <button id="resetBtn" class="secondary">Reset</button></div>
+        <button id="resetBtn" class="secondary" hidden>Reset</button></div>
     </div>
 
     <p class="small">
@@ -980,7 +984,7 @@ body #requestDamagedQrBtn.is-fixed-action:disabled{opacity:.65;cursor:wait}
             <h3>5. Warehouse Map</h3>
             <p>Open Warehouse Map and scroll through the rack groups. Blue buttons represent racks; white spaces represent walkways; the dark conveyor and moving packages are illustrative. Select a rack to see its shelf layout. Yellow buttons represent available shelf locations, arranged by level and column. A blinking red outline identifies the searched rack or shelf. Racks and shelf positions with pending damaged QR reports are marked in red with a yellow warning symbol. Use the map search, Speak or Scan to find another location. The map is schematic, not live navigation or a live conveyor display.</p>
             <h3>6. Display and download QR codes</h3>
-            <p>Select a yellow shelf button to open its QR code. Verify the location shown before using it. Press Download QR Code to save the image. Use Back to Map or the close button to return; Reset clears the current selection.</p>
+            <p>Select a yellow shelf button to open its QR code. Verify the location shown before using it. Press Download QR Code to save the image or Print QR Code to print it. Use Back to Map or the close button to return. The QR code is displayed in black on white.</p>
             <h3>7. Employee sign-in</h3>
             <p>Browsing locations, damaged QR codes and repair history does not require sign-in. To report damage or mark a repair as fixed, the employee barcode scanner opens automatically if you are not signed in. After signing in, press the original action again to confirm it. Allow camera access and scan your registered employee barcode. Use Close to exit the scanner or Try again if scanning fails. A valid session lasts up to two hours. Use Logout when finished, especially on shared devices. If sign-in fails, contact the person responsible for registration.</p>
             <h3>8. Report a damaged QR code</h3>
@@ -1009,7 +1013,7 @@ body #requestDamagedQrBtn.is-fixed-action:disabled{opacity:.65;cursor:wait}
             <h3>5. Lagerkarte</h3>
             <p>Öffnen Sie Warehouse Map und scrollen Sie durch die Regalgruppen. Blaue Schaltflächen stehen für Regale, weiße Zwischenräume für Gehwege. Das dunkle Förderband und die bewegten Pakete dienen der Veranschaulichung. Wählen Sie ein Regal aus. Gelbe Schaltflächen zeigen verfügbare Lagerplätze nach Ebene und Spalte. Ein blinkender roter Rahmen markiert das gesuchte Regal oder den Lagerplatz. Regale und Lagerplätze mit offenen Schadensmeldungen werden rot mit einem gelben Warnsymbol markiert. Nutzen Sie die Kartensuche, Speak oder Scan für weitere Suchen. Die Karte ist schematisch und bietet keine Live-Navigation oder Echtzeitdarstellung des Förderbands.</p>
             <h3>6. QR-Codes anzeigen und herunterladen</h3>
-            <p>Wählen Sie einen gelben Lagerplatz aus, um seinen QR-Code zu öffnen. Prüfen Sie den angezeigten Lagerplatz. Mit Download QR Code speichern Sie das Bild. Mit Back to Map oder der Schließen-Schaltfläche kehren Sie zurück; Reset setzt die aktuelle Auswahl zurück.</p>
+            <p>Wählen Sie einen gelben Lagerplatz aus, um seinen QR-Code zu öffnen. Prüfen Sie den angezeigten Lagerplatz. Mit Download QR Code speichern Sie das Bild; mit Print QR Code drucken Sie es. Mit Back to Map oder der Schließen-Schaltfläche kehren Sie zurück. Der QR-Code wird schwarz auf weiß angezeigt.</p>
             <h3>7. Mitarbeiteranmeldung</h3>
             <p>Für die Suche, die Liste beschädigter QR-Codes und den Reparaturverlauf ist keine Anmeldung erforderlich. Zum Melden oder Abschließen einer Reparatur öffnet sich ohne Anmeldung automatisch der Barcode-Scanner. Drücken Sie nach der Anmeldung erneut die ursprüngliche Aktion, um sie zu bestätigen. Erlauben Sie den Kamerazugriff und scannen Sie Ihren registrierten Mitarbeiterausweis. Mit Close schließen Sie den Scanner; bei Problemen wählen Sie Try again. Eine gültige Sitzung dauert bis zu zwei Stunden. Melden Sie sich danach über Logout ab, besonders an gemeinsam genutzten Geräten. Bei Anmeldeproblemen wenden Sie sich an die zuständige Person.</p>
             <h3>8. Beschädigten QR-Code melden</h3>
@@ -2217,12 +2221,15 @@ function generateLocationQR(location, fromGrid = false) {
 
     new QRCode(qrContainer, {
         text: uuid,
-        width: 250,
-        height: 250,
+        width: 220,
+        height: 220,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
         correctLevel: QRCode.CorrectLevel.H
     });
 
     resourceId.textContent = "Location: " + location;
+    resultBox.querySelector("h2").textContent = "Shelf " + location;
 
     resultBox.style.display = "block";
     locationsGrid.style.display = "none";
@@ -2708,5 +2715,5 @@ document.getElementById('openDashboard').onclick=()=>{dashPanel.hidden=false;ref
 setInterval(()=>{if(document.hidden)return;if(!dashPanel.hidden)refreshDashboard();else if(aisleMapSection.style.display==='block')refreshDamage();},30000);
 window.addEventListener('focus',()=>{if(!dashPanel.hidden)refreshDashboard();else if(aisleMapSection.style.display==='block')refreshDamage();});
 </script>
-<script>(()=>{const d=document.getElementById('employeeLoginDialog'),r=document.getElementById('employeeLoginRetry'),s=document.getElementById('employeeMessage');function sync(){const t=s.textContent.trim();r.hidden=!t||/Starting camera|Point the camera|Signed in successfully/i.test(t);}new MutationObserver(sync).observe(s,{childList:true,subtree:true,characterData:true});new MutationObserver(sync).observe(d,{attributes:true,attributeFilter:['open']});sync();})();</script></body>
+<script>(()=>{const d=document.getElementById('employeeLoginDialog'),r=document.getElementById('employeeLoginRetry'),s=document.getElementById('employeeMessage');function sync(){const t=s.textContent.trim();r.hidden=!t||/Starting camera|Point the camera|Signed in successfully/i.test(t);}new MutationObserver(sync).observe(s,{childList:true,subtree:true,characterData:true});new MutationObserver(sync).observe(d,{attributes:true,attributeFilter:['open']});sync();})();</script><script>document.getElementById("printLocationQr").addEventListener("click",()=>{document.body.classList.add("print-location-qr");try{window.print()}finally{document.body.classList.remove("print-location-qr")}});</script></body>
 </html>
