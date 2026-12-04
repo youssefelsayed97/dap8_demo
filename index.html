@@ -928,47 +928,61 @@ body #aisleMapSection{font-size:14px!important}body #wmDetail h3{font-size:19px!
 
 <div class="help-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <section class="help-dialog">
-        <h2 id="helpTitle">How to Use</h2>
-        <p>Choose your language to see how the website works.</p>
+        <h2 id="helpTitle">How to Use / Bedienungsanleitung</h2>
+        <p>Choose your language / Wählen Sie Ihre Sprache.</p>
         <div class="help-language-tabs" role="tablist" aria-label="Help language">
             <button class="help-language-tab active" id="helpEnglishTab" type="button" role="tab" aria-selected="true" aria-controls="helpEnglishPanel">English</button>
             <button class="help-language-tab" id="helpGermanTab" type="button" role="tab" aria-selected="false" aria-controls="helpGermanPanel">Deutsch</button>
         </div>
 
         <div class="help-language-panel active" id="helpEnglishPanel" role="tabpanel" aria-labelledby="helpEnglishTab">
-            <h3>How to Use DAP8</h3>
-            <ol>
-                <li><strong>Scan a shelf QR code:</strong> Press <strong>Scan QR</strong> and point the camera at a DAP8 QR code attached to a warehouse shelf or location. The scanner reads the code automatically.</li>
-                <li><strong>What happens after scanning?</strong> The website checks the scanned QR value against the warehouse location database. The QR may contain the location code itself or its unique ID. If it matches, the website identifies the exact aisle and shelf column.</li>
-                <li><strong>View the whole column:</strong> The warehouse map highlights the rack and exact shelf in red. Select a yellow shelf to open its QR code.</li>
-                <li><strong>Open a location:</strong> Select any yellow location button to display that location's QR code. Check the location code before using or downloading the QR.</li>
-                <li><strong>Return to the aisle:</strong> Use <strong>Return to [aisle]</strong> to go back to the full aisle location list.</li>
-            </ol>
-            <div class="help-note"><strong>Important:</strong> You can scan a DAP8 shelf QR code anywhere in the warehouse, as long as that QR code belongs to a location saved in the website's database. If it is not recognized, check that it is a valid DAP8 location QR.</div>
-            <h3>Other ways to find a location</h3>
-            <ol>
-                <li><strong>Speak:</strong> Choose German or English, press <strong>Start Speaking</strong>, and say the location code.</li>
-                <li><strong>Type:</strong> Enter a location or aisle code, then press <strong>Generate QR / Show Locations</strong>.</li>
-                <li><strong>Aisle Map:</strong> Press <strong>Open Aisle Map</strong> and select an aisle to browse its locations.</li>
-            </ol>
+            <h3>1. Purpose and benefits</h3>
+            <p>The Warehouse Location Assistant is designed to help employees find shelf locations, retrieve their QR codes and track damaged labels in one place. It can reduce repeated typing, unnecessary searching and duplicate repair work. These are intended benefits, not measured results.</p>
+            <h3>2. Search by typing</h3>
+            <p>Enter a rack such as A10 or a complete shelf code such as A10-3B in Find a location. Press Find Location. A complete code identifies a rack, level and column. Check the highlighted result before continuing.</p>
+            <h3>3. Search by voice</h3>
+            <p>Select EN for English or DE for German. Press Start Speaking (or Speak inside the map), allow microphone access and say the location code, for example “A ten, three B” or “A zehn, drei B”. Check the recognized code and select the correct suggestion if offered. If recognition fails, try again or type the code.</p>
+            <h3>4. Scan a shelf QR code</h3>
+            <p>Press Scan QR (or Scan inside the map), allow camera access and point the camera at a shelf QR label. The website matches the scanned value to its stored location data. A recognized code opens the corresponding rack and highlights the shelf. Use Stop Camera to cancel. If the label cannot be read, type the location code instead.</p>
+            <h3>5. Warehouse Map</h3>
+            <p>Open Warehouse Map and scroll through the rack groups. Blue buttons represent racks; white spaces represent walkways; the dark conveyor and moving packages are illustrative. Select a rack to see its shelf layout. Yellow buttons represent available shelf locations, arranged by level and column. A red outline identifies the searched rack or shelf. Use the map search, Speak or Scan to find another location. The map is schematic, not live navigation or a live conveyor display.</p>
+            <h3>6. Display and download QR codes</h3>
+            <p>Select a yellow shelf button to open its QR code. Verify the location shown before using it. Press Download QR Code to save the image. Use Back to Map or the close button to return; Reset clears the current selection.</p>
+            <h3>7. Employee sign-in</h3>
+            <p>Browsing locations, damaged QR codes and repair history does not require sign-in. To report damage or mark a repair as fixed, return to the home page and press Scan Employee ID. Allow camera access and scan your registered employee barcode. A valid session lasts up to two hours. Use Logout when finished, especially on shared devices. If sign-in fails, contact the person responsible for registration.</p>
+            <h3>8. Report a damaged QR code</h3>
+            <p>Find the affected shelf, open its QR code and press Report as Damaged. Sign in first if requested. Check the shelf code and the confirmation message. The report appears in the active Damaged QR Codes list with its status, reporting time and employee name.</p>
+            <h3>9. Replace a damaged label</h3>
+            <p>Open Damaged QR Codes and locate the report. Use Refresh list if needed. Press Show QR Code, verify the shelf, then use Download QR Code or Print QR Code. Follow the approved workplace procedure to replace and verify the physical label. Only after the repair is complete, press Mark as Fixed while signed in. The completed report moves to History.</p>
+            <h3>10. Repair History</h3>
+            <p>Open Damaged QR Codes and select History. Anyone with access to the site can view completed repairs without signing in. The history shows the reporting and fixing employee names and recorded times, without displaying employee ID numbers. Use Refresh list to update the view.</p>
+            <h3>11. Important notes</h3>
+            <p>Use only approved location data and verify every code against the physical shelf and official workflow. Camera and voice features depend on browser support, permissions and device conditions; an internet connection is needed for online services. This assistant is a prototype and does not replace official warehouse systems or safety procedures. Use employee data only with company approval.</p>
         </div>
 
         <div class="help-language-panel" id="helpGermanPanel" role="tabpanel" aria-labelledby="helpGermanTab" hidden>
-            <h3>Bedienungsanleitung für DAP8</h3>
-            <ol>
-                <li><strong>Regal-QR-Code scannen:</strong> Drücken Sie auf <strong>Scan QR</strong> und richten Sie die Kamera auf einen DAP8-QR-Code, der an einem Regal oder Lagerplatz im Lager angebracht ist. Der Code wird automatisch gelesen.</li>
-                <li><strong>Was passiert nach dem Scannen?</strong> Die Website vergleicht den gescannten QR-Code mit der Lagerplatz-Datenbank. Der QR-Code kann direkt den Lagerplatzcode oder eine eindeutige ID enthalten. Bei einer Übereinstimmung erkennt die Website den genauen Gang und die Regalspalte.</li>
-                <li><strong>Die gesamte Spalte anzeigen:</strong> Die gescannte Spalte erscheint als vertikale Liste: Der Spaltenbuchstabe steht in einem blauen Feld. Die verfügbaren Lagerplätze werden darunter als gelbe Schaltflächen angezeigt, von Ebene 4 bis Ebene 1.</li>
-                <li><strong>Lagerplatz öffnen:</strong> Wählen Sie eine gelbe Schaltfläche aus, um den QR-Code dieses Lagerplatzes anzuzeigen. Prüfen Sie den Lagerplatzcode, bevor Sie den QR-Code verwenden oder herunterladen.</li>
-                <li><strong>Zum Gang zurückkehren:</strong> Mit <strong>Return to [aisle]</strong> gelangen Sie zurück zur vollständigen Lagerplatzliste des Gangs.</li>
-            </ol>
-            <div class="help-note"><strong>Wichtig:</strong> Sie können einen DAP8-Regal-QR-Code überall im Lager scannen, sofern dieser QR-Code zu einem Lagerplatz gehört, der in der Datenbank der Website gespeichert ist. Wird der Code nicht erkannt, prüfen Sie bitte, ob es ein gültiger DAP8-Lagerplatz-QR-Code ist.</div>
-            <h3>Weitere Möglichkeiten, einen Lagerplatz zu finden</h3>
-            <ol>
-                <li><strong>Sprechen:</strong> Wählen Sie Deutsch oder Englisch, drücken Sie auf <strong>Start Speaking</strong> und sprechen Sie den Lagerplatzcode aus.</li>
-                <li><strong>Eingeben:</strong> Geben Sie einen Lagerplatz- oder Gangcode ein und drücken Sie auf <strong>Generate QR / Show Locations</strong>.</li>
-                <li><strong>Gangübersicht:</strong> Drücken Sie auf <strong>Open Aisle Map</strong> und wählen Sie einen Gang aus, um die Lagerplätze anzuzeigen.</li>
-            </ol>
+            <h3>1. Zweck und Vorteile</h3>
+            <p>Der Warehouse Location Assistant soll Mitarbeitenden helfen, Lagerplätze zu finden, QR-Codes abzurufen und beschädigte Etiketten zentral zu verfolgen. Er kann wiederholte Eingaben, unnötige Suchwege und doppelte Reparaturarbeit reduzieren. Diese Vorteile sind angestrebt, aber noch nicht durch Messungen belegt.</p>
+            <h3>2. Suche per Eingabe</h3>
+            <p>Geben Sie unter Find a location eine Regalnummer wie A10 oder einen vollständigen Lagerplatzcode wie A10-3B ein. Drücken Sie Find Location. Ein vollständiger Code bezeichnet Regal, Ebene und Spalte. Prüfen Sie das markierte Ergebnis.</p>
+            <h3>3. Sprachsuche</h3>
+            <p>Wählen Sie EN für Englisch oder DE für Deutsch. Drücken Sie Start Speaking (oder Speak in der Karte), erlauben Sie den Mikrofonzugriff und sprechen Sie den Code, zum Beispiel „A zehn, drei B“. Prüfen Sie den erkannten Code und wählen Sie gegebenenfalls den richtigen Vorschlag. Bei Problemen wiederholen Sie die Eingabe oder tippen Sie den Code ein.</p>
+            <h3>4. Regal-QR-Code scannen</h3>
+            <p>Drücken Sie Scan QR (oder Scan in der Karte), erlauben Sie den Kamerazugriff und richten Sie die Kamera auf das QR-Etikett eines Lagerplatzes. Die Website gleicht den Code mit den gespeicherten Lagerplatzdaten ab. Bei einer Übereinstimmung wird das Regal geöffnet und der Lagerplatz markiert. Mit Stop Camera brechen Sie den Scan ab. Ist das Etikett unlesbar, geben Sie den Code manuell ein.</p>
+            <h3>5. Lagerkarte</h3>
+            <p>Öffnen Sie Warehouse Map und scrollen Sie durch die Regalgruppen. Blaue Schaltflächen stehen für Regale, weiße Zwischenräume für Gehwege. Das dunkle Förderband und die bewegten Pakete dienen der Veranschaulichung. Wählen Sie ein Regal aus. Gelbe Schaltflächen zeigen verfügbare Lagerplätze nach Ebene und Spalte. Ein roter Rahmen markiert das gesuchte Regal oder den Lagerplatz. Nutzen Sie die Kartensuche, Speak oder Scan für weitere Suchen. Die Karte ist schematisch und bietet keine Live-Navigation oder Echtzeitdarstellung des Förderbands.</p>
+            <h3>6. QR-Codes anzeigen und herunterladen</h3>
+            <p>Wählen Sie einen gelben Lagerplatz aus, um seinen QR-Code zu öffnen. Prüfen Sie den angezeigten Lagerplatz. Mit Download QR Code speichern Sie das Bild. Mit Back to Map oder der Schließen-Schaltfläche kehren Sie zurück; Reset setzt die aktuelle Auswahl zurück.</p>
+            <h3>7. Mitarbeiteranmeldung</h3>
+            <p>Für die Suche, die Liste beschädigter QR-Codes und den Reparaturverlauf ist keine Anmeldung erforderlich. Zum Melden oder Abschließen einer Reparatur öffnen Sie die Startseite und drücken Scan Employee ID. Erlauben Sie den Kamerazugriff und scannen Sie Ihren registrierten Mitarbeiterausweis. Eine gültige Sitzung dauert bis zu zwei Stunden. Melden Sie sich danach über Logout ab, besonders an gemeinsam genutzten Geräten. Bei Anmeldeproblemen wenden Sie sich an die zuständige Person.</p>
+            <h3>8. Beschädigten QR-Code melden</h3>
+            <p>Suchen Sie den betroffenen Lagerplatz, öffnen Sie seinen QR-Code und drücken Sie Report as Damaged. Melden Sie sich gegebenenfalls zuerst an. Prüfen Sie den Lagerplatzcode und die Bestätigung. Die Meldung erscheint unter Damaged QR Codes mit Status, Meldezeit und Name der meldenden Person.</p>
+            <h3>9. Beschädigtes Etikett ersetzen</h3>
+            <p>Öffnen Sie Damaged QR Codes und suchen Sie die Meldung. Aktualisieren Sie bei Bedarf mit Refresh list. Drücken Sie Show QR Code, prüfen Sie den Lagerplatz und wählen Sie Download QR Code oder Print QR Code. Ersetzen und prüfen Sie das Etikett gemäß den freigegebenen betrieblichen Vorgaben. Drücken Sie erst nach abgeschlossener Reparatur und mit gültiger Anmeldung Mark as Fixed. Die Meldung wird in den Verlauf übernommen.</p>
+            <h3>10. Reparaturverlauf</h3>
+            <p>Öffnen Sie Damaged QR Codes und wählen Sie History. Alle Personen mit Zugriff auf die Website können abgeschlossene Reparaturen ohne Anmeldung ansehen. Der Verlauf zeigt die Namen der meldenden und reparierenden Personen sowie die erfassten Zeiten, jedoch keine Mitarbeiternummern. Mit Refresh list aktualisieren Sie die Ansicht.</p>
+            <h3>11. Wichtige Hinweise</h3>
+            <p>Verwenden Sie nur freigegebene Lagerplatzdaten und prüfen Sie jeden Code am tatsächlichen Regal sowie anhand des offiziellen Arbeitsablaufs. Kamera und Sprachsuche hängen von Browser, Berechtigungen und Gerät ab; Online-Dienste benötigen eine Internetverbindung. Diese Anwendung ist ein Prototyp und ersetzt keine offiziellen Lagersysteme oder Sicherheitsvorschriften. Verwenden Sie Mitarbeiterdaten nur mit Genehmigung des Unternehmens.</p>
         </div>
         <button class="help-close" id="closeHelpBtn" type="button">Close / Schließen</button>
     </section>
