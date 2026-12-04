@@ -851,6 +851,16 @@ body #aisleMapSection{font-size:14px!important}body #wmDetail h3{font-size:19px!
   #wmMap button.wmRack.active, #wmDetail .shelf-cell.target { animation:none; }
 }
 </style>
+<style>
+/* Compact pending summary: keep more room for the warehouse map. */
+#wmCounter{padding:4px 6px;margin:4px 0;border-radius:7px;}
+#wmCounter .wm-counter-head{font-size:11px;line-height:1.2;gap:4px;}
+#wmCounter .wm-counter-head strong{font-size:16px;line-height:1;}
+#wmCounter .wm-zone-grid{gap:4px;margin-top:3px;}
+#wmCounter .wm-zone-grid button{display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 2px!important;min-height:26px!important;height:auto!important;font-size:10px!important;line-height:1.1;white-space:nowrap;border-radius:5px!important;}
+#wmCounter .wm-zone-grid strong{display:inline;font-size:14px;line-height:1;}
+#wmCounter .wm-counter-note{font-size:10px;margin:2px 0 0;}
+</style>
 </head>
 
 <body>
@@ -975,7 +985,7 @@ body #aisleMapSection{font-size:14px!important}body #wmDetail h3{font-size:19px!
             <h3>10. Repair History</h3>
             <p>Open Damaged QR Codes and select History. Completed repairs can be viewed without signing in. The history shows the reporting and fixing employee names and recorded times, without displaying employee ID numbers. Use Refresh list to update the view.</p>
             <h3>11. Damaged QR counter</h3>
-            <p>In Warehouse Map, the Damaged QR Codes · Pending counter shows the total number of open reports. Zone A, B, C and D show their individual counts: green zero means no pending reports, and a red number means one or more pending reports. Tap a zone to jump to its rack group. A dash means the data has not loaded yet. The map refreshes automatically every 30 seconds while open and the page is visible. After a repair is marked as fixed, the count decreases on the next successful refresh; a rack returns to its normal color when it has no remaining pending reports.</p>
+            <p>In Warehouse Map, the Damaged QR Codes · Pending counter shows the total number of open reports. The compact zone buttons show the zone name and count side by side. Zone A, B, C and D show their individual counts: green zero means no pending reports, and a red number means one or more pending reports. Tap a zone to jump to its rack group. A dash means the data has not loaded yet. The map refreshes automatically every 30 seconds while open and the page is visible. After a repair is marked as fixed, the count decreases on the next successful refresh; a rack returns to its normal color when it has no remaining pending reports.</p>
             <h3>12. Warehouse Dashboard</h3>
             <p>Open Warehouse Dashboard from the home page. No sign-in is required. Total Reports counts the available pending reports and completed repair records; Pending shows open reports; Fixed shows completed repairs. Average Repair Time is the average elapsed time between reporting and fixing, calculated from completed records with valid timestamps. A dash means no valid repair duration is available. Damaged QR Codes by Zone shows the current pending reports for A, B, C and D. The dashboard refreshes every 30 seconds while visible; press Refresh to update manually. If loading fails, previously displayed figures may be outdated.</p>
             <h3>13. Important notes</h3>
@@ -1004,7 +1014,7 @@ body #aisleMapSection{font-size:14px!important}body #wmDetail h3{font-size:19px!
             <h3>10. Reparaturverlauf</h3>
             <p>Öffnen Sie Damaged QR Codes und wählen Sie History. Abgeschlossene Reparaturen können ohne Anmeldung angesehen werden. Der Verlauf zeigt die Namen der meldenden und reparierenden Personen sowie die erfassten Zeiten, jedoch keine Mitarbeiternummern. Mit Refresh list aktualisieren Sie die Ansicht.</p>
             <h3>11. Zähler für beschädigte QR-Codes</h3>
-            <p>In der Lagerkarte zeigt Damaged QR Codes · Pending die Gesamtzahl offener Meldungen. Zone A, B, C und D zeigen ihre jeweiligen Anzahlen: Eine grüne Null bedeutet keine offenen Meldungen, eine rote Zahl bedeutet mindestens eine offene Meldung. Tippen Sie auf eine Zone, um zur entsprechenden Regalgruppe zu wechseln. Ein Strich bedeutet, dass die Daten noch nicht geladen wurden. Die geöffnete Karte wird bei sichtbarer Seite alle 30 Sekunden aktualisiert. Nach Abschluss einer Reparatur sinkt die Anzahl bei der nächsten erfolgreichen Aktualisierung. Ein Regal erhält seine normale Farbe zurück, sobald keine offenen Meldungen mehr vorliegen.</p>
+            <p>In der Lagerkarte zeigt Damaged QR Codes · Pending die Gesamtzahl offener Meldungen. Die kompakten Zonenschaltflächen zeigen Zonenname und Anzahl nebeneinander. Zone A, B, C und D zeigen ihre jeweiligen Anzahlen: Eine grüne Null bedeutet keine offenen Meldungen, eine rote Zahl bedeutet mindestens eine offene Meldung. Tippen Sie auf eine Zone, um zur entsprechenden Regalgruppe zu wechseln. Ein Strich bedeutet, dass die Daten noch nicht geladen wurden. Die geöffnete Karte wird bei sichtbarer Seite alle 30 Sekunden aktualisiert. Nach Abschluss einer Reparatur sinkt die Anzahl bei der nächsten erfolgreichen Aktualisierung. Ein Regal erhält seine normale Farbe zurück, sobald keine offenen Meldungen mehr vorliegen.</p>
             <h3>12. Warehouse Dashboard</h3>
             <p>Öffnen Sie Warehouse Dashboard auf der Startseite. Eine Anmeldung ist nicht erforderlich. Total Reports zählt die verfügbaren offenen Meldungen und abgeschlossenen Reparatureinträge. Pending zeigt offene Meldungen, Fixed abgeschlossene Reparaturen. Average Repair Time zeigt die durchschnittliche Zeit zwischen Meldung und Reparaturabschluss anhand abgeschlossener Einträge mit gültigen Zeitangaben. Ein Strich bedeutet, dass keine gültige Reparaturdauer verfügbar ist. Damaged QR Codes by Zone zeigt die offenen Meldungen für A, B, C und D. Das sichtbare Dashboard wird alle 30 Sekunden aktualisiert. Mit Refresh aktualisieren Sie es manuell. Bei Ladefehlern können zuvor angezeigte Zahlen veraltet sein.</p>
             <h3>13. Wichtige Hinweise</h3>
