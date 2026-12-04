@@ -512,11 +512,7 @@ function makeRequestCard(row) {
   reporter.className = "meta";
   reporter.textContent = "Reported by: " + (row.reported_by || "Unknown");
 
-  const employeeId = document.createElement("div");
-  employeeId.className = "meta";
-  employeeId.textContent = "Employee ID: " + (row.employee_id || "Unknown");
-
-  info.append(shelf, meta, reporter, employeeId, status);
+  info.append(shelf, meta, reporter, status);
 
   const actions = document.createElement("div");
   actions.className = "actions";
