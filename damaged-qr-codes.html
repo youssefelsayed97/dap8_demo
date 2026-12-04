@@ -352,7 +352,7 @@ body .wrap{width:min(100% - 28px,620px);max-width:620px;margin:14px auto;padding
 
 .qr-tools{display:grid;gap:8px;margin-top:14px}.qr-tools .btn:first-child{background:#1677b8;color:white}.qr-holder{padding:16px;background:white}@media print{body>*:not(#qrModal){display:none!important}#qrModal{position:static!important;display:block!important;background:white!important;padding:0!important}.modal-content{box-shadow:none;border:0;margin:auto}.qr-tools,.close-modal,.qr-caption{display:none!important}}
 </style>
-</head>
+<style>#repairLogin{box-sizing:border-box;width:min(90vw,360px)!important;padding:14px!important;border:0!important;border-radius:14px!important;background:white;color:#12304b;box-shadow:0 12px 40px #0004}#repairLogin h2{font-size:17px!important;margin:0 0 12px!important;text-align:left}#repairLogin video{width:100%;max-height:40vh!important;object-fit:contain;background:#101820;border-radius:9px;display:block}#repairLogin button{width:auto!important;min-height:32px!important;padding:6px 12px!important;font-size:12px!important;margin:0!important;border-radius:7px!important;box-shadow:none!important}#repairLogin .loginActions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}#repairLogin #repairLoginCancel{background:#edf1f5!important;color:#334155!important;border:0!important}#repairLogin #repairLoginRetry{background:#e1efff!important;color:#1765a8!important;border:0!important}#repairLogin #repairLoginRetry[hidden]{display:none!important}#repairLogin #employeeCancel{display:none!important}#repairLogin #employeeMessage,#repairLogin #repairLoginStatus{font-size:12px!important;line-height:1.4;margin:8px 0!important;color:#475569} </style></head>
 
 <body>
 
@@ -398,7 +398,7 @@ body .wrap{width:min(100% - 28px,620px);max-width:620px;margin:14px auto;padding
 </div>
 
 <!-- QR generator library -->
-<dialog id="repairLogin" style="width:min(90vw,400px);border:0;border-radius:14px;padding:18px;color:#12304b"><h2>Scan Employee ID</h2><video id="repairLoginVideo" autoplay muted playsinline style="width:100%;max-height:45vh"></video><p id="repairLoginStatus" role="status"></p><button class="btn" id="repairLoginRetry" type="button">Open camera</button> <button class="btn" id="repairLoginCancel" type="button">Cancel</button></dialog><style>#repairLogin::backdrop{background:#10243a99}</style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<dialog id="repairLogin" style="width:min(90vw,400px);border:0;border-radius:14px;padding:18px;color:#12304b"><h2>Scan Employee ID</h2><video id="repairLoginVideo" autoplay muted playsinline style="width:100%;max-height:45vh"></video><p id="repairLoginStatus" role="status"></p><div class="loginActions"><button class="btn" id="repairLoginRetry" type="button">Try again</button><button class="btn" id="repairLoginCancel" type="button">Close</button></div></dialog><style>#repairLogin::backdrop{background:#10243a99}</style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 <script>
 const DAMAGED_QR_FUNCTION_URL =
@@ -639,5 +639,5 @@ refreshBtn.addEventListener("click", loadRequests);
 loadRequests();
 </script>
 
-</body>
+<script>(()=>{const d=document.getElementById('repairLogin'),r=document.getElementById('repairLoginRetry'),s=document.getElementById('repairLoginStatus');function sync(){const t=s.textContent.trim();r.hidden=!t||/Starting camera|Point the camera|Signed in successfully/i.test(t);}new MutationObserver(sync).observe(s,{childList:true,subtree:true,characterData:true});new MutationObserver(sync).observe(d,{attributes:true,attributeFilter:['open']});sync();})();</script></body>
 </html>
