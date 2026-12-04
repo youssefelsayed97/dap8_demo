@@ -350,6 +350,7 @@ body .wrap{width:min(100% - 28px,620px);max-width:620px;margin:14px auto;padding
 .empty,.notice,.foot{border-radius:10px;font-size:12px;padding:12px;background:#f1f5f9;color:#475569;border:1px solid var(--line)}.foot{margin:12px 0 0}.modal{background:#0f1f367a;backdrop-filter:none}.modal-content{border-radius:12px;padding:24px 16px;box-shadow:0 12px 40px #0003}.modal-content h2{font-size:19px;color:var(--navy)}.close-modal{border-radius:10px;background:#eaf4ff;color:var(--navy)}
 @media(max-width:360px){.brand-copy small{font-size:10px}.brand{gap:6px}.heading{align-items:flex-start}.toolbar{flex-wrap:wrap}#lastUpdated{margin-left:0}}
 
+.qr-tools{display:grid;gap:8px;margin-top:14px}.qr-tools .btn:first-child{background:#1677b8;color:white}.qr-holder{padding:16px;background:white}@media print{body>*:not(#qrModal){display:none!important}#qrModal{position:static!important;display:block!important;background:white!important;padding:0!important}.modal-content{box-shadow:none;border:0;margin:auto}.qr-tools,.close-modal,.qr-caption{display:none!important}}
 </style>
 </head>
 
@@ -392,7 +393,7 @@ body .wrap{width:min(100% - 28px,620px);max-width:620px;margin:14px auto;padding
     <button class="close-modal" id="closeQr" type="button">✕</button>
     <h2 id="qrTitle">Shelf QR Code</h2>
     <div class="qr-holder" id="qrHolder"></div>
-    <div class="qr-caption" id="qrCaption"></div>
+    <div class="qr-caption" id="qrCaption"></div><div class="qr-tools"><button class="btn" id="downloadQr" type="button">↓ Download QR Code</button><button class="btn" id="printQr" type="button">Print QR Code</button></div>
   </div>
 </div>
 
@@ -472,6 +473,8 @@ function closeQRCode() {
   qrHolder.replaceChildren();
 }
 
+document.getElementById("downloadQr").addEventListener("click",()=>{const canvas=qrHolder.querySelector("canvas");const img=qrHolder.querySelector("img");if(!canvas&&!img)return;const source=canvas||img;const output=document.createElement("canvas");output.width=source.width+32;output.height=source.height+32;const ctx=output.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,output.width,output.height);ctx.drawImage(source,16,16);const a=document.createElement("a");a.download=qrTitle.textContent.replace(/[^a-zA-Z0-9-]+/g,"_")+".png";a.href=output.toDataURL("image/png");a.click();});
+document.getElementById("printQr").addEventListener("click",()=>window.print());
 document.getElementById("closeQr").addEventListener("click", closeQRCode);
 
 qrModal.addEventListener("click", (event) => {
