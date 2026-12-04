@@ -816,7 +816,7 @@ body .home-link{padding:13px!important;margin:0 0 10px!important;font-size:15px!
 body #aisleMapSection{font-size:14px!important}body #wmDetail h3{font-size:19px!important;margin:0 0 10px!important}body .qr-sheet h2{font-size:19px!important}body .qr-sheet button{font-size:14px!important;min-height:42px!important}body .qr-sheet #qrClose{min-height:36px!important}body [hidden]{display:none!important}
 </style>
 <style>body .home-search .voice-switch-row{display:flex;justify-content:flex-start;direction:ltr;margin:10px 0 5px}body .home-search .voice-switch{display:flex;width:100px;border:1px solid #d6e8fa;border-radius:8px;padding:2px;gap:2px;background:#eaf4ff}body .home-search .voice-switch button{flex:1;width:auto!important;min-height:26px!important;height:26px!important;margin:0!important;padding:2px 6px!important;border:0!important;border-radius:5px!important;background:transparent!important;color:#12304b!important;font-size:12px!important;box-shadow:none!important}body .home-search .voice-switch button[aria-pressed="true"]{background:#1677b8!important;color:white!important}body .home-search #language[hidden]{display:none!important}body .home-search .primary-actions{direction:ltr}body .home-search .primary-actions #micButton{grid-column:1;grid-row:1}body .home-search .primary-actions #scanButton{grid-column:2;grid-row:1}body .home-search .action-symbol{display:block;width:26px;height:26px;flex-shrink:0;color:#1677b8}</style>
-</head>
+<style>body #wmMap{max-height:70vh;max-height:70dvh}body #aisleMapSection{padding-top:10px!important}.wm-tools{display:flex;gap:6px;align-items:center;margin:0 0 8px}.wm-tools button{display:flex;align-items:center;justify-content:center;gap:5px;width:auto!important;min-height:34px!important;margin:0!important;padding:5px 9px!important;border:1px solid #d6e8fa!important;background:#eaf4ff!important;color:#12304b!important;border-radius:8px!important;font-size:12px!important;box-shadow:none!important}.wm-tools>button{flex:1}.wm-tools svg{width:18px;height:18px;color:#1677b8}.wm-lang{display:flex;gap:2px}.wm-lang button[aria-pressed=true]{background:#1677b8!important;color:white!important}.map-search{margin:8px 0}.map-search #wmFind{display:grid;place-items:center;min-height:40px;padding:8px}.wm-tools #wmMic.listening{background:#fee2e2!important}#wmFeedback:empty{display:none}#wmFeedback{font-size:12px;margin-bottom:6px}#scannerSection.wm-camera{position:fixed;inset:10px;z-index:1150;overflow:auto;background:white;margin:0;padding:12px}#wmFeedback #suggestion button{font-size:12px;min-height:32px}</style></head>
 
 <body>
 <header class="topbar">
@@ -870,7 +870,7 @@ body #aisleMapSection{font-size:14px!important}body #wmDetail h3{font-size:19px!
             <h2>Warehouse Map</h2><button id="closeAisleMapBtn" type="button" class="map-close-top">✕ Close</button>
             <p>Choose a rack to view its shelf locations.</p>
         </div>
-        <div class="map-search"><input id="wmSearch" placeholder="A3-1C" aria-label="Find rack"><button id="wmFind" type="button">Find Rack</button></div><div id="aisleMapGrid" class="aisle-map-grid"></div>
+        <div class="map-search"><input id="wmSearch" placeholder="A3-1C" aria-label="Find rack"><button id="wmFind" type="button" aria-label="Search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg></button></div><div class="wm-tools"><div class="wm-lang"><button type="button" data-voice="en-US" aria-pressed="false">EN</button><button type="button" data-voice="de-DE" aria-pressed="true">DE</button></div><button id="wmMic" class="mic" type="button"><svg class="action-symbol" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg><span class="mic-label">Speak</span></button><button id="wmScan" class="scan-button" type="button"><svg class="action-symbol" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M4 12h16"/></svg><span>Scan</span></button></div><div id="wmFeedback"></div><div id="aisleMapGrid" class="aisle-map-grid"></div>
         <p class="map-note">Schematic view; select a yellow shelf to display its QR code.</p>
         
     </div>
@@ -894,7 +894,7 @@ body #aisleMapSection{font-size:14px!important}body #wmDetail h3{font-size:19px!
         <h2>QR Code</h2>
         <div id="qrcode"></div>
         <p id="resourceId"></p>
-        <button id="requestDamagedQrBtn" class="request-qr-button" type="button">⚠️ Mark as Damaged</button>
+        <button id="requestDamagedQrBtn" class="request-qr-button" type="button">⚠️ Report as Damaged</button>
         <p id="damagedRequestMessage" role="status" aria-live="polite"></p>
         <button id="downloadBtn">Download QR Code</button>
         <button id="backToLocationsBtn" class="secondary" style="display:none;">
@@ -1131,7 +1131,7 @@ requestDamagedQrBtn.addEventListener("click", async () => {
         damagedRequestMessage.style.display = "block";
         damagedRequestMessage.textContent = "Could not submit the request. Please try again. " + error.message;
         requestDamagedQrBtn.disabled = false;
-        requestDamagedQrBtn.textContent = "⚠️ Mark as Damaged";
+        requestDamagedQrBtn.textContent = "⚠️ Report as Damaged";
     }
 });
 
@@ -2115,7 +2115,7 @@ function generateLocationQR(location, fromGrid = false) {
     currentQrShelfId = location;
     currentQrUuid = uuid;
     requestDamagedQrBtn.disabled = false;
-    requestDamagedQrBtn.textContent = "⚠️ Mark as Damaged";
+    requestDamagedQrBtn.textContent = "⚠️ Report as Damaged";
     damagedRequestMessage.className = "";
     damagedRequestMessage.textContent = "";
     damagedRequestMessage.style.display = "none";
@@ -2525,6 +2525,16 @@ locationInput.addEventListener("keydown", event => {
         if (event.key === "Escape" && overlay.classList.contains("open")) closeHelp();
     });
 })();
+
+const wmFeedback=document.getElementById('wmFeedback'), wmMic=document.getElementById('wmMic'), wmScan=document.getElementById('wmScan');
+const wmNodes=['status','suggestion','error','scannerSection'].map(id=>document.getElementById(id));
+const wmAnchors=wmNodes.map(node=>{const anchor=document.createComment('home position');node.before(anchor);return anchor;});
+function wmMove(open){wmNodes.forEach((node,n)=>{if(open)wmFeedback.append(node);else wmAnchors[n].after(node);});document.getElementById('scannerSection').classList.toggle('wm-camera',open);}
+new MutationObserver(()=>wmMove(aisleMapSection.style.display==='block')).observe(aisleMapSection,{attributes:true,attributeFilter:['style']});
+wmMic.onclick=()=>{if(micButton.disabled){showError('Speech recognition is not supported on this browser.');return;}micButton.click();};
+wmScan.onclick=()=>{if(!scanButton.disabled)scanButton.click();};
+new MutationObserver(()=>{wmMic.classList.toggle('listening',micButton.classList.contains('listening'));wmMic.querySelector('.mic-label').textContent=micButton.classList.contains('listening')?'Listening…':'Speak';}).observe(micButton,{attributes:true,attributeFilter:['class']});
+closeAisleMapBtn.addEventListener('click',()=>{if(scannerRunning||html5QrCode)stopScanner();if(listening&&recognition)recognition.stop();});
 </script>
 </body>
 </html>
