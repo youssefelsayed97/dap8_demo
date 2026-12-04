@@ -861,7 +861,7 @@ body #closeAisleMapBtn,body #dashClose,body #dashRefresh{display:inline-flex!imp
 body #dashRefresh{margin-top:8px!important;}
 @media(min-width:768px){body #openAisleMapBtn,body #openDashboard{min-height:48px!important;padding:8px 12px!important;font-size:14px!important;}body #openAisleMapBtn span,body #openDashboard span{font-size:11px!important;}body .wm-tools>button{flex:0 0 auto;}body #wmFind{width:36px!important;min-height:36px!important;height:36px!important;padding:7px!important;}body .dash-head h2{font-size:22px;}}
 </style>
-</head>
+<style>#employeeLoginDialog{width:min(92vw,420px);border:0;border-radius:14px;padding:18px;color:#12304b;box-shadow:0 12px 40px #0004}#employeeLoginDialog::backdrop{background:#10243a99}#employeeLoginDialog button{margin:8px 0;width:100%}#employeeLoginDialog video{max-height:48vh;object-fit:contain}</style></head>
 
 <body>
 <header class="topbar">
@@ -887,7 +887,7 @@ body #dashRefresh{margin-top:8px!important;}
         <p id="employeeMessage" role="status"></p>
     </section>
 
-<section class="home-search"><h2>Find a location</h2><label for="locationInput">Location code / rack</label>    <input
+<dialog id="employeeLoginDialog"><h2>Scan Employee ID</h2><div id="employeeLoginContent"></div><button type="button" id="employeeLoginRetry">Open camera</button><button type="button" id="employeeLoginClose">Cancel</button></dialog><section class="home-search"><h2>Find a location</h2><label for="locationInput">Location code / rack</label>    <input
         id="locationInput"
         type="text"
         placeholder="Example: A10 or A10-3B"
@@ -967,7 +967,7 @@ body #dashRefresh{margin-top:8px!important;}
             <h3>1. Purpose and benefits</h3>
             <p>The Warehouse Location Assistant brings shelf search, QR codes and repair tracking together in one place. It is designed to simplify daily tasks, reduce manual typing, help employees find locations faster and avoid duplicate repair work.</p>
             <h3>2. Search by typing</h3>
-            <p>Enter a rack such as A10 or a complete shelf code such as A10-3B in Find a location. Press Find Location. A complete code identifies a rack, level and column. Check the highlighted result before continuing.</p>
+            <p>Enter a rack such as A10 or a complete shelf code such as A10-3B in Find a location. Press Find Location. A complete code identifies a rack, level and column. Check the highlighted result before continuing. If a location group such as D99 has selectable locations, choose the desired location directly from the displayed buttons.</p>
             <h3>3. Search by voice</h3>
             <p>Select EN for English or DE for German. Press Start Speaking (or Speak inside the map), allow microphone access and say the location code, for example “A ten, three B” or “A zehn, drei B”. Check the recognized code and select the correct suggestion if offered. If recognition fails, try again or type the code.</p>
             <h3>4. Scan a shelf QR code</h3>
@@ -977,7 +977,7 @@ body #dashRefresh{margin-top:8px!important;}
             <h3>6. Display and download QR codes</h3>
             <p>Select a yellow shelf button to open its QR code. Verify the location shown before using it. Press Download QR Code to save the image. Use Back to Map or the close button to return; Reset clears the current selection.</p>
             <h3>7. Employee sign-in</h3>
-            <p>Browsing locations, damaged QR codes and repair history does not require sign-in. To report damage or mark a repair as fixed, return to the home page and press Scan Employee ID. Allow camera access and scan your registered employee barcode. A valid session lasts up to two hours. Use Logout when finished, especially on shared devices. If sign-in fails, contact the person responsible for registration.</p>
+            <p>Browsing locations, damaged QR codes and repair history does not require sign-in. To report damage or mark a repair as fixed, the employee barcode scanner opens automatically if you are not signed in. After signing in, press the original action again to confirm it. Allow camera access and scan your registered employee barcode. A valid session lasts up to two hours. Use Logout when finished, especially on shared devices. If sign-in fails, contact the person responsible for registration.</p>
             <h3>8. Report a damaged QR code</h3>
             <p>Find the affected shelf, open its QR code and press Report as Damaged. Sign in first if requested. Check the shelf code and the confirmation message. The report appears in the active Damaged QR Codes list with its status, reporting time and employee name.</p>
             <h3>9. Replace a damaged label</h3>
@@ -996,7 +996,7 @@ body #dashRefresh{margin-top:8px!important;}
             <h3>1. Zweck und Vorteile</h3>
             <p>Der Warehouse Location Assistant vereint Lagerplatzsuche, QR-Codes und Reparaturverfolgung an einem Ort. Er soll tägliche Arbeitsabläufe vereinfachen, manuelle Eingaben reduzieren, das Auffinden von Lagerplätzen erleichtern und doppelte Reparaturarbeit vermeiden.</p>
             <h3>2. Suche per Eingabe</h3>
-            <p>Geben Sie unter Find a location eine Regalnummer wie A10 oder einen vollständigen Lagerplatzcode wie A10-3B ein. Drücken Sie Find Location. Ein vollständiger Code bezeichnet Regal, Ebene und Spalte. Prüfen Sie das markierte Ergebnis.</p>
+            <p>Geben Sie unter Find a location eine Regalnummer wie A10 oder einen vollständigen Lagerplatzcode wie A10-3B ein. Drücken Sie Find Location. Ein vollständiger Code bezeichnet Regal, Ebene und Spalte. Prüfen Sie das markierte Ergebnis. Wenn eine Lagerplatzgruppe wie D99 auswählbare Lagerplätze enthält, wählen Sie den gewünschten Lagerplatz direkt über die angezeigten Schaltflächen.</p>
             <h3>3. Sprachsuche</h3>
             <p>Wählen Sie EN für Englisch oder DE für Deutsch. Drücken Sie Start Speaking (oder Speak in der Karte), erlauben Sie den Mikrofonzugriff und sprechen Sie den Code, zum Beispiel „A zehn, drei B“. Prüfen Sie den erkannten Code und wählen Sie gegebenenfalls den richtigen Vorschlag. Bei Problemen wiederholen Sie die Eingabe oder tippen Sie den Code ein.</p>
             <h3>4. Regal-QR-Code scannen</h3>
@@ -1006,7 +1006,7 @@ body #dashRefresh{margin-top:8px!important;}
             <h3>6. QR-Codes anzeigen und herunterladen</h3>
             <p>Wählen Sie einen gelben Lagerplatz aus, um seinen QR-Code zu öffnen. Prüfen Sie den angezeigten Lagerplatz. Mit Download QR Code speichern Sie das Bild. Mit Back to Map oder der Schließen-Schaltfläche kehren Sie zurück; Reset setzt die aktuelle Auswahl zurück.</p>
             <h3>7. Mitarbeiteranmeldung</h3>
-            <p>Für die Suche, die Liste beschädigter QR-Codes und den Reparaturverlauf ist keine Anmeldung erforderlich. Zum Melden oder Abschließen einer Reparatur öffnen Sie die Startseite und drücken Scan Employee ID. Erlauben Sie den Kamerazugriff und scannen Sie Ihren registrierten Mitarbeiterausweis. Eine gültige Sitzung dauert bis zu zwei Stunden. Melden Sie sich danach über Logout ab, besonders an gemeinsam genutzten Geräten. Bei Anmeldeproblemen wenden Sie sich an die zuständige Person.</p>
+            <p>Für die Suche, die Liste beschädigter QR-Codes und den Reparaturverlauf ist keine Anmeldung erforderlich. Zum Melden oder Abschließen einer Reparatur öffnet sich ohne Anmeldung automatisch der Barcode-Scanner. Drücken Sie nach der Anmeldung erneut die ursprüngliche Aktion, um sie zu bestätigen. Erlauben Sie den Kamerazugriff und scannen Sie Ihren registrierten Mitarbeiterausweis. Eine gültige Sitzung dauert bis zu zwei Stunden. Melden Sie sich danach über Logout ab, besonders an gemeinsam genutzten Geräten. Bei Anmeldeproblemen wenden Sie sich an die zuständige Person.</p>
             <h3>8. Beschädigten QR-Code melden</h3>
             <p>Suchen Sie den betroffenen Lagerplatz, öffnen Sie seinen QR-Code und drücken Sie Report as Damaged. Melden Sie sich gegebenenfalls zuerst an. Prüfen Sie den Lagerplatzcode und die Bestätigung. Die Meldung erscheint unter Damaged QR Codes mit Status, Meldezeit und Name der meldenden Person.</p>
             <h3>9. Beschädigtes Etikett ersetzen</h3>
@@ -1121,6 +1121,8 @@ async function startEmployeeScanner() {
                 const data = await employeeApi({action:"login", employee_id:result.getText().trim()});
                 setEmployeeSession(data);
                 employeeUI.Message.textContent = "Signed in successfully.";
+                closeInlineLogin();
+                if(damagedRequestMessage.textContent.includes("Please scan")) damagedRequestMessage.textContent="Signed in. Press Report as Damaged to submit.";
             } catch (error) {
                 employeeUI.Message.textContent = error.message;
             } finally {
@@ -1141,7 +1143,22 @@ async function startEmployeeScanner() {
         employeeUI.Cancel.disabled = false;
     }
 }
-employeeUI.Scan.addEventListener("click", startEmployeeScanner);
+const loginDialog=document.getElementById("employeeLoginDialog");
+const loginContent=document.getElementById("employeeLoginContent");
+function openInlineLogin(){
+    if(employeeSession || employeeBusy) return;
+    loginContent.append(employeeUI.Camera,employeeUI.Message);
+    if(!loginDialog.open) loginDialog.showModal();
+    startEmployeeScanner();
+}
+function closeInlineLogin(){
+    if(loginDialog.open) loginDialog.close();
+    document.getElementById("employeePanel").append(employeeUI.Camera,employeeUI.Message);
+}
+document.getElementById("employeeLoginRetry").onclick=startEmployeeScanner;
+document.getElementById("employeeLoginClose").onclick=async()=>{if(employeeBusy)return;await stopEmployeeScanner();closeInlineLogin();};
+loginDialog.addEventListener("cancel",async e=>{e.preventDefault();if(!employeeBusy){await stopEmployeeScanner();closeInlineLogin();}});
+employeeUI.Scan.addEventListener("click", openInlineLogin);
 employeeUI.Cancel.addEventListener("click", async()=>{try {await stopEmployeeScanner(); employeeUI.Message.textContent="Camera stopped.";} catch(error){employeeUI.Message.textContent=String(error);}});
 employeeUI.Logout.addEventListener("click", async()=>{
     if(!employeeSession || employeeBusy) return;
@@ -1167,7 +1184,7 @@ requestDamagedQrBtn.addEventListener("click", async () => {
         damagedRequestMessage.className = "failure";
         damagedRequestMessage.style.display = "block";
         damagedRequestMessage.textContent = "Please scan your Employee ID first.";
-        document.getElementById("employeePanel").scrollIntoView({behavior:"smooth"});
+        openInlineLogin();
         return;
     }
     const reportToken = employeeSession.session_token;
@@ -1199,6 +1216,7 @@ requestDamagedQrBtn.addEventListener("click", async () => {
         damagedRequestMessage.textContent = "Could not submit the request. Please try again. " + error.message;
         requestDamagedQrBtn.disabled = false;
         requestDamagedQrBtn.textContent = "⚠️ Report as Damaged";
+        if(!employeeSession) openInlineLogin();
     }
 });
 
@@ -1832,9 +1850,6 @@ function showAisleGrid(aisle) {
         const otherSection = document.createElement("div");
         otherSection.className = "other-locations";
 
-        const heading = document.createElement("h3");
-        heading.textContent = "Other locations";
-        otherSection.appendChild(heading);
 
         // Match the compact two-row layout with P first from left to right.
         const pairOrder = [["P", "R"], ["T", "U"], ["W", "X"], ["Y", "Z"]];
