@@ -835,7 +835,23 @@ body #aisleMapSection{font-size:14px!important}body #wmDetail h3{font-size:19px!
 #wmMap .wmRackEmpty{height:30px;}
 </style><style>
 .dash-panel{position:fixed;inset:0;z-index:1100;overflow:auto;background:#f1f5f9;padding:18px max(16px,calc((100vw - 650px)/2));color:#12304b}.dash-panel[hidden]{display:none}.dash-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.dash-head button{width:auto;margin:0;padding:8px}.dash-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.dash-stat{background:white;border:1px solid #d5e0ec;border-radius:12px;padding:14px;display:grid;gap:8px;font-size:13px}.dash-stat strong{font-size:26px}.dash-bar{display:grid;grid-template-columns:55px 1fr 30px;align-items:center;gap:8px;margin:12px 0}.dash-track{background:#dce5ef;border-radius:6px;overflow:hidden;height:20px}.dash-fill{height:100%;background:#3498db}.wm-counter{background:#fff4d6;border-radius:10px;padding:8px;margin:8px 0;color:#754800}.wm-counter-head{display:flex;justify-content:space-between;align-items:center;font-size:13px}.wm-counter-head strong{font-size:22px}.wm-zone-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px}.wm-zone-grid button{margin:0!important;padding:5px!important;min-height:0!important;background:white!important;color:#12304b!important;border:1px solid #d5e0ec!important;box-shadow:none!important;font-size:12px!important}.wm-zone-grid strong{display:block;color:#b91c1c;font-size:18px}#wmMap button.wmRack.damaged{background:#dc2626;border-color:#a71919}#wmMap button.wmRack.damaged.active{outline:2px solid #111;outline-offset:1px}#wmDetail .shelf-cell.damaged{background:#dc2626;color:white} .damage-icon{display:inline-block;width:13px;height:13px;vertical-align:middle;margin-left:2px;flex-shrink:0}#wmDetail .damage-icon{width:12px;height:12px}.wm-counter-note{font-size:11px;margin:4px 0 0}
-</style></head>
+</style>
+<style>
+@keyframes wmRackTargetBlink {
+  0%, 49% { border-color:#e00000; box-shadow:0 0 0 1px #e00000; }
+  50%, 100% { border-color:transparent; box-shadow:none; }
+}
+@keyframes wmShelfTargetBlink {
+  0%, 49% { border-color:#e00000; box-shadow:inset 0 0 0 3px #e00000; }
+  50%, 100% { border-color:transparent; box-shadow:none; }
+}
+#wmMap button.wmRack.active { animation:wmRackTargetBlink 1.4s step-end infinite; }
+#wmDetail .shelf-cell.target { animation:wmShelfTargetBlink 1.4s step-end infinite; }
+@media (prefers-reduced-motion:reduce) {
+  #wmMap button.wmRack.active, #wmDetail .shelf-cell.target { animation:none; }
+}
+</style>
+</head>
 
 <body>
 <header class="topbar">
@@ -2640,7 +2656,7 @@ function zoneCounts(rows){return Object.fromEntries(zoneNames.map(z=>[z,rows.fil
 function damageIcon(){const span=document.createElement('span');span.className='damage-icon';span.setAttribute('aria-hidden','true');span.innerHTML='<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 2 L23 22 H1 Z" fill="#ffdf00"/><path d="M12 8 V14" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><circle cx="12" cy="18" r="1.3" fill="#111"/></svg>';return span;}
 function paintDamage(){const rows=damageRows||[], counts=zoneCounts(rows), shelves=new Set(rows.map(r=>String(r.shelf_id||'').toUpperCase())), racks=new Set([...shelves].map(x=>x.split('-')[0]));
  document.querySelectorAll('#wmMap [data-rack],#wmDetail [data-shelf]').forEach(b=>{const damaged=b.dataset.rack?racks.has(b.dataset.rack):shelves.has(b.dataset.shelf);b.classList.toggle('damaged',damaged);b.querySelector('.damage-icon')?.remove();if(damaged)b.append(damageIcon());b.setAttribute('aria-label',(b.dataset.rack||b.dataset.shelf)+(damaged?' – Damaged QR code':''));});
- const counter=document.getElementById('wmCounter');counter.replaceChildren();const head=wmEl('wm-counter-head',counter);wmEl('',head).textContent='⚠ Damaged QR Codes · Pending';wmEl('',head,'strong').textContent=damageRows===null?'—':rows.length;const grid=wmEl('wm-zone-grid',counter);for(const z of zoneNames){const b=wmEl('',grid,'button');b.type='button';b.textContent='Zone '+z;wmEl('',b,'strong').textContent=damageRows===null?'—':counts[z];b.onclick=()=>{const map=document.getElementById('wmMap');const pair=[...map.querySelectorAll('.wmPair')].find(p=>p.dataset.zones.includes(z));if(pair)map.scrollLeft=pair.offsetLeft-map.offsetLeft;};}if(damageError||damageRows===null)wmEl('wm-counter-note',counter).textContent=damageError?'Could not refresh damage data. Displayed counts may be outdated.':'Loading damage data…';
+ const counter=document.getElementById('wmCounter');counter.replaceChildren();const head=wmEl('wm-counter-head',counter);wmEl('',head).textContent='⚠ Damaged QR Codes · Pending';wmEl('',head,'strong').textContent=damageRows===null?'—':rows.length;const grid=wmEl('wm-zone-grid',counter);for(const z of zoneNames){const b=wmEl('',grid,'button');b.type='button';b.textContent='Zone '+z;const countEl=wmEl('',b,'strong');countEl.textContent=damageRows===null?'—':counts[z];countEl.style.color=damageRows===null?'#64748b':counts[z]===0?'#16a34a':'#dc2626';b.onclick=()=>{const map=document.getElementById('wmMap');const pair=[...map.querySelectorAll('.wmPair')].find(p=>p.dataset.zones.includes(z));if(pair)map.scrollLeft=pair.offsetLeft-map.offsetLeft;};}if(damageError||damageRows===null)wmEl('wm-counter-note',counter).textContent=damageError?'Could not refresh damage data. Displayed counts may be outdated.':'Loading damage data…';
 }
 async function refreshDamage(){if(damageBusy)return damageBusy;damageBusy=(async()=>{try{const data=await employeeApi({action:'list'});if(!Array.isArray(data.requests))throw Error('Invalid response');damageRows=data.requests;damageError=false;}catch(e){damageError=true;}finally{paintDamage();}})();try{await damageBusy;}finally{damageBusy=null;}return !damageError;}
 const dashPanel=document.getElementById('dashboardPanel');let dashSequence=0;
