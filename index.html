@@ -783,12 +783,44 @@ button { min-height:68px; padding:14px 18px; border-radius:13px; font-size:25px;
 
 
 #employeePanel [hidden] { display:none !important; }
+/* Warehouse map: isolated from the main page button styles */
+#aisleMapSection{padding:12px;overflow:hidden;min-width:0;background:#f5f8fc}
+#aisleMapGrid{display:flex;flex-direction:column;gap:12px;min-width:0;width:100%}
+#wmMap{display:flex;gap:12px;overflow:auto;max-height:430px;min-width:0;width:100%;padding:10px;background:#e4ebf3;border:1px solid #cbd8e6;border-radius:12px;align-items:flex-start;overscroll-behavior:contain}
+.wmPair{flex:1 0 210px;min-width:210px}.wmHeading{position:sticky;top:-10px;z-index:3;background:#e4ebf3;text-align:center;color:#174a7e;font-size:13px;font-weight:800;padding:8px 0;margin:0}.wmLanes{display:grid;grid-template-columns:24px minmax(52px,1fr) 35px minmax(52px,1fr) 24px;gap:4px;align-items:stretch}.wmWalk{background:#fff;border-radius:4px;display:grid;place-items:center;writing-mode:vertical-rl;color:#64748b;font-size:10px}.wmRacks{display:grid;gap:4px;min-width:0}
+#wmMap button.wmRack{width:100%;height:30px;min-height:30px;margin:0;padding:0;border:1px solid #2585c5;border-radius:5px;background:#3498db;color:#fff;font-size:12px;font-weight:750;line-height:1;box-shadow:none;transform:none}#wmMap button.wmRack.active{border:3px solid #e00000;background:#3498db;color:#fff;box-shadow:0 0 0 1px #e00000}
+.wmBelt{position:relative;overflow:hidden;background:repeating-linear-gradient(#080808 0 7px,#292929 7px 10px);border:2px solid #000;border-radius:4px}.wmParcel{position:absolute;left:15%;width:70%;height:25px;background:#b98448;border:1px solid #79552f;border-radius:3px;animation:wmMove 12s linear infinite}.wmParcel:after{content:'';position:absolute;left:40%;width:20%;height:100%;background:#efd5a1}@keyframes wmMove{from{top:-30px}to{top:100%}}@media(prefers-reduced-motion:reduce){.wmParcel{animation:none;top:30%}}
+#wmDetail{min-width:0;width:100%;background:white;padding:10px;border:1px solid #d5e0ec;border-radius:12px}#wmDetail h3{margin:0 0 12px;text-align:center;font-size:18px;color:#174a7e}.shelf-scroll{overflow-x:auto;padding:3px}.shelf-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:24px repeat(4,46px);gap:4px;width:100%;min-width:304px}.column-label{display:grid;place-items:center;background:#174c80;color:white;border-radius:4px;font-size:12px;font-weight:800}.column-label.empty-label{background:white;border:1px solid #d5e0ec}#wmDetail .shelf-cell{display:grid;place-items:center;min-width:0;width:100%;height:46px;min-height:0;margin:0;padding:1px;border:1px solid #d5e0ec;border-radius:4px;background:white;font-size:clamp(8px,1.7vw,12px);font-weight:750;line-height:1.15;white-space:normal;overflow-wrap:anywhere;box-shadow:none;transform:none}#wmDetail .shelf-cell.occupied{background:#ffdf00;color:#000;border-color:#dfbd00}#wmDetail .shelf-cell.target{box-shadow:inset 0 0 0 3px #e00000;border-color:#e00000}.front-walk{background:#edf2f7;border:1px solid #d5e0ec;text-align:center;padding:9px;margin-top:8px;border-radius:5px;color:#475569;font-size:12px;min-width:304px}
+@media(max-width:600px){#aisleMapSection{padding:8px}#wmMap{max-height:350px;padding:8px;gap:8px}.wmPair{flex-basis:190px;min-width:190px}.wmLanes{grid-template-columns:18px minmax(45px,1fr) 30px minmax(45px,1fr) 18px;gap:3px}#wmDetail{padding:6px}.shelf-grid{gap:3px}#wmDetail .shelf-cell{font-size:9px}}
 </style>
+
+<style>
+:root{--navy:#12304b;--blue:#1677b8;--line:#dce5ee}body{background:#f1f5f9;color:var(--navy);font-family:system-ui,Arial,sans-serif}.container{width:min(100% - 24px,620px);max-width:620px;margin:20px auto;padding:0;background:transparent;box-shadow:none;border:0}.hero-brand{justify-content:flex-start}.hero-logo,.tagline-accent{display:none}.hero-brand h1{font-size:30px;text-align:left;margin:0}.tagline{text-align:left;margin:4px 0 18px}.topbar{background:#12304b}.home-search,#employeePanel,.home-link{background:#fff!important;border:1px solid var(--line)!important;border-radius:16px!important;padding:16px!important;box-shadow:0 3px 12px #12304b08!important;margin:12px 0!important}.home-search h2{margin:0 0 14px;font-size:21px}.home-search label{font-size:13px;color:#475569}.home-search input,.home-search select,.map-search input{border:1px solid #cbd5e1;border-radius:10px;background:white;color:#12304b;min-width:0}.home-search #generateBtn,.map-search button,#downloadBtn{background:var(--blue);color:white;border-radius:10px}.home-search .primary-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.home-search .primary-actions button{background:#eaf4ff;color:#12304b;border:1px solid #d6e8fa;min-height:60px;font-size:14px;box-shadow:none}.language-row{display:flex;align-items:center;gap:12px;margin-top:8px}.language-row select{width:auto;flex:1;margin:0}.language-row label{margin:0}.home-link{display:block;width:100%;text-align:left;color:#12304b!important;text-decoration:none;font-size:17px;font-weight:700}.home-link span{display:block;font-size:12px;font-weight:400;color:#64748b;margin-top:5px}.home-link:hover{background:#eaf4ff!important}.topbar-actions .damaged-nav{display:none}#employeePanel button{width:auto;padding:10px 14px;margin:8px 0 0}#employeeMessage:empty{display:none}
+#aisleMapSection{position:fixed;inset:0;z-index:1000;margin:0!important;border:0;border-radius:0;padding:16px max(12px,calc((100vw - 1000px)/2)) 24px!important;overflow:auto;background:#f1f5f9;overscroll-behavior:contain}.aisle-map-header{position:relative;text-align:left;padding-right:85px}.aisle-map-header h2{text-align:left;font-size:23px;margin:0}.aisle-map-header p{text-align:left}.map-close-top{position:absolute;right:0;top:0;width:auto!important;margin:0!important;padding:8px 12px!important;background:#fff!important;color:#12304b!important;border:1px solid var(--line)!important;box-shadow:none!important}.map-search{display:flex;gap:8px;align-items:center;margin:12px 0}.map-search input{flex:1;width:0;margin:0}.map-search button{width:auto;margin:0;white-space:nowrap;padding:12px}.wmPair{min-width:210px}.wmHeading{top:0}#wmMap{max-height:40vh;scrollbar-width:thin}#wmDetail{margin-top:12px;padding:12px}.shelf-grid{min-width:480px;grid-template-rows:28px repeat(4,48px)}#wmDetail .shelf-cell{height:48px;font-size:11px;overflow-wrap:normal;white-space:nowrap}.front-walk{min-width:480px}.shelf-scroll{overflow:auto}.map-note{font-size:12px}.wmRack:focus-visible,.shelf-cell:focus-visible{outline:2px solid #12304b;outline-offset:2px}
+#result{position:fixed;inset:0;z-index:1100;background:#0f233c99!important;margin:0!important;padding:20px 12px!important;overflow:auto;border:0;border-radius:0;box-shadow:none}.qr-sheet{position:relative;background:#fff;border-radius:20px;padding:24px 18px;margin: min(8vh,48px) auto;width:min(100%,400px);box-shadow:0 12px 40px #0003}.qr-sheet h2{margin:0 35px 14px;font-size:20px}.qr-sheet #qrClose{position:absolute;top:12px;right:12px;width:36px;height:36px;padding:0;margin:0;background:#edf2f7;color:#12304b;box-shadow:none}.qr-sheet #resourceId{font-size:19px;font-weight:700;color:#1677b8}.qr-sheet #qrcode{max-width:100%;overflow:auto}.qr-sheet button{border-radius:10px}.qr-sheet #backToLocationsBtn{background:#eaf4ff;color:#12304b}.help-overlay{z-index:1200}[hidden]{display:none!important}
+@media(min-width:850px){#wmMap{max-height:44vh}.wmPair{min-width:0}.shelf-grid{min-width:0}.front-walk{min-width:0}#wmDetail .shelf-cell{font-size:13px}}@media(max-width:480px){.container{margin:12px auto}.home-search{padding:14px!important}.topbar{padding:10px}.qr-sheet{margin:0 auto}.shelf-grid{min-width:480px}}
+</style>
+<style>
+body{margin:0!important;padding:0!important;font:15px/1.45 system-ui,Arial,sans-serif!important;background:#f1f5f9!important;color:#12304b!important}
+body .topbar{position:relative!important;display:flex!important;align-items:center!important;justify-content:space-between!important;background:transparent!important;box-shadow:none!important;border:0!important;width:min(100% - 28px,620px)!important;margin:16px auto 0!important;padding:0!important;min-height:0!important;gap:8px!important}
+body .topbar-brand{display:flex!important;align-items:center!important;gap:10px!important;color:#12304b!important;font-size:23px!important;line-height:1.15!important;letter-spacing:0!important} .brand-copy small{display:block;font-size:11px;font-weight:500;color:#64748b;margin-top:4px;letter-spacing:0}
+body .brand-cube{display:grid!important;place-items:center!important;width:44px!important;height:44px!important;background:#12304b!important;border-radius:10px!important;font-size:24px!important;padding:0!important;margin:0!important}
+body #openHelpBtn{background:white!important;color:#12304b!important;border:1px solid #dce5ee!important;border-radius:10px!important;font-size:12px!important;padding:8px!important;min-height:36px!important;box-shadow:none!important;width:auto!important;margin:0!important}
+body .container{width:min(100% - 28px,620px)!important;margin:14px auto!important;padding:0!important;background:transparent!important;box-shadow:none!important;border:0!important}
+.hero-brand,.tagline,.tagline-accent{display:none!important}
+body #employeePanel{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:12px!important;margin:0 0 12px!important;border-radius:12px!important}
+#employeeStatus{font-size:14px!important;font-weight:600!important;grid-column:1;grid-row:1}#employeeTime{grid-column:1;grid-row:2;font-size:12px}#employeeTime:empty{display:none}#employeePanel #employeeScan,#employeePanel #employeeLogout{grid-column:2;grid-row:1 / span 2;background:#e1efff!important;color:#1765a8!important;border:0!important;border-radius:8px!important;box-shadow:none!important;font-size:13px!important;font-weight:600!important;padding:10px!important;margin:0!important;min-height:38px!important;width:auto!important}#employeeCamera,#employeeMessage{grid-column:1/-1}
+body .home-search{padding:14px!important;margin:0 0 12px!important;border-radius:12px!important}body .home-search h2{font-size:18px!important;line-height:1.3!important;margin:0 0 12px!important}body .home-search label{font-size:12px!important;font-weight:500!important;margin:0 0 5px!important}body #locationInput{font-size:16px!important;padding:12px!important;height:46px!important;margin:0 0 10px!important;box-shadow:none!important}body #generateBtn{font-size:15px!important;min-height:44px!important;height:auto!important;padding:11px!important;margin:0 0 10px!important;background:#1677b8!important;color:white!important;box-shadow:none!important;border:0!important}
+body .home-search .primary-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin:0!important}body .home-search #micButton,body .home-search #scanButton{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;background:#eaf4ff!important;color:#12304b!important;border:1px solid #d6e8fa!important;box-shadow:none!important;border-radius:10px!important;min-height:76px!important;font-size:13px!important;font-weight:600!important;margin:0!important;padding:8px!important;width:100%!important}.action-symbol{font-size:24px;color:#1677b8;line-height:1.1}body .home-search #micButton.listening{background:#fee2e2!important;color:#991b1b!important}body .language-row{margin-top:12px!important;justify-content:space-between!important}body .language-row select{flex:0 1 50%!important;font-size:13px!important;padding:7px!important;height:36px!important;margin:0!important}
+body .home-link{padding:13px!important;margin:0 0 10px!important;font-size:15px!important;line-height:1.35!important;border-radius:12px!important;min-height:60px!important;box-shadow:none!important}body .home-link span{font-size:12px!important;margin-top:3px!important}body .small{font-size:11px!important;color:#64748b!important}
+body #aisleMapSection{font-size:14px!important}body #wmDetail h3{font-size:19px!important;margin:0 0 10px!important}body .qr-sheet h2{font-size:19px!important}body .qr-sheet button{font-size:14px!important;min-height:42px!important}body .qr-sheet #qrClose{min-height:36px!important}body [hidden]{display:none!important}
+</style>
+<style>body .home-search .voice-switch-row{display:flex;justify-content:flex-start;direction:ltr;margin:10px 0 5px}body .home-search .voice-switch{display:flex;width:100px;border:1px solid #d6e8fa;border-radius:8px;padding:2px;gap:2px;background:#eaf4ff}body .home-search .voice-switch button{flex:1;width:auto!important;min-height:26px!important;height:26px!important;margin:0!important;padding:2px 6px!important;border:0!important;border-radius:5px!important;background:transparent!important;color:#12304b!important;font-size:12px!important;box-shadow:none!important}body .home-search .voice-switch button[aria-pressed="true"]{background:#1677b8!important;color:white!important}body .home-search #language[hidden]{display:none!important}body .home-search .primary-actions{direction:ltr}body .home-search .primary-actions #micButton{grid-column:1;grid-row:1}body .home-search .primary-actions #scanButton{grid-column:2;grid-row:1}body .home-search .action-symbol{display:block;width:26px;height:26px;flex-shrink:0;color:#1677b8}</style>
 </head>
 
 <body>
 <header class="topbar">
-    <div class="topbar-brand"><span class="brand-cube">📦</span><span>DAP8</span></div>
+    <div class="topbar-brand"><span class="brand-cube">📦</span><span class="brand-copy">DAP8<small>Warehouse Location Assistant</small></span></div>
     <div class="topbar-actions"><a class="damaged-nav" href="damaged-qr-codes.html">⚠️ Damaged QR Codes</a>
     <button class="help-open" id="openHelpBtn" type="button">📖 Help / Hilfe</button></div>
 </header>
@@ -810,19 +842,19 @@ button { min-height:68px; padding:14px 18px; border-radius:13px; font-size:25px;
         <p id="employeeMessage" role="status"></p>
     </section>
 
-    <label for="language">Recognition language</label>
+<section class="home-search"><h2>Find a location</h2><label for="locationInput">Location code / rack</label>    <input
+        id="locationInput"
+        type="text"
+        placeholder="Example: A10 or A10-3B"
+        autocomplete="off"
+        autocapitalize="characters"
+    >
 
-    <select id="language">
-        <option value="de-DE">German</option>
-        <option value="en-US">English</option>
-    </select>
+    <button id="generateBtn">
+        Find Location
+    </button>
 
-    <div class="primary-actions" aria-label="Main actions">
-        <button id="micButton" class="mic" type="button">🎤 Start Speaking</button>
-        <button id="scanButton" class="scan-button" type="button">📷 Scan QR</button>
-    </div>
-
-    <div id="scannerSection">
+<div class="voice-switch-row"><div class="voice-switch" role="group" aria-label="Voice language"><button type="button" data-voice="en-US" aria-pressed="false">EN</button><button type="button" data-voice="de-DE" aria-pressed="true">DE</button></div><select id="language" hidden aria-label="Voice language"><option value="de-DE">German</option><option value="en-US">English</option></select></div><div class="primary-actions"><button id="micButton" class="mic" type="button"><svg class="action-symbol" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg><span class="mic-label">Start Speaking</span></button><button id="scanButton" class="scan-button" type="button"><svg class="action-symbol" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M4 12h16"/></svg><span>Scan QR</span></button></div>    <div id="scannerSection">
         <div class="scanner-heading">📷 QR Scanner</div>
         <div id="reader"></div>
         <p id="scanMessage">Point your camera at a shelf QR code.</p>
@@ -833,30 +865,14 @@ button { min-height:68px; padding:14px 18px; border-radius:13px; font-size:25px;
     <div id="suggestion"></div>
     <div id="error"></div>
 
-    <label for="locationInput">Location Code / Aisle</label>
-
-    <input
-        id="locationInput"
-        type="text"
-        placeholder="Example: A10 or A10-3B"
-        autocomplete="off"
-        autocapitalize="characters"
-    >
-
-    <button id="generateBtn">
-        Generate QR / Show Locations
-    </button>
-
-    <button id="openAisleMapBtn" type="button">🗺️ Open Aisle Map</button>
-
-    <div id="aisleMapSection">
+</section><button id="openAisleMapBtn" type="button" class="home-link">🗺️ Warehouse Map <span>Explore all warehouse locations</span></button><a class="home-link" href="damaged-qr-codes.html">⚠️ Damaged QR Codes <span>Report and track damaged stickers</span></a>    <div id="aisleMapSection">
         <div class="aisle-map-header">
-            <h2>Warehouse Aisles</h2>
-            <p>Choose an aisle to view its locations.</p>
+            <h2>Warehouse Map</h2><button id="closeAisleMapBtn" type="button" class="map-close-top">✕ Close</button>
+            <p>Choose a rack to view its shelf locations.</p>
         </div>
-        <div id="aisleMapGrid" class="aisle-map-grid"></div>
-        <p class="map-note">Schematic view based on the aisle codes in the location data.</p>
-        <button id="closeAisleMapBtn" class="aisle-map-close" type="button">✕ Close Warehouse Map</button>
+        <div class="map-search"><input id="wmSearch" placeholder="A3-1C" aria-label="Find rack"><button id="wmFind" type="button">Find Rack</button></div><div id="aisleMapGrid" class="aisle-map-grid"></div>
+        <p class="map-note">Schematic view; select a yellow shelf to display its QR code.</p>
+        
     </div>
 
     <div id="locationsGrid">
@@ -874,7 +890,7 @@ button { min-height:68px; padding:14px 18px; border-radius:13px; font-size:25px;
         </button>
     </div>
 
-    <div id="result">
+    <div id="result" role="dialog" aria-modal="true" aria-label="Location QR Code"><div class="qr-sheet"> <button id="qrClose" type="button" aria-label="Close QR">✕</button>
         <h2>QR Code</h2>
         <div id="qrcode"></div>
         <p id="resourceId"></p>
@@ -882,9 +898,9 @@ button { min-height:68px; padding:14px 18px; border-radius:13px; font-size:25px;
         <p id="damagedRequestMessage" role="status" aria-live="polite"></p>
         <button id="downloadBtn">Download QR Code</button>
         <button id="backToLocationsBtn" class="secondary" style="display:none;">
-            ← Back to locations
+            ← Back to Map
         </button>
-        <button id="resetBtn" class="secondary">Reset</button>
+        <button id="resetBtn" class="secondary">Reset</button></div>
     </div>
 
     <p class="small">
@@ -907,7 +923,7 @@ button { min-height:68px; padding:14px 18px; border-radius:13px; font-size:25px;
             <ol>
                 <li><strong>Scan a shelf QR code:</strong> Press <strong>Scan QR</strong> and point the camera at a DAP8 QR code attached to a warehouse shelf or location. The scanner reads the code automatically.</li>
                 <li><strong>What happens after scanning?</strong> The website checks the scanned QR value against the warehouse location database. The QR may contain the location code itself or its unique ID. If it matches, the website identifies the exact aisle and shelf column.</li>
-                <li><strong>View the whole column:</strong> The website displays the scanned column as a vertical list: the column letter in a blue header, with the available shelf locations in yellow buttons, ordered from level 4 down to level 1.</li>
+                <li><strong>View the whole column:</strong> The warehouse map highlights the rack and exact shelf in red. Select a yellow shelf to open its QR code.</li>
                 <li><strong>Open a location:</strong> Select any yellow location button to display that location's QR code. Check the location code before using or downloading the QR.</li>
                 <li><strong>Return to the aisle:</strong> Use <strong>Return to [aisle]</strong> to go back to the full aisle location list.</li>
             </ol>
@@ -949,6 +965,10 @@ button { min-height:68px; padding:14px 18px; border-radius:13px; font-size:25px;
 
 const micButton = document.getElementById("micButton");
 const languageSelect = document.getElementById("language");
+document.querySelectorAll('[data-voice]').forEach(button => button.addEventListener('click', () => {
+    languageSelect.value = button.dataset.voice;
+    document.querySelectorAll('[data-voice]').forEach(item => item.setAttribute('aria-pressed', String(item.dataset.voice === languageSelect.value)));
+}));
 const locationInput = document.getElementById("locationInput");
 const generateBtn = document.getElementById("generateBtn");
 
@@ -1641,60 +1661,35 @@ function getAvailableAisles() {
     );
 }
 
-function showAisleMap() {
-    const aisles = getAvailableAisles();
-    aisleMapGrid.innerHTML = "";
-
-    if (!aisles.length) {
-        showError("No aisle codes were found in the location data.");
-        return;
-    }
-
-    // Four fixed columns: all aisle buttons beginning with A, B, C or D
-    // are stacked under their matching letter.
-    const columns = document.createElement("div");
-    columns.className = "aisle-map-columns";
-
-    ["A", "B", "C", "D"].forEach(letter => {
-        const column = document.createElement("div");
-        column.className = "aisle-map-column";
-
-        const heading = document.createElement("h3");
-        heading.className = "aisle-map-column-title";
-        heading.textContent = letter;
-        column.appendChild(heading);
-
-        aisles.filter(aisle => aisle.toUpperCase().startsWith(letter)).forEach(aisle => {
-            const children = getAisleChildren(aisle);
-            const count = children.standard.length + children.special.length;
-            const card = document.createElement("button");
-            card.type = "button";
-            card.className = "aisle-map-card";
-            card.innerHTML = `
-                <span class="rack-icon" aria-hidden="true">▤</span>
-                <span class="aisle-name">${aisle}</span>
-                <span class="aisle-count">${count} locations</span>
-            `;
-            card.addEventListener("click", () => {
-                aisleMapSection.style.display = "none";
-                locationInput.value = aisle;
-                hideError();
-                showAisleGrid(aisle);
-            });
-            column.appendChild(card);
-        });
-
-        columns.appendChild(column);
-    });
-    aisleMapGrid.appendChild(columns);
-
-    locationsGrid.style.display = "none";
-    resultBox.style.display = "none";
-    aisleMapSection.style.display = "block";
-    aisleMapSection.scrollIntoView({ behavior: "smooth", block: "start" });
+let wmSelected = '';
+function wmEl(cls,parent,tag='div'){const e=document.createElement(tag);e.className=cls;parent.append(e);return e;}
+function showAisleMap(query='') {
+ if(typeof LOCATIONS_DATA==='undefined'){showError('Location data unavailable.');return false;}
+ if(typeof query!=='string')query='';
+ const racks=new Set(Object.keys(LOCATIONS_DATA).map(k=>k.match(/^([ABCD]\d+)-[1-4][ABCDEGHJ]$/)).filter(Boolean).map(m=>m[1]));
+ const match=query.match(/^([ABCD]\d+)(?:-([1-4][ABCDEGHJ]))?$/);
+ if(query&&(!match||!racks.has(match[1])||(match[2]&&!LOCATIONS_DATA[query])))return false;
+ aisleMapGrid.replaceChildren();const map=wmEl('',aisleMapGrid);map.id='wmMap';const detail=wmEl('',aisleMapGrid);detail.id='wmDetail';detail.textContent='Select a rack to view its shelves.';
+ function select(rack,target=''){
+ wmSelected=target||rack;locationInput.value=wmSelected;
+ map.querySelectorAll('.wmRack').forEach(b=>b.classList.toggle('active',b.textContent===rack));
+ detail.replaceChildren();wmEl('',detail,'h3').textContent='You are at '+rack;
+ const wrap=wmEl('shelf-scroll',detail),grid=wmEl('shelf-grid',wrap);let letters=[...'ABCDEGHJ'];if(Number(rack.slice(1))%2)letters.reverse();
+ for(const l of letters){const h=wmEl('column-label',grid);if([4,3,2,1].some(n=>LOCATIONS_DATA[rack+'-'+n+l]))h.textContent=l;else h.classList.add('empty-label');}
+ for(const n of [4,3,2,1])for(const l of letters){const code=rack+'-'+n+l;const exists=!!LOCATIONS_DATA[code];const cell=wmEl('shelf-cell',grid,exists?'button':'div');if(exists){cell.type='button';cell.textContent=code;cell.classList.add('occupied');if(code===target)cell.classList.add('target');cell.onclick=()=>{wmSelected=code;locationInput.value=code;previousGridType='warehouse';previousAisle=rack;map.querySelectorAll('.target').forEach(e=>e.classList.remove('target'));grid.querySelectorAll('.target').forEach(e=>e.classList.remove('target'));cell.classList.add('target');generateLocationQR(code,true);};}}
+ wmEl('front-walk',wrap).textContent='Walking aisle';const hit=grid.querySelector('.target');if(hit)wrap.scrollLeft=Math.max(0,hit.offsetLeft-grid.offsetLeft-wrap.clientWidth/2+hit.offsetWidth/2);
+ const button=map.querySelector('[data-rack="'+rack+'"]');if(button){map.scrollLeft=Math.max(0,button.offsetLeft-map.offsetLeft-map.clientWidth/2);map.scrollTop=Math.max(0,button.offsetTop-map.offsetTop-map.clientHeight/2);}
+ detail.scrollIntoView({behavior:'smooth',block:'nearest'});
+ }
+ function row(prefix,lo,hi,parent){const col=wmEl('wmRacks',parent);for(let n=lo;n<=hi;n++){const k=prefix+n;if(!racks.has(k))continue;const b=wmEl('wmRack',col,'button');b.type='button';b.textContent=k;b.dataset.rack=k;b.onclick=()=>select(k);}}
+ for(const [a,b] of [['A','A'],['B','C'],['D','D']]){const p=wmEl('wmPair',map);wmEl('wmHeading',p).textContent=a===b?'Zone '+a:'Zones B / C';const lanes=wmEl('wmLanes',p);wmEl('wmWalk',lanes).textContent='Walking aisle';row(a,1,26,lanes);const belt=wmEl('wmBelt',lanes);for(let i=0;i<4;i++){const parcel=wmEl('wmParcel',belt);parcel.style.animationDelay=(-i*3)+'s';}row(b,27,52,lanes);wmEl('wmWalk',lanes).textContent='Walking aisle';}
+ locationsGrid.style.display='none';resultBox.style.display='none';aisleMapSection.style.display='block';document.getElementById('wmSearch').value=query;if(match)select(match[1],match[2]?query:'');else aisleMapSection.scrollIntoView({behavior:'smooth',block:'start'});return true;
 }
-
 openAisleMapBtn.addEventListener("click", showAisleMap);
+document.getElementById('wmFind').onclick=()=>{const q=document.getElementById('wmSearch').value.trim().toUpperCase();if(!showAisleMap(q)) alert('Location not found on the warehouse map.');};
+document.getElementById('wmSearch').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('wmFind').click();});
+document.getElementById('qrClose').onclick=()=>{if(previousGridType)backToLocationsBtn.click();else resultBox.style.display='none';};
+
 closeAisleMapBtn.addEventListener("click", () => {
     aisleMapSection.style.display = "none";
 });
@@ -1705,6 +1700,7 @@ closeAisleMapBtn.addEventListener("click", () => {
 // ========================================
 
 function showAisleGrid(aisle) {
+    if(showAisleMap(aisle)) return true;
     aisleMapSection.style.display = "none";
 
     const children = getAisleChildren(aisle);
@@ -1832,6 +1828,7 @@ function showAisleGrid(aisle) {
 // ========================================
 
 function showScannedColumn(location) {
+    if(showAisleMap(location)) return;
     aisleMapSection.style.display = "none";
 
     // Example: A1-1C
@@ -2139,10 +2136,7 @@ function generateLocationQR(location, fromGrid = false) {
     backToLocationsBtn.style.display =
         fromGrid && previousGridType ? "block" : "none";
 
-    resultBox.scrollIntoView({
-        behavior: "smooth",
-        block: "center"
-    });
+    document.getElementById("qrClose").focus();
 }
 
 
@@ -2264,7 +2258,7 @@ micButton.addEventListener("click", () => {
 
     recognition.onstart = () => {
         listening = true;
-        micButton.textContent = "🔴 Listening...";
+        micButton.querySelector(".mic-label").textContent = "Listening...";
         micButton.classList.add("listening");
 
         showStatus("Listening... Speak your location code.");
@@ -2327,7 +2321,7 @@ micButton.addEventListener("click", () => {
 
     recognition.onend = () => {
         listening = false;
-        micButton.textContent = "🎤 Start Speaking";
+        micButton.querySelector(".mic-label").textContent = "Start Speaking";
         micButton.classList.remove("listening");
     };
 
@@ -2420,7 +2414,9 @@ backToLocationsBtn.addEventListener("click", () => {
     qrContainer.innerHTML = "";
     backToLocationsBtn.style.display = "none";
 
-    if (gridType === "aisle" && aisle) {
+    if (gridType === "warehouse") {
+        showAisleMap(wmSelected);
+    } else if (gridType === "aisle" && aisle) {
         showAisleGrid(aisle);
     } else if (gridType === "scanned" && scannedLocation) {
         showScannedColumn(scannedLocation);
