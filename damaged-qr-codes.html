@@ -398,7 +398,7 @@ body .wrap{width:min(100% - 28px,620px);max-width:620px;margin:14px auto;padding
 </div>
 
 <!-- QR generator library -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<dialog id="repairLogin" style="width:min(90vw,400px);border:0;border-radius:14px;padding:18px;color:#12304b"><h2>Scan Employee ID</h2><video id="repairLoginVideo" autoplay muted playsinline style="width:100%;max-height:45vh"></video><p id="repairLoginStatus" role="status"></p><button class="btn" id="repairLoginRetry" type="button">Open camera</button> <button class="btn" id="repairLoginCancel" type="button">Cancel</button></dialog><style>#repairLogin::backdrop{background:#10243a99}</style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 <script>
 const DAMAGED_QR_FUNCTION_URL =
@@ -431,6 +431,32 @@ async function callFunction(payload) {
   return data;
 }
 
+const repairLogin=document.getElementById("repairLogin");
+const repairVideo=document.getElementById("repairLoginVideo");
+const repairStatus=document.getElementById("repairLoginStatus");
+let repairScan=null, repairBusy=false;
+function stopRepairScan(){const state=repairScan;repairScan=null;state?.controls?.stop();repairVideo.srcObject?.getTracks().forEach(t=>t.stop());repairVideo.srcObject=null;}
+async function openRepairLogin(){
+ if(repairBusy || repairScan)return;
+ if(!repairLogin.open)repairLogin.showModal();
+ repairStatus.textContent="Starting camera...";
+ const state={controls:null,captured:false};repairScan=state;
+ try{
+ const {BrowserMultiFormatReader}=await import("https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/+esm");
+ if(repairScan!==state)return;
+ const reader=new BrowserMultiFormatReader();
+ const controls=await reader.decodeFromVideoDevice(undefined,repairVideo,async(result,error,control)=>{
+ if(!result || repairScan!==state || state.captured)return;
+ state.captured=true;state.controls=control;repairBusy=true;stopRepairScan();
+ try{const data=await callFunction({action:"login",employee_id:result.getText().trim()});sessionStorage.setItem("dap8_employee_session",data.session_token);repairLogin.close();showNotice("Signed in. Press Mark as Fixed again to confirm.","success");}
+ catch(e){repairStatus.textContent=e.message;}finally{repairBusy=false;}
+ });
+ if(repairScan!==state){controls.stop();return;}state.controls=controls;repairStatus.textContent="Point the camera at your Employee ID barcode.";
+ }catch(e){if(repairScan===state){stopRepairScan();repairStatus.textContent=e.message;}}
+}
+document.getElementById("repairLoginRetry").onclick=openRepairLogin;
+document.getElementById("repairLoginCancel").onclick=()=>{if(!repairBusy){stopRepairScan();repairLogin.close();}};
+repairLogin.addEventListener("cancel",e=>{e.preventDefault();if(!repairBusy){stopRepairScan();repairLogin.close();}});
 function showNotice(message, type = "") {
   noticeEl.textContent = message;
   noticeEl.className = "notice" + (type ? " " + type : "");
@@ -536,7 +562,7 @@ function makeRequestCard(row) {
   removeBtn.addEventListener("click", async () => {
     const token = sessionStorage.getItem("dap8_employee_session");
     if (!token) {
-      showNotice("Please scan your Employee ID on the main page first.", "error");
+      openRepairLogin();
       return;
     }
     if (!confirm(
@@ -559,6 +585,7 @@ function makeRequestCard(row) {
       removeBtn.disabled = false;
       removeBtn.textContent = "✓ Mark as Fixed";
       showNotice(e.message, "error");
+      if(!sessionStorage.getItem("dap8_employee_session")) openRepairLogin();
     }
   });
 
