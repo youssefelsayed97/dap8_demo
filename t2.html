@@ -1,0 +1,2518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📦 DAP8</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script src="https://workshopbox.github.io/stem2.0/locations_data.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f3f5f8;
+    margin: 0;
+    padding: 0 20px 20px;
+    color: #222;
+}
+
+/* Simple DAP8 header */
+.topbar {
+    min-height: 82px;
+    margin: 0 -20px;
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #fff;
+    border-bottom: 1px solid #e1e7f0;
+}
+.topbar-brand {
+    color: #123f7b;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: .3px;
+}
+.help-open {
+    width: auto;
+    margin: 0;
+    padding: 11px 20px;
+    border-radius: 10px;
+    background: #123f7b;
+    font-size: 15px;
+}
+.help-open:hover { background: #0c3264; }
+
+/* Bilingual How to Use dialog */
+.help-language-tabs { display: flex; gap: 10px; margin: 16px 0; }
+.help-language-tab { flex: 1; width: auto; margin: 0; padding: 10px 14px; background: #eaf0f8; color: #123f7b; border: 1px solid #d5dfec; }
+.help-language-tab.active { background: #123f7b; color: #fff; border-color: #123f7b; }
+.help-language-panel { display: none; }
+.help-language-panel.active { display: block; }
+.help-language-panel ol { margin-bottom: 12px; }
+.help-note { background: #eef5ff; border-left: 4px solid #2164ae; border-radius: 8px; padding: 11px 13px; margin: 12px 0; color: #263d5c; line-height: 1.55; }
+.help-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    padding: 18px;
+    background: rgba(15, 31, 54, .48);
+    align-items: center;
+    justify-content: center;
+}
+.help-overlay.open { display: flex; }
+.help-dialog {
+    width: min(100%, 620px);
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 24px;
+    background: #fff;
+    border-radius: 15px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.2);
+}
+.help-dialog h2 { margin: 0 0 8px; color: #123f7b; text-align: left; }
+.help-dialog h3 { margin: 18px 0 8px; color: #123f7b; }
+.help-dialog p { margin: 6px 0; color: #4c596b; }
+.help-dialog ol { margin: 8px 0 16px; padding-left: 22px; color: #344256; line-height: 1.65; }
+.help-divider { border: 0; border-top: 1px solid #e3e9f1; margin: 18px 0; }
+.help-close {
+    display: block;
+    width: auto;
+    min-width: 120px;
+    margin: 18px 0 0 auto;
+    padding: 10px 22px;
+    background: #123f7b;
+}
+@media (max-width: 480px) {
+    .topbar { min-height: 70px; padding: 12px 16px; }
+    .topbar-brand { font-size: 25px; }
+    .help-open { padding: 10px 13px; font-size: 13px; }
+    .help-dialog { padding: 19px; }
+}
+
+.container {
+    max-width: 550px;
+    margin: 20px auto;
+    background: white;
+    padding: 22px;
+    border-radius: 15px;
+    box-shadow: 0 4px 20px rgba(0,0,0,.08);
+}
+
+h1 {
+    text-align: center;
+    font-size: 24px;
+}
+
+p {
+    color: #666;
+    line-height: 1.5;
+}
+
+label {
+    display: block;
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+select,
+input,
+button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 12px;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+select,
+input {
+    border: 1px solid #ccc;
+}
+
+button {
+    border: none;
+    background: #1769e0;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+button:disabled {
+    background: #aaa;
+    cursor: not-allowed;
+}
+
+button:active {
+    opacity: .8;
+}
+
+.mic {
+    background: #198754;
+    font-size: 18px;
+}
+
+.mic.listening {
+    background: #dc3545;
+}
+
+.secondary {
+    background: #555;
+}
+
+.scan-button {
+    background: #6f42c1;
+    font-size: 18px;
+}
+
+.stop-button {
+    background: #dc3545;
+}
+
+#scannerSection {
+    display: none;
+    margin-top: 20px;
+    padding: 12px;
+    background: #f3f0fa;
+    border-radius: 10px;
+}
+
+#reader {
+    width: 100%;
+    overflow: hidden;
+    border-radius: 8px;
+}
+
+#scanMessage {
+    text-align: center;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+#status,
+#error,
+#suggestion {
+    margin-top: 15px;
+    padding: 12px;
+    border-radius: 8px;
+    display: none;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+#status {
+    background: #e8f1ff;
+    color: #174a91;
+}
+
+#error {
+    background: #ffe8e8;
+    color: #a00000;
+}
+
+#suggestion {
+    background: #fff4d6;
+    color: #745000;
+}
+
+#locationsGrid {
+    display: none;
+    margin-top: 25px;
+}
+
+.grid-title {
+    text-align: center;
+    margin-bottom: 15px;
+}
+
+.location-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 78px);
+    gap: 8px;
+    overflow-x: auto;
+    max-width: 100%;
+    padding: 5px 2px 12px;
+}
+
+.location-cell {
+    width: 78px;
+    min-width: 78px;
+    min-height: 48px;
+    margin: 0;
+    padding: 10px 4px;
+    background: #ffff00;
+    color: #000000;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+    white-space: nowrap;
+    overflow: visible;
+    overflow-wrap: normal;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.location-cell:hover,
+.location-cell:active {
+    background: #ffff00;
+}
+
+.location-cell:active {
+    transform: scale(0.97);
+}
+
+.other-locations {
+    width: 100%;
+    margin: 18px 0 0;
+}
+
+.other-locations h3 {
+    position: static;
+    width: auto;
+    max-width: none;
+    margin: 0 0 18px;
+    transform: none;
+    text-align: center;
+    white-space: normal;
+    font-size: 18px;
+    color: #222;
+}
+
+.other-location-columns {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: max-content;
+    max-width: 100%;
+    margin: 0 auto;
+    overflow-x: auto;
+    padding: 8px 2px 14px;
+    direction: ltr;
+}
+
+/* Match the yellow aisle columns: same holder width, button size and spacing. */
+.other-location-pair {
+    flex: 0 0 82px;
+    min-width: 82px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px;
+    background: #e8edf3;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+}
+
+.other-location-button {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    height: auto;
+    margin: 0;
+    padding: 8px 6px;
+    border: none;
+    border-radius: 8px;
+    background: #800080;
+    color: #fff;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.other-location-button:active {
+    opacity: .8;
+    transform: scale(.97);
+}
+
+#result {
+    display: none;
+    margin-top: 25px;
+    text-align: center;
+}
+
+#qrcode {
+    display: flex;
+    justify-content: center;
+    margin: 20px 0;
+}
+
+#qrcode img,
+#qrcode canvas {
+    max-width: 100%;
+    height: auto;
+}
+
+.small {
+    font-size: 13px;
+    color: #777;
+    margin-top: 25px;
+}
+
+@media (max-width: 380px) {
+    body {
+        padding: 10px;
+    }
+
+    .container {
+        padding: 15px;
+    }
+
+    .location-grid {
+        gap: 6px;
+    }
+
+    .location-cell {
+        font-size: 12px;
+        padding: 10px 4px;
+        min-height: 48px;
+    }
+}
+
+
+
+/* Vertical aisle roads: one letter per road, numbered top to bottom */
+.aisle-road-map {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    overflow-x: auto;
+    padding: 8px 2px 14px;
+}
+.aisle-road {
+    flex: 0 0 82px;
+    min-width: 82px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px;
+    background: #e8edf3;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+}
+.aisle-road-label {
+    margin: 0 0 2px;
+    padding: 9px 4px;
+    text-align: center;
+    color: #fff;
+    background: #174a7e;
+    border-radius: 7px;
+    font-size: 18px;
+}
+.aisle-road .location-cell {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 8px 6px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.scanned-column-map {
+    justify-content: center;
+    overflow-x: visible;
+}
+
+.scanned-column-map .aisle-road {
+    flex: 0 0 92px;
+    min-width: 92px;
+}
+
+/* Wider, evenly aligned location buttons only on the post-scan column screen. */
+.scanned-column-map .aisle-road {
+    flex: 0 0 116px;
+    min-width: 116px;
+}
+
+.scanned-column-map .location-cell {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 10px 8px;
+    font-size: 14px;
+    text-align: center;
+}
+
+/* Aisle map */
+#openAisleMapBtn { background: #174a7e; }
+#aisleMapSection {
+    display: none;
+    margin-top: 22px;
+    padding: 14px;
+    background: #f5f8fc;
+    border: 1px solid #d8e1ee;
+    border-radius: 12px;
+}
+.aisle-map-header { text-align: center; margin-bottom: 14px; }
+.aisle-map-header h2 { margin: 4px 0; color: #174a7e; }
+.aisle-map-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+    gap: 10px;
+}
+/* Four fixed aisle columns: A, B, C and D, with aisles stacked vertically. */
+.aisle-map-columns {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    align-items: start;
+    width: 100%;
+}
+.aisle-map-column {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px;
+    background: #e8edf3;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+}
+.aisle-map-column-title {
+    margin: 0;
+    padding: 8px 4px;
+    text-align: center;
+    color: #fff;
+    background: #174a7e;
+    border-radius: 8px;
+    font-size: 17px;
+}
+.aisle-map-close {
+    display: block;
+    width: auto;
+    min-width: 190px;
+    max-width: 100%;
+    margin: 18px auto 2px;
+    padding: 12px 22px;
+    background: #174a7e;
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: bold;
+    box-shadow: 0 3px 8px rgba(23, 74, 126, .18);
+}
+.aisle-map-close:hover { background: #10395f; }
+.aisle-map-close:active { transform: scale(.98); }
+@media (max-width: 420px) {
+    .aisle-map-columns { gap: 6px; }
+    .aisle-map-column { padding: 5px; gap: 7px; }
+    .aisle-map-card { padding: 10px 3px; }
+    .aisle-map-card .aisle-name { font-size: 14px; }
+    .aisle-map-card .aisle-count { font-size: 10px; }
+}
+
+.aisle-map-card {
+    min-height: 112px;
+    margin: 0;
+    padding: 12px 6px;
+    background: #e4edf7;
+    color: #173653;
+    border: 2px solid #b8cce1;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.aisle-map-card:hover { background: #d3e4f5; }
+.aisle-map-card .rack-icon { font-size: 27px; line-height: 1; }
+.aisle-map-card .aisle-name { font-size: 17px; }
+.aisle-map-card .aisle-count { font-size: 12px; font-weight: normal; }
+.map-note { text-align: center; font-size: 12px; color: #687789; margin: 12px 0 0; }
+
+
+/* DAP8 reference-screen visual refresh */
+:root { --navy:#0b477f; --deep:#07396d; --blue:#0872c9; --pale:#eaf3ff; }
+html { min-height:100%; }
+body {
+  min-height:100vh; padding:0 20px 34px; margin:0;
+  font-family:Arial, sans-serif; color:#123d6b;
+  background:linear-gradient(180deg,#edf5ff 0%,#e5f0ff 100%);
+}
+.topbar {
+  min-height:102px; margin:0 -20px; padding:12px 34px;
+  background:linear-gradient(105deg,#06427a,#0b4b83);
+  border:0; color:white; box-shadow:0 3px 12px rgba(10,48,88,.12);
+}
+.topbar-brand { display:flex; align-items:center; gap:18px; color:#fff; font-size:42px; letter-spacing:.2px; }
+.brand-cube { display:inline-flex; align-items:center; justify-content:center; font-size:68px; line-height:1; filter:drop-shadow(0 3px 2px #052d56); }
+.help-open { border:2px solid #fff; border-radius:16px; background:transparent; color:#fff; padding:14px 22px; font-size:20px; }
+.help-open:hover { background:rgba(255,255,255,.12); }
+.container {
+  max-width:840px; margin:24px auto 16px; padding:28px 44px 38px;
+  border-radius:28px; background:#fff;
+  box-shadow:0 12px 30px rgba(30,75,125,.13);
+}
+.hero-brand { display:flex; align-items:center; justify-content:center; gap:26px; margin:0 auto 2px; }
+.hero-logo { font-size:112px; line-height:1.05; filter:drop-shadow(3px 4px 1px rgba(10,54,94,.22)); }
+h1 { margin:0; color:#073f78; font-size:94px; line-height:1; font-weight:800; letter-spacing:-2px; }
+.tagline { margin:6px 0 0; text-align:center; color:#073f78; font-size:34px; font-weight:700; font-style:italic; line-height:1.25; }
+.tagline-accent { width:225px; height:12px; margin:14px auto 30px; border-top:7px solid #f6bd24; border-radius:50%; transform:rotate(-2deg); }
+label { margin-top:18px; color:#123f70; font-size:24px; }
+select, input { width:100%; min-height:70px; padding:14px 22px; margin-top:10px; border:2px solid #d4dfed; border-radius:13px; color:#132b49; background:#fff; font-size:26px; }
+button { min-height:68px; padding:14px 18px; border-radius:13px; font-size:25px; }
+#micButton, #scanButton { width:calc(50% - 10px); display:inline-block; margin-top:24px; vertical-align:top; }
+#micButton { margin-right:14px; background:#079447; }
+#micButton.listening { background:#dc3545; }
+.scan-button { background:#702ca0; }
+#generateBtn { margin-top:22px; background:#0871c9; }
+#openAisleMapBtn { margin-top:14px; background:#073f78; }
+#scannerSection { margin-top:26px; padding:0 0 14px; overflow:hidden; background:#e5f1ff; border:2px solid #83b9eb; border-radius:16px; }
+.scanner-heading { padding:13px 22px; background:#075091; color:#fff; font-size:24px; font-weight:700; }
+#reader { width:100%; border-radius:0; background:#dce9f7; }
+#reader video { object-fit:cover; }
+#scanMessage { margin:14px 10px 8px; color:#103d70; font-size:22px; }
+#stopScanButton { display:block; width:auto; min-width:280px; min-height:52px; margin:10px auto 0; padding:8px 26px; border-radius:999px; background:#dc2028; font-size:21px; }
+#status, #error, #suggestion { font-size:17px; }
+#locationsGrid, #result, #aisleMapSection { color:#123d6b; }
+.small { text-align:center; }
+@media (max-width:650px) {
+  body { padding:0 12px 22px; }
+  .topbar { min-height:76px; margin:0 -12px; padding:10px 16px; }
+  .topbar-brand { gap:8px; font-size:28px; }
+  .brand-cube { font-size:45px; }
+  .help-open { padding:9px 11px; font-size:14px; border-radius:10px; }
+  .container { margin:14px auto; padding:22px 18px 28px; border-radius:20px; }
+  .hero-brand { gap:12px; }
+  .hero-logo { font-size:68px; }
+  h1 { font-size:58px; }
+  .tagline { font-size:21px; }
+  .tagline-accent { margin:10px auto 22px; }
+  label { font-size:18px; }
+  select, input { min-height:54px; font-size:18px; padding:12px 14px; }
+  button { min-height:54px; font-size:17px; padding:12px 9px; }
+  #micButton, #scanButton { width:calc(50% - 6px); margin-top:16px; }
+  #micButton { margin-right:8px; }
+  .scanner-heading { font-size:18px; }
+  #scanMessage { font-size:16px; }
+  #stopScanButton { min-width:210px; font-size:16px; }
+}
+
+
+/* Mobile-first finishing pass: keep the reference layout, sized for phones. */
+@media (max-width: 600px) {
+  html, body { width:100%; min-width:0; overflow-x:hidden; }
+  body {
+    padding: 0 10px max(18px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg,#edf5ff 0%,#e5f0ff 100%);
+  }
+  .topbar {
+    width: calc(100% + 20px);
+    min-height: 66px;
+    margin: 0 -10px;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .topbar-brand { gap: 6px; font-size: 25px; }
+  .brand-cube { font-size: 39px; }
+  .help-open {
+    width: auto;
+    min-height: 42px;
+    margin: 0;
+    padding: 8px 10px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .container {
+    width: 100%;
+    max-width: 480px;
+    margin: 12px auto;
+    padding: 19px 15px 24px;
+    border-radius: 20px;
+  }
+  .hero-brand { gap: 9px; }
+  .hero-logo { font-size: clamp(48px, 14vw, 64px); }
+  h1 { font-size: clamp(43px, 13vw, 56px); letter-spacing: -1px; }
+  .tagline { margin-top: 8px; font-size: clamp(16px, 4.5vw, 20px); line-height: 1.3; }
+  .tagline-accent { width: 145px; height: 8px; margin: 9px auto 18px; border-top-width: 5px; }
+  label { margin-top: 15px; font-size: 16px; }
+  select, input {
+    width: 100%; min-width: 0; min-height: 52px;
+    margin-top: 8px; padding: 11px 12px;
+    border-radius: 10px; font-size: 16px;
+  }
+  button { min-height: 50px; padding: 11px 8px; border-radius: 10px; font-size: 15px; }
+  #micButton, #scanButton {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: calc(50% - 5px); min-height: 58px;
+    margin-top: 15px; padding: 9px 5px; font-size: 15px;
+    line-height: 1.2; white-space: normal;
+  }
+  #micButton { margin-right: 6px; }
+  #scannerSection { margin-top: 16px; padding: 0 0 11px; border-radius: 13px; }
+  .scanner-heading { padding: 11px 13px; font-size: 16px; }
+  #reader { width:100% !important; max-width:100%; min-height: 180px; }
+  #reader video, #reader canvas { width:100% !important; max-width:100% !important; height:auto !important; object-fit:cover; }
+  #scanMessage { margin: 10px 8px 7px; font-size: 14px; }
+  #stopScanButton { width: auto; min-width: 0; min-height: 44px; margin: 8px auto 0; padding: 8px 22px; font-size: 15px; }
+  #generateBtn, #openAisleMapBtn { width:100%; min-height:54px; margin-top:12px; font-size:16px; }
+  #status, #error, #suggestion { padding:10px; font-size:14px; }
+  #locationsGrid, #result, #aisleMapSection { margin-top:17px; }
+  .location-grid { grid-template-columns: repeat(4, minmax(68px, 1fr)); gap:7px; overflow-x:auto; }
+  .location-cell { width:100%; min-width:68px; min-height:46px; font-size:12px; }
+  .aisle-map-columns { grid-template-columns: repeat(4, minmax(76px, 1fr)); min-width:340px; }
+  #aisleMapSection { overflow-x:auto; padding:10px; }
+  .aisle-map-close { min-width:0; width:100%; font-size:14px; }
+  .scanned-column-map { justify-content:flex-start; overflow-x:auto; }
+  .scanned-column-map .aisle-road { flex-basis:100px; min-width:100px; }
+  .other-location-columns, .aisle-road-map { justify-content:flex-start; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .help-overlay { padding:10px; }
+  .help-dialog { width:100%; max-height:90dvh; padding:17px; border-radius:14px; }
+  .help-dialog h2 { font-size:21px; }
+  .help-language-tabs { gap:7px; }
+  .help-language-tab { min-height:44px; font-size:14px; }
+  .small { font-size:12px; margin-top:18px; }
+}
+
+/* Main actions: reliable side-by-side layout on phones and tablets. */
+.primary-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin-top: 15px;
+  align-items: stretch;
+}
+.primary-actions > button,
+#micButton, #scanButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 56px;
+  margin: 0;
+  padding: 10px 6px;
+  border: 0;
+  border-radius: 12px;
+  color: #fff;
+  font-size: clamp(13px, 3.8vw, 16px);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: 0 3px 8px rgba(7, 57, 109, .16);
+}
+#micButton { background: #0b477f; }
+#micButton:hover { background: #07396d; }
+#micButton.listening { background: #b93838; }
+#scanButton { background: #0f766e; }
+#scanButton:hover { background: #0b625c; }
+#micButton:active, #scanButton:active { transform: translateY(1px); opacity: .92; }
+@media (max-width: 360px) {
+  .primary-actions { gap: 7px; }
+  .primary-actions > button, #micButton, #scanButton { min-height: 52px; padding: 8px 4px; font-size: 12px; }
+}
+
+@media (max-width: 360px) {
+  body { padding-left:7px; padding-right:7px; }
+  .topbar { width:calc(100% + 14px); margin-left:-7px; margin-right:-7px; padding-left:9px; padding-right:9px; }
+  .topbar-brand { font-size:22px; }
+  .brand-cube { font-size:34px; }
+  .help-open { padding:7px 8px; font-size:12px; }
+  .container { padding:16px 12px 20px; }
+  #micButton, #scanButton { font-size:13px; }
+}
+
+
+
+/* Mobile scanned-column layout: centered and wider, matching the approved mockup. */
+@media (max-width: 600px) {
+  .scanned-column-map {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    padding: 10px 0 16px !important;
+    -webkit-overflow-scrolling: auto;
+  }
+  .scanned-column-map .aisle-road {
+    flex: 0 1 190px !important;
+    width: min(190px, 100%) !important;
+    min-width: 0 !important;
+    margin-inline: auto !important;
+    padding: 12px !important;
+    gap: 10px !important;
+  }
+  .scanned-column-map .aisle-road-label {
+    font-size: 22px !important;
+    padding: 10px 6px !important;
+  }
+  .scanned-column-map .location-cell {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 58px !important;
+    padding: 12px 8px !important;
+    font-size: 16px !important;
+  }
+}
+
+
+/* Damaged QR workflow additions */
+.topbar-actions{display:flex;align-items:center;gap:10px}
+.damaged-nav{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border:1px solid rgba(255,255,255,.75);border-radius:12px;color:#fff;text-decoration:none;font-weight:700;font-size:15px;white-space:nowrap}
+.damaged-nav:hover{background:rgba(255,255,255,.12)}
+.request-qr-button{display:block;width:100%;margin:12px auto 0;background:#dc2626;color:#fff;border:0;border-radius:12px;font-weight:800;box-shadow:0 4px 10px rgba(220,38,38,.18)}
+.request-qr-button:hover{background:#b91c1c}
+.request-qr-button:disabled{background:#8c9aaa;cursor:wait}
+#damagedRequestMessage{display:none;margin:10px 0 0;padding:12px;border-radius:10px;font-size:14px;line-height:1.45}
+#damagedRequestMessage.success{display:block;background:#e8f7ed;color:#176534}
+#damagedRequestMessage.failure{display:block;background:#ffe8e8;color:#a00000}
+@media(max-width:600px){.topbar-actions{gap:6px}.damaged-nav{min-height:40px;padding:7px 8px;font-size:11px}.help-open{font-size:11px!important;padding:7px 8px!important}}
+
+
+#employeePanel [hidden] { display:none !important; }
+/* Warehouse map: isolated from the main page button styles */
+#aisleMapSection{padding:12px;overflow:hidden;min-width:0;background:#f5f8fc}
+#aisleMapGrid{display:flex;flex-direction:column;gap:12px;min-width:0;width:100%}
+#wmMap{display:flex;gap:12px;overflow:auto;max-height:430px;min-width:0;width:100%;padding:10px;background:#e4ebf3;border:1px solid #cbd8e6;border-radius:12px;align-items:flex-start;overscroll-behavior:contain}
+.wmPair{flex:1 0 210px;min-width:210px}.wmHeading{position:sticky;top:-10px;z-index:3;background:#e4ebf3;text-align:center;color:#174a7e;font-size:13px;font-weight:800;padding:8px 0;margin:0}.wmLanes{display:grid;grid-template-columns:24px minmax(52px,1fr) 35px minmax(52px,1fr) 24px;gap:4px;align-items:stretch}.wmWalk{background:#fff;border-radius:4px;display:grid;place-items:center;writing-mode:vertical-rl;color:#64748b;font-size:10px}.wmRacks{display:grid;gap:4px;min-width:0}
+#wmMap button.wmRack{width:100%;height:30px;min-height:30px;margin:0;padding:0;border:1px solid #2585c5;border-radius:5px;background:#3498db;color:#fff;font-size:12px;font-weight:750;line-height:1;box-shadow:none;transform:none}#wmMap button.wmRack.active{border:3px solid #e00000;background:#3498db;color:#fff;box-shadow:0 0 0 1px #e00000}
+.wmBelt{position:relative;overflow:hidden;background:repeating-linear-gradient(#080808 0 7px,#292929 7px 10px);border:2px solid #000;border-radius:4px}.wmParcel{position:absolute;left:15%;width:70%;height:25px;background:#b98448;border:1px solid #79552f;border-radius:3px;animation:wmMove 12s linear infinite}.wmParcel:after{content:'';position:absolute;left:40%;width:20%;height:100%;background:#efd5a1}@keyframes wmMove{from{top:-30px}to{top:100%}}@media(prefers-reduced-motion:reduce){.wmParcel{animation:none;top:30%}}
+#wmDetail{min-width:0;width:100%;background:white;padding:10px;border:1px solid #d5e0ec;border-radius:12px}#wmDetail h3{margin:0 0 12px;text-align:center;font-size:18px;color:#174a7e}.shelf-scroll{overflow-x:auto;padding:3px}.shelf-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:24px repeat(4,46px);gap:4px;width:100%;min-width:304px}.column-label{display:grid;place-items:center;background:#174c80;color:white;border-radius:4px;font-size:12px;font-weight:800}.column-label.empty-label{background:white;border:1px solid #d5e0ec}#wmDetail .shelf-cell{display:grid;place-items:center;min-width:0;width:100%;height:46px;min-height:0;margin:0;padding:1px;border:1px solid #d5e0ec;border-radius:4px;background:white;font-size:clamp(8px,1.7vw,12px);font-weight:750;line-height:1.15;white-space:normal;overflow-wrap:anywhere;box-shadow:none;transform:none}#wmDetail .shelf-cell.occupied{background:#ffdf00;color:#000;border-color:#dfbd00}#wmDetail .shelf-cell.target{box-shadow:inset 0 0 0 3px #e00000;border-color:#e00000}.front-walk{background:#edf2f7;border:1px solid #d5e0ec;text-align:center;padding:9px;margin-top:8px;border-radius:5px;color:#475569;font-size:12px;min-width:304px}
+@media(max-width:600px){#aisleMapSection{padding:8px}#wmMap{max-height:350px;padding:8px;gap:8px}.wmPair{flex-basis:190px;min-width:190px}.wmLanes{grid-template-columns:18px minmax(45px,1fr) 30px minmax(45px,1fr) 18px;gap:3px}#wmDetail{padding:6px}.shelf-grid{gap:3px}#wmDetail .shelf-cell{font-size:9px}}
+</style>
+</head>
+
+<body>
+<header class="topbar">
+    <div class="topbar-brand"><span class="brand-cube">📦</span><span>DAP8</span></div>
+    <div class="topbar-actions"><a class="damaged-nav" href="damaged-qr-codes.html">⚠️ Damaged QR Codes</a>
+    <button class="help-open" id="openHelpBtn" type="button">📖 Help / Hilfe</button></div>
+</header>
+
+<div class="container">
+
+    <div class="hero-brand">
+        <div class="hero-logo">📦</div>
+        <h1>DAP8</h1>
+    </div>
+    <p class="tagline">Find the right location, quickly and easily.</p>
+    <div class="tagline-accent"></div>
+    <section id="employeePanel" style="margin:16px 0;padding:14px;border:1px solid #83b9eb;border-radius:12px;background:#e5f1ff;color:#123d6b">
+        <strong id="employeeStatus">Employee: Not signed in</strong>
+        <div id="employeeTime" aria-live="off"></div>
+        <button id="employeeScan" type="button" class="scan-button">Scan Employee ID</button>
+        <button id="employeeLogout" type="button" class="stop-button" hidden>Logout</button>
+        <div id="employeeCamera" hidden><div id="employeeReader"><video id="employeeVideo" autoplay muted playsinline style="width:100%;display:block;border-radius:8px"></video></div><button id="employeeCancel" type="button">Stop Camera</button></div>
+        <p id="employeeMessage" role="status"></p>
+    </section>
+
+    <label for="language">Recognition language</label>
+
+    <select id="language">
+        <option value="de-DE">German</option>
+        <option value="en-US">English</option>
+    </select>
+
+    <div class="primary-actions" aria-label="Main actions">
+        <button id="micButton" class="mic" type="button">🎤 Start Speaking</button>
+        <button id="scanButton" class="scan-button" type="button">📷 Scan QR</button>
+    </div>
+
+    <div id="scannerSection">
+        <div class="scanner-heading">📷 QR Scanner</div>
+        <div id="reader"></div>
+        <p id="scanMessage">Point your camera at a shelf QR code.</p>
+        <button id="stopScanButton" class="stop-button">Stop Camera</button>
+    </div>
+
+    <div id="status"></div>
+    <div id="suggestion"></div>
+    <div id="error"></div>
+
+    <label for="locationInput">Location Code / Aisle</label>
+
+    <input
+        id="locationInput"
+        type="text"
+        placeholder="Example: A10 or A10-3B"
+        autocomplete="off"
+        autocapitalize="characters"
+    >
+
+    <button id="generateBtn">
+        Generate QR / Show Locations
+    </button>
+
+    <button id="openAisleMapBtn" type="button">🗺️ Open Aisle Map</button>
+
+    <div id="aisleMapSection">
+        <div class="aisle-map-header">
+            <h2>Warehouse Aisles</h2>
+            <p>Choose a rack to view its shelf locations.</p>
+        </div>
+        <div id="aisleMapGrid" class="aisle-map-grid"></div>
+        <p class="map-note">Schematic view; select a yellow shelf to display its QR code.</p>
+        <button id="closeAisleMapBtn" class="aisle-map-close" type="button">✕ Close Warehouse Map</button>
+    </div>
+
+    <div id="locationsGrid">
+        <h3 class="grid-title" id="gridTitle"></h3>
+
+        <div id="gridContent"></div>
+
+        <!-- NEW: Return to the aisle from the scanned column screen -->
+        <button
+            id="backToAisleBtn"
+            class="secondary"
+            style="display:none;"
+        >
+            ← Return to Aisle
+        </button>
+    </div>
+
+    <div id="result">
+        <h2>QR Code</h2>
+        <div id="qrcode"></div>
+        <p id="resourceId"></p>
+        <button id="requestDamagedQrBtn" class="request-qr-button" type="button">⚠️ Mark as Damaged</button>
+        <p id="damagedRequestMessage" role="status" aria-live="polite"></p>
+        <button id="downloadBtn">Download QR Code</button>
+        <button id="backToLocationsBtn" class="secondary" style="display:none;">
+            ← Back to locations
+        </button>
+        <button id="resetBtn" class="secondary">Reset</button>
+    </div>
+
+    <p class="small">
+        Always verify the location code before generating the QR.
+    </p>
+
+</div>
+
+<div class="help-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <section class="help-dialog">
+        <h2 id="helpTitle">How to Use</h2>
+        <p>Choose your language to see how the website works.</p>
+        <div class="help-language-tabs" role="tablist" aria-label="Help language">
+            <button class="help-language-tab active" id="helpEnglishTab" type="button" role="tab" aria-selected="true" aria-controls="helpEnglishPanel">English</button>
+            <button class="help-language-tab" id="helpGermanTab" type="button" role="tab" aria-selected="false" aria-controls="helpGermanPanel">Deutsch</button>
+        </div>
+
+        <div class="help-language-panel active" id="helpEnglishPanel" role="tabpanel" aria-labelledby="helpEnglishTab">
+            <h3>How to Use DAP8</h3>
+            <ol>
+                <li><strong>Scan a shelf QR code:</strong> Press <strong>Scan QR</strong> and point the camera at a DAP8 QR code attached to a warehouse shelf or location. The scanner reads the code automatically.</li>
+                <li><strong>What happens after scanning?</strong> The website checks the scanned QR value against the warehouse location database. The QR may contain the location code itself or its unique ID. If it matches, the website identifies the exact aisle and shelf column.</li>
+                <li><strong>View the whole column:</strong> The warehouse map highlights the rack and exact shelf in red. Select a yellow shelf to open its QR code.</li>
+                <li><strong>Open a location:</strong> Select any yellow location button to display that location's QR code. Check the location code before using or downloading the QR.</li>
+                <li><strong>Return to the aisle:</strong> Use <strong>Return to [aisle]</strong> to go back to the full aisle location list.</li>
+            </ol>
+            <div class="help-note"><strong>Important:</strong> You can scan a DAP8 shelf QR code anywhere in the warehouse, as long as that QR code belongs to a location saved in the website's database. If it is not recognized, check that it is a valid DAP8 location QR.</div>
+            <h3>Other ways to find a location</h3>
+            <ol>
+                <li><strong>Speak:</strong> Choose German or English, press <strong>Start Speaking</strong>, and say the location code.</li>
+                <li><strong>Type:</strong> Enter a location or aisle code, then press <strong>Generate QR / Show Locations</strong>.</li>
+                <li><strong>Aisle Map:</strong> Press <strong>Open Aisle Map</strong> and select an aisle to browse its locations.</li>
+            </ol>
+        </div>
+
+        <div class="help-language-panel" id="helpGermanPanel" role="tabpanel" aria-labelledby="helpGermanTab" hidden>
+            <h3>Bedienungsanleitung für DAP8</h3>
+            <ol>
+                <li><strong>Regal-QR-Code scannen:</strong> Drücken Sie auf <strong>Scan QR</strong> und richten Sie die Kamera auf einen DAP8-QR-Code, der an einem Regal oder Lagerplatz im Lager angebracht ist. Der Code wird automatisch gelesen.</li>
+                <li><strong>Was passiert nach dem Scannen?</strong> Die Website vergleicht den gescannten QR-Code mit der Lagerplatz-Datenbank. Der QR-Code kann direkt den Lagerplatzcode oder eine eindeutige ID enthalten. Bei einer Übereinstimmung erkennt die Website den genauen Gang und die Regalspalte.</li>
+                <li><strong>Die gesamte Spalte anzeigen:</strong> Die gescannte Spalte erscheint als vertikale Liste: Der Spaltenbuchstabe steht in einem blauen Feld. Die verfügbaren Lagerplätze werden darunter als gelbe Schaltflächen angezeigt, von Ebene 4 bis Ebene 1.</li>
+                <li><strong>Lagerplatz öffnen:</strong> Wählen Sie eine gelbe Schaltfläche aus, um den QR-Code dieses Lagerplatzes anzuzeigen. Prüfen Sie den Lagerplatzcode, bevor Sie den QR-Code verwenden oder herunterladen.</li>
+                <li><strong>Zum Gang zurückkehren:</strong> Mit <strong>Return to [aisle]</strong> gelangen Sie zurück zur vollständigen Lagerplatzliste des Gangs.</li>
+            </ol>
+            <div class="help-note"><strong>Wichtig:</strong> Sie können einen DAP8-Regal-QR-Code überall im Lager scannen, sofern dieser QR-Code zu einem Lagerplatz gehört, der in der Datenbank der Website gespeichert ist. Wird der Code nicht erkannt, prüfen Sie bitte, ob es ein gültiger DAP8-Lagerplatz-QR-Code ist.</div>
+            <h3>Weitere Möglichkeiten, einen Lagerplatz zu finden</h3>
+            <ol>
+                <li><strong>Sprechen:</strong> Wählen Sie Deutsch oder Englisch, drücken Sie auf <strong>Start Speaking</strong> und sprechen Sie den Lagerplatzcode aus.</li>
+                <li><strong>Eingeben:</strong> Geben Sie einen Lagerplatz- oder Gangcode ein und drücken Sie auf <strong>Generate QR / Show Locations</strong>.</li>
+                <li><strong>Gangübersicht:</strong> Drücken Sie auf <strong>Open Aisle Map</strong> und wählen Sie einen Gang aus, um die Lagerplätze anzuzeigen.</li>
+            </ol>
+        </div>
+        <button class="help-close" id="closeHelpBtn" type="button">Close / Schließen</button>
+    </section>
+</div>
+
+<script>
+
+// ========================================
+// 1. ELEMENTS
+// ========================================
+
+const micButton = document.getElementById("micButton");
+const languageSelect = document.getElementById("language");
+const locationInput = document.getElementById("locationInput");
+const generateBtn = document.getElementById("generateBtn");
+
+const statusBox = document.getElementById("status");
+const errorBox = document.getElementById("error");
+const suggestionBox = document.getElementById("suggestion");
+
+const resultBox = document.getElementById("result");
+const qrContainer = document.getElementById("qrcode");
+const resourceId = document.getElementById("resourceId");
+
+// Public website calls this Edge Function. Keep the Supabase service-role key
+// ONLY in the Edge Function environment; never put it in this HTML file.
+const DAMAGED_QR_FUNCTION_URL = "https://yaicibhruugjjcimzipr.supabase.co/functions/v1/super-responder";
+let currentQrShelfId = null;
+let currentQrUuid = null;
+const requestDamagedQrBtn = document.getElementById("requestDamagedQrBtn");
+const damagedRequestMessage = document.getElementById("damagedRequestMessage");
+
+
+const employeeUI = Object.fromEntries(["Status","Time","Scan","Logout","Camera","Cancel","Message"].map(k => [k, document.getElementById("employee"+k)]));
+let employeeSession = null;
+let employeeScanner = null;
+let employeeBusy = false;
+const employeeStorageKey = "dap8_employee_session";
+async function employeeApi(payload) {
+    const response = await fetch(DAMAGED_QR_FUNCTION_URL, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
+    const data = await response.json().catch(()=>({}));
+    if (!response.ok) { const error = new Error(data.error || "Request failed"); error.status = response.status; throw error; }
+    return data;
+}
+function setEmployeeSession(session) {
+    employeeSession = session;
+    try { if(session) sessionStorage.setItem(employeeStorageKey, session.session_token); else sessionStorage.removeItem(employeeStorageKey); } catch {}
+    updateEmployeeUI();
+}
+function updateEmployeeUI() {
+    let remaining = employeeSession ? Math.ceil((Date.parse(employeeSession.expires_at)-Date.now())/1000) : 0;
+    if(employeeSession && !(remaining > 0)) { setEmployeeSession(null); employeeUI.Message.textContent="Session expired. Scan your Employee ID again."; return; }
+    employeeUI.Status.textContent = employeeSession ? "Employee: " + employeeSession.employee_name : "Employee: Not signed in";
+    employeeUI.Time.textContent = employeeSession ? "Session remaining: " + [Math.floor(remaining/3600), Math.floor(remaining/60)%60, remaining%60].map(n=>String(n).padStart(2,"0")).join(":") : "";
+    employeeUI.Scan.hidden = !!employeeSession;
+    employeeUI.Logout.hidden = !employeeSession;
+}
+async function stopEmployeeScanner() {
+    const scanner = employeeScanner;
+    employeeScanner = null;
+    if (scanner?.controls) scanner.controls.stop();
+    const video = document.getElementById("employeeVideo");
+    if (video.srcObject) {
+        video.srcObject.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+    }
+    employeeUI.Camera.hidden = true;
+    employeeUI.Scan.disabled = false;
+    scanButton.disabled = false;
+}
+
+async function startEmployeeScanner() {
+    if (employeeBusy || employeeScanner || employeeSession) return;
+    employeeBusy = true;
+    employeeUI.Scan.disabled = true;
+    employeeUI.Cancel.disabled = true;
+    employeeUI.Message.textContent = "Starting camera...";
+    let state;
+    try {
+        await stopScanner();
+        scanButton.disabled = true;
+        employeeUI.Camera.hidden = false;
+        const { BrowserMultiFormatReader } = await import("https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/+esm");
+        const reader = new BrowserMultiFormatReader();
+        state = { reader, controls: null, captured: false };
+        employeeScanner = state;
+        const video = document.getElementById("employeeVideo");
+        state.controls = await reader.decodeFromVideoDevice(undefined, video, async (result, error, controls) => {
+            if (!result || state.captured || employeeScanner !== state) return;
+            state.captured = true;
+            state.controls = controls;
+            employeeBusy = true;
+            try {
+                await stopEmployeeScanner();
+                employeeUI.Scan.disabled = true;
+                const data = await employeeApi({action:"login", employee_id:result.getText().trim()});
+                setEmployeeSession(data);
+                employeeUI.Message.textContent = "Signed in successfully.";
+            } catch (error) {
+                employeeUI.Message.textContent = error.message;
+            } finally {
+                employeeBusy = false;
+                employeeUI.Scan.disabled = false;
+            }
+        });
+        if (employeeScanner === state) {
+            employeeUI.Message.textContent = "Point the camera at your Employee ID barcode.";
+        } else {
+            state.controls.stop();
+        }
+    } catch (error) {
+        employeeUI.Message.textContent = String(error.message || error);
+        try { await stopEmployeeScanner(); } catch {}
+    } finally {
+        if (!state?.captured) employeeBusy = false;
+        employeeUI.Cancel.disabled = false;
+    }
+}
+employeeUI.Scan.addEventListener("click", startEmployeeScanner);
+employeeUI.Cancel.addEventListener("click", async()=>{try {await stopEmployeeScanner(); employeeUI.Message.textContent="Camera stopped.";} catch(error){employeeUI.Message.textContent=String(error);}});
+employeeUI.Logout.addEventListener("click", async()=>{
+    if(!employeeSession || employeeBusy) return;
+    employeeBusy = true; employeeUI.Logout.disabled = true;
+    try { await employeeApi({action:"logout",session_token:employeeSession.session_token}); setEmployeeSession(null); employeeUI.Message.textContent="Logged out."; }
+    catch(error){employeeUI.Message.textContent="Logout failed. Try again. "+error.message;}
+    finally {employeeBusy=false;employeeUI.Logout.disabled=false;}
+});
+async function restoreEmployeeSession(){
+    let token; try {token=sessionStorage.getItem(employeeStorageKey);} catch {}
+    if(!token) return;
+    employeeBusy=true; employeeUI.Scan.disabled=true;
+    try {const data=await employeeApi({action:"validate_session",session_token:token});setEmployeeSession({...data,session_token:token});}
+    catch(error){if(error.status===401) setEmployeeSession(null); employeeUI.Message.textContent=error.message;}
+    finally{employeeBusy=false;employeeUI.Scan.disabled=false;}
+}
+setInterval(updateEmployeeUI,1000);
+restoreEmployeeSession();
+
+requestDamagedQrBtn.addEventListener("click", async () => {
+    updateEmployeeUI();
+    if (!employeeSession || employeeBusy) {
+        damagedRequestMessage.className = "failure";
+        damagedRequestMessage.style.display = "block";
+        damagedRequestMessage.textContent = "Please scan your Employee ID first.";
+        document.getElementById("employeePanel").scrollIntoView({behavior:"smooth"});
+        return;
+    }
+    const reportToken = employeeSession.session_token;
+    if (!currentQrShelfId || !currentQrUuid) {
+        damagedRequestMessage.className = "failure";
+        damagedRequestMessage.textContent = "Generate a shelf QR code first.";
+        return;
+    }
+    requestDamagedQrBtn.disabled = true;
+    requestDamagedQrBtn.textContent = "Sending request...";
+    damagedRequestMessage.className = "";
+    damagedRequestMessage.style.display = "none";
+    try {
+        const response = await fetch(DAMAGED_QR_FUNCTION_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "report", shelf_id: currentQrShelfId, qr_id: String(currentQrUuid), session_token: reportToken })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) { if(response.status === 401 && employeeSession?.session_token === reportToken) setEmployeeSession(null); throw new Error(result.error || "Could not save the request."); }
+        damagedRequestMessage.style.display = "block";
+        damagedRequestMessage.className = "success";
+        damagedRequestMessage.textContent = "✓ Request saved. The damaged sticker is now listed in Damaged QR Codes.";
+        requestDamagedQrBtn.textContent = "✓ Request Submitted";
+        requestDamagedQrBtn.disabled = true;
+    } catch (error) {
+        damagedRequestMessage.className = "failure";
+        damagedRequestMessage.style.display = "block";
+        damagedRequestMessage.textContent = "Could not submit the request. Please try again. " + error.message;
+        requestDamagedQrBtn.disabled = false;
+        requestDamagedQrBtn.textContent = "⚠️ Mark as Damaged";
+    }
+});
+
+const locationsGrid = document.getElementById("locationsGrid");
+const gridTitle = document.getElementById("gridTitle");
+const gridContent = document.getElementById("gridContent");
+
+const scanButton = document.getElementById("scanButton");
+const stopScanButton = document.getElementById("stopScanButton");
+const scannerSection = document.getElementById("scannerSection");
+const scanMessage = document.getElementById("scanMessage");
+const backToLocationsBtn = document.getElementById("backToLocationsBtn");
+
+// NEW: Return-to-aisle button
+const backToAisleBtn = document.getElementById("backToAisleBtn");
+const openAisleMapBtn = document.getElementById("openAisleMapBtn");
+const closeAisleMapBtn = document.getElementById("closeAisleMapBtn");
+const aisleMapSection = document.getElementById("aisleMapSection");
+const aisleMapGrid = document.getElementById("aisleMapGrid");
+
+let recognition = null;
+let listening = false;
+let html5QrCode = null;
+let scannerRunning = false;
+
+// Remember which selection screen should be restored by the Back button.
+let previousGridType = null;
+let previousAisle = null;
+let previousScannedLocation = null;
+
+// NEW: Remember the aisle of the scanned location
+let scannedAisle = null;
+
+
+// ========================================
+// 2. CHECK DATABASE
+// ========================================
+
+if (typeof LOCATIONS_DATA === "undefined") {
+    showError("Location database could not be loaded. Please refresh the page.");
+}
+
+
+// ========================================
+// 3. SPEECH RECOGNITION
+// ========================================
+
+const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+if (SpeechRecognition) {
+    recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 5;
+} else {
+    micButton.disabled = true;
+    showError("Speech recognition is not supported in this browser. Try another browser.");
+}
+
+
+// ========================================
+// 4. NUMBER DICTIONARIES
+// ========================================
+
+const englishNumbers = {
+    zero: 0, oh: 0,
+    one: 1, two: 2, three: 3, four: 4, five: 5,
+    six: 6, seven: 7, eight: 8, nine: 9,
+    ten: 10, eleven: 11, twelve: 12, thirteen: 13,
+    fourteen: 14, fifteen: 15, sixteen: 16,
+    seventeen: 17, eighteen: 18, nineteen: 19,
+    twenty: 20, thirty: 30, forty: 40, fifty: 50,
+    sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+    hundred: 100
+};
+
+const germanNumbers = {
+    null: 0,
+    eins: 1, ein: 1, eine: 1, einen: 1,
+    zwei: 2, zwo: 2, drei: 3, vier: 4,
+    fünf: 5, funf: 5, sechs: 6, sieben: 7,
+    acht: 8, neun: 9,
+    zehn: 10, elf: 11, zwölf: 12, zwolf: 12,
+    dreizehn: 13, vierzehn: 14,
+    fünfzehn: 15, funfzehn: 15,
+    sechzehn: 16, siebzehn: 17,
+    achtzehn: 18, neunzehn: 19,
+    zwanzig: 20, dreißig: 30, dreissig: 30,
+    vierzig: 40, fünfzig: 50, funfzig: 50,
+    sechzig: 60, siebzig: 70, achtzig: 80,
+    neunzig: 90, hundert: 100
+};
+
+
+// ========================================
+// 5. LETTER DICTIONARY
+// ========================================
+
+const letterDictionary = {
+    "ay": "A",
+    "bee": "B", "be": "B",
+    "cee": "C", "see": "C",
+    "dee": "D",
+    "ee": "E",
+    "ef": "F", "eff": "F",
+    "gee": "G",
+    "aitch": "H", "ait": "H",
+    "eye": "I",
+    "jay": "J",
+    "kay": "K",
+    "el": "L", "ell": "L",
+    "em": "M", "en": "N",
+    "oh": "O",
+    "pee": "P",
+    "cue": "Q", "queue": "Q",
+    "ar": "R", "ess": "S",
+    "tee": "T", "you": "U",
+    "vee": "V", "doubleyou": "W",
+    "ex": "X", "why": "Y",
+    "zee": "Z", "zed": "Z",
+
+    "ah": "A", "beh": "B",
+    "tse": "C", "deh": "D",
+    "eh": "E", "effe": "F",
+    "geh": "G", "ha": "H",
+    "ih": "I", "jott": "J",
+    "kah": "K", "emm": "M",
+    "enn": "N", "peh": "P",
+    "kuh": "Q", "err": "R",
+    "teh": "T", "uh": "U",
+    "fau": "V", "weh": "W",
+    "iks": "X", "ypsilon": "Y",
+    "zett": "Z"
+};
+
+
+// ========================================
+// 6. GERMAN COMPOUND NUMBERS
+// ========================================
+
+function parseGermanCompound(word) {
+    word = word.toLowerCase();
+
+    if (germanNumbers[word] !== undefined) {
+        return germanNumbers[word];
+    }
+
+    const match = word.match(
+        /^(ein|eins|zwei|drei|vier|fünf|funf|sechs|sieben|acht|neun)und(zwanzig|dreißig|dreissig|vierzig|fünfzig|funfzig|sechzig|siebzig|achtzig|neunzig)$/
+    );
+
+    if (!match) return null;
+
+    let unit = match[1];
+    let tens = match[2];
+
+    if (unit === "ein" || unit === "eins") {
+        unit = 1;
+    } else {
+        unit = germanNumbers[unit];
+    }
+
+    return unit + germanNumbers[tens];
+}
+
+
+// ========================================
+// 7. ENGLISH NUMBER PARSER
+// ========================================
+
+function parseEnglishNumber(tokens, index) {
+    let first = tokens[index];
+
+    if (englishNumbers[first] === undefined) return null;
+
+    let value = englishNumbers[first];
+    let consumed = 1;
+
+    if (value >= 20 && value < 100) {
+        if (
+            tokens[index + 1] &&
+            englishNumbers[tokens[index + 1]] >= 1 &&
+            englishNumbers[tokens[index + 1]] <= 9
+        ) {
+            value += englishNumbers[tokens[index + 1]];
+            consumed++;
+        }
+    }
+
+    if (value === 1 && tokens[index + 1] === "hundred") {
+        value = 100;
+        consumed++;
+
+        if (
+            tokens[index + 2] === "and" &&
+            englishNumbers[tokens[index + 3]] !== undefined
+        ) {
+            value += englishNumbers[tokens[index + 3]];
+            consumed += 2;
+        }
+    }
+
+    return { value, consumed };
+}
+
+
+// ========================================
+// 8. GERMAN NUMBER PARSER
+// ========================================
+
+function parseGermanNumber(tokens, index) {
+    const first = tokens[index];
+
+    let value = parseGermanCompound(first);
+
+    if (value !== null) {
+        return { value, consumed: 1 };
+    }
+
+    value = germanNumbers[first];
+
+    if (value === undefined) return null;
+
+    let consumed = 1;
+
+    if (value === 1 && tokens[index + 1] === "hundert") {
+        value = 100;
+        consumed++;
+    }
+
+    if (
+        value >= 1 &&
+        value <= 9 &&
+        tokens[index + 1] === "und" &&
+        germanNumbers[tokens[index + 2]] >= 20
+    ) {
+        value += germanNumbers[tokens[index + 2]];
+        consumed += 2;
+    }
+
+    return { value, consumed };
+}
+
+
+// ========================================
+// 9. NORMALIZE SPEECH
+// ========================================
+
+function normalizeSpokenCode(text, language) {
+    text = text.toLowerCase();
+
+    text = text.replace(/[-\u2010-\u2015\u2212]/g, " dash ");
+
+    const dashWords = [
+        "dash", "hyphen", "minus", "strich", "bindestrich"
+    ];
+
+    for (const word of dashWords) {
+        const regex = new RegExp("\\b" + word + "\\b", "g");
+        text = text.replace(regex, " dash ");
+    }
+
+    text = text.replace(/[.,!?;:]/g, " ");
+    text = text.replace(/\s+/g, " ").trim();
+
+    let tokens = text.split(" ");
+    let output = [];
+
+    for (let i = 0; i < tokens.length; i++) {
+        let token = tokens[i];
+
+        if (!token) continue;
+
+        if (token === "dash") {
+            output.push("-");
+            continue;
+        }
+
+        if (/^\d+$/.test(token)) {
+            output.push(token);
+            continue;
+        }
+
+        if (language === "de-DE") {
+            let germanResult = parseGermanNumber(tokens, i);
+
+            if (germanResult) {
+                output.push(String(germanResult.value));
+                i += germanResult.consumed - 1;
+                continue;
+            }
+        }
+
+        if (language === "en-US") {
+            let englishResult = parseEnglishNumber(tokens, i);
+
+            if (englishResult) {
+                output.push(String(englishResult.value));
+                i += englishResult.consumed - 1;
+                continue;
+            }
+        }
+
+        let singleDigit = null;
+
+        if (language === "en-US") {
+            if (
+                englishNumbers[token] !== undefined &&
+                englishNumbers[token] <= 9
+            ) {
+                singleDigit = englishNumbers[token];
+            }
+        } else {
+            if (
+                germanNumbers[token] !== undefined &&
+                germanNumbers[token] <= 9
+            ) {
+                singleDigit = germanNumbers[token];
+            }
+        }
+
+        if (singleDigit !== null) {
+            let digits = String(singleDigit);
+
+            while (i + 1 < tokens.length) {
+                let nextToken = tokens[i + 1];
+                let nextDigit = null;
+
+                if (language === "en-US") {
+                    if (
+                        englishNumbers[nextToken] !== undefined &&
+                        englishNumbers[nextToken] <= 9
+                    ) {
+                        nextDigit = englishNumbers[nextToken];
+                    }
+                } else {
+                    if (
+                        germanNumbers[nextToken] !== undefined &&
+                        germanNumbers[nextToken] <= 9
+                    ) {
+                        nextDigit = germanNumbers[nextToken];
+                    }
+                }
+
+                if (nextDigit === null) break;
+
+                digits += String(nextDigit);
+                i++;
+            }
+
+            output.push(digits);
+            continue;
+        }
+
+        if (letterDictionary[token]) {
+            output.push(letterDictionary[token]);
+            continue;
+        }
+
+        if (/^[a-z]$/i.test(token)) {
+            output.push(token.toUpperCase());
+            continue;
+        }
+
+        output.push(token.toUpperCase());
+    }
+
+    return output.join("").toUpperCase();
+}
+
+
+// ========================================
+// 10. LEVENSHTEIN DISTANCE
+// ========================================
+
+function levenshtein(a, b) {
+    const matrix = [];
+
+    for (let i = 0; i <= b.length; i++) {
+        matrix[i] = [i];
+    }
+
+    for (let j = 0; j <= a.length; j++) {
+        matrix[0][j] = j;
+    }
+
+    for (let i = 1; i <= b.length; i++) {
+        for (let j = 1; j <= a.length; j++) {
+            if (b.charAt(i - 1) === a.charAt(j - 1)) {
+                matrix[i][j] = matrix[i - 1][j - 1];
+            } else {
+                matrix[i][j] = Math.min(
+                    matrix[i - 1][j - 1] + 1,
+                    matrix[i][j - 1] + 1,
+                    matrix[i - 1][j] + 1
+                );
+            }
+        }
+    }
+
+    return matrix[b.length][a.length];
+}
+
+
+// ========================================
+// 11. FIND DATABASE MATCHES
+// ========================================
+
+function findBestMatches(spokenCode) {
+    if (typeof LOCATIONS_DATA === "undefined") return [];
+
+    const codes = Object.keys(LOCATIONS_DATA);
+
+    const clean = value =>
+        value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+    const target = clean(spokenCode);
+
+    if (!target) return [];
+
+    let matches = codes.map(code => ({
+        code,
+        distance: levenshtein(target, clean(code))
+    }));
+
+    matches.sort((a, b) => a.distance - b.distance);
+
+    return matches.slice(0, 5);
+}
+
+
+// ========================================
+// 12. DISPLAY MESSAGES
+// ========================================
+
+function showError(message) {
+    errorBox.textContent = message;
+    errorBox.style.display = "block";
+}
+
+function hideError() {
+    errorBox.style.display = "none";
+}
+
+function showStatus(message) {
+    statusBox.textContent = message;
+    statusBox.style.display = "block";
+}
+
+function hideStatus() {
+    statusBox.style.display = "none";
+}
+
+
+// ========================================
+// 13. LOCATION GRID
+// ========================================
+
+const LEVELS = ["4", "3", "2", "1"];
+
+const LETTERS = [
+    "A", "B", "C", "D",
+    "E", "G", "H", "J"
+];
+
+function getAisleChildren(aisle) {
+    if (typeof LOCATIONS_DATA === "undefined") {
+        return { standard: [], special: [] };
+    }
+
+    const escaped = aisle.replace(
+        /[.*+?^${}()|[\\]\\\\]/g,
+        "\\\\$&"
+    );
+
+    const standardPattern = new RegExp(
+        "^" + escaped + "-([1-4])([A-Z])$"
+    );
+
+    const specialPattern = new RegExp(
+        "^" + escaped + "-([A-Z])$"
+    );
+
+    const codes = Object.keys(LOCATIONS_DATA);
+
+    const standard = codes.filter(code => {
+        const match = code.match(standardPattern);
+
+        return (
+            match &&
+            LETTERS.includes(match[2]) &&
+            LEVELS.includes(match[1])
+        );
+    });
+
+    const special = codes.filter(code => {
+        return (
+            specialPattern.test(code) &&
+            !standardPattern.test(code)
+        );
+    });
+
+    return { standard, special };
+}
+
+
+// ========================================
+// 13.5. DYNAMIC AISLE MAP
+// ========================================
+
+function getAvailableAisles() {
+    if (typeof LOCATIONS_DATA === "undefined") return [];
+
+    const aisles = new Set();
+    Object.keys(LOCATIONS_DATA).forEach(code => {
+        // Standard shelf codes, e.g. A10-3B
+        let match = code.match(/^(.+)-[1-4][A-Z]$/);
+        // Special location codes, e.g. A10-B
+        if (!match) match = code.match(/^(.+)-[A-Z]$/);
+        if (match) aisles.add(match[1]);
+    });
+
+    return [...aisles].sort((a, b) =>
+        a.localeCompare(b, undefined, { numeric: true })
+    );
+}
+
+let wmSelected = '';
+function wmEl(cls,parent,tag='div'){const e=document.createElement(tag);e.className=cls;parent.append(e);return e;}
+function showAisleMap(query='') {
+ if(typeof LOCATIONS_DATA==='undefined'){showError('Location data unavailable.');return false;}
+ if(typeof query!=='string')query='';
+ const racks=new Set(Object.keys(LOCATIONS_DATA).map(k=>k.match(/^([ABCD]\d+)-[1-4][ABCDEGHJ]$/)).filter(Boolean).map(m=>m[1]));
+ const match=query.match(/^([ABCD]\d+)(?:-([1-4][ABCDEGHJ]))?$/);
+ if(query&&(!match||!racks.has(match[1])||(match[2]&&!LOCATIONS_DATA[query])))return false;
+ aisleMapGrid.replaceChildren();const map=wmEl('',aisleMapGrid);map.id='wmMap';const detail=wmEl('',aisleMapGrid);detail.id='wmDetail';detail.textContent='Select a rack to view its shelves.';
+ function select(rack,target=''){
+ wmSelected=target||rack;locationInput.value=wmSelected;
+ map.querySelectorAll('.wmRack').forEach(b=>b.classList.toggle('active',b.textContent===rack));
+ detail.replaceChildren();wmEl('',detail,'h3').textContent='You are at '+rack;
+ const wrap=wmEl('shelf-scroll',detail),grid=wmEl('shelf-grid',wrap);let letters=[...'ABCDEGHJ'];if(Number(rack.slice(1))%2)letters.reverse();
+ for(const l of letters){const h=wmEl('column-label',grid);if([4,3,2,1].some(n=>LOCATIONS_DATA[rack+'-'+n+l]))h.textContent=l;else h.classList.add('empty-label');}
+ for(const n of [4,3,2,1])for(const l of letters){const code=rack+'-'+n+l;const exists=!!LOCATIONS_DATA[code];const cell=wmEl('shelf-cell',grid,exists?'button':'div');if(exists){cell.type='button';cell.textContent=code;cell.classList.add('occupied');if(code===target)cell.classList.add('target');cell.onclick=()=>{wmSelected=code;locationInput.value=code;previousGridType='warehouse';previousAisle=rack;aisleMapSection.style.display='none';generateLocationQR(code,true);};}}
+ wmEl('front-walk',wrap).textContent='Walking aisle';const hit=grid.querySelector('.target');if(hit)wrap.scrollLeft=Math.max(0,hit.offsetLeft-grid.offsetLeft-wrap.clientWidth/2+hit.offsetWidth/2);
+ const button=map.querySelector('[data-rack="'+rack+'"]');if(button){map.scrollLeft=Math.max(0,button.offsetLeft-map.offsetLeft-map.clientWidth/2);map.scrollTop=Math.max(0,button.offsetTop-map.offsetTop-map.clientHeight/2);}
+ detail.scrollIntoView({behavior:'smooth',block:'nearest'});
+ }
+ function row(prefix,lo,hi,parent){const col=wmEl('wmRacks',parent);for(let n=lo;n<=hi;n++){const k=prefix+n;if(!racks.has(k))continue;const b=wmEl('wmRack',col,'button');b.type='button';b.textContent=k;b.dataset.rack=k;b.onclick=()=>select(k);}}
+ for(const [a,b] of [['A','A'],['B','C'],['D','D']]){const p=wmEl('wmPair',map);wmEl('wmHeading',p).textContent=a===b?'Zone '+a:'Zones B / C';const lanes=wmEl('wmLanes',p);wmEl('wmWalk',lanes).textContent='Walking aisle';row(a,1,26,lanes);const belt=wmEl('wmBelt',lanes);for(let i=0;i<4;i++){const parcel=wmEl('wmParcel',belt);parcel.style.animationDelay=(-i*3)+'s';}row(b,27,52,lanes);wmEl('wmWalk',lanes).textContent='Walking aisle';}
+ locationsGrid.style.display='none';resultBox.style.display='none';aisleMapSection.style.display='block';if(match)select(match[1],match[2]?query:'');else aisleMapSection.scrollIntoView({behavior:'smooth',block:'start'});return true;
+}
+openAisleMapBtn.addEventListener("click", showAisleMap);
+closeAisleMapBtn.addEventListener("click", () => {
+    aisleMapSection.style.display = "none";
+});
+
+
+// ========================================
+// 14. SHOW FULL AISLE GRID
+// ========================================
+
+function showAisleGrid(aisle) {
+    if(showAisleMap(aisle)) return true;
+    aisleMapSection.style.display = "none";
+
+    const children = getAisleChildren(aisle);
+    const standard = children.standard;
+    const special = children.special;
+
+    if (!standard.length && !special.length) return false;
+
+    previousGridType = "aisle";
+    previousAisle = aisle;
+    previousScannedLocation = null;
+
+    backToAisleBtn.style.display = "none";
+    locationsGrid.style.display = "block";
+    gridTitle.textContent = "Select a location in " + aisle;
+    gridContent.innerHTML = "";
+
+    // One horizontal row: standard shelf columns followed immediately by
+    // the Other locations group.
+    const roadMap = document.createElement("div");
+    roadMap.className = "aisle-road-map";
+
+    if (standard.length) {
+        const availableLetters = LETTERS.filter(letter =>
+            standard.some(code => code.endsWith(letter))
+        );
+
+        const availableLevels = [...new Set(
+            standard.map(code => Number(code.match(/-([1-4])[A-Z]$/)[1]))
+        )].sort((a, b) => b - a);
+
+        availableLetters.forEach(letter => {
+            const road = document.createElement("div");
+            road.className = "aisle-road";
+
+            const roadLabel = document.createElement("h4");
+            roadLabel.className = "aisle-road-label";
+            roadLabel.textContent = letter;
+            road.appendChild(roadLabel);
+
+            availableLevels.forEach(level => {
+                const code = `${aisle}-${level}${letter}`;
+                if (!LOCATIONS_DATA[code]) return;
+
+                const button = document.createElement("button");
+                button.className = "location-cell";
+                button.type = "button";
+                button.textContent = code;
+                button.addEventListener("click", () => {
+                    locationInput.value = code;
+                    generateLocationQR(code, true);
+                });
+                road.appendChild(button);
+            });
+
+            roadMap.appendChild(road);
+        });
+    }
+
+    if (special.length) {
+        const otherSection = document.createElement("div");
+        otherSection.className = "other-locations";
+
+        const heading = document.createElement("h3");
+        heading.textContent = "Other locations";
+        otherSection.appendChild(heading);
+
+        // Match the compact two-row layout with P first from left to right.
+        const pairOrder = [["P", "R"], ["T", "U"], ["W", "X"], ["Y", "Z"]];
+        const remaining = new Map(
+            special.map(code => [code.slice(aisle.length + 1).toUpperCase(), code])
+        );
+        const pairs = [];
+
+        pairOrder.forEach(pairLetters => {
+            const pair = pairLetters.map(letter => remaining.get(letter)).filter(Boolean);
+            pairLetters.forEach(letter => remaining.delete(letter));
+            if (pair.length) pairs.push(pair);
+        });
+
+        [...remaining.values()].sort().forEach(code => pairs.push([code]));
+
+        const columns = document.createElement("div");
+        columns.className = "other-location-columns";
+
+        pairs.forEach(pair => {
+            const pairColumn = document.createElement("div");
+            pairColumn.className = "other-location-pair";
+
+            pair.forEach(code => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = code;
+                button.className = "other-location-button";
+                button.addEventListener("click", () => {
+                    locationInput.value = code;
+                    generateLocationQR(code, true);
+                });
+                pairColumn.appendChild(button);
+            });
+
+            columns.appendChild(pairColumn);
+        });
+
+        otherSection.appendChild(columns);
+        gridContent.appendChild(roadMap);
+        gridContent.appendChild(otherSection);
+    } else {
+        gridContent.appendChild(roadMap);
+    }
+
+    resultBox.style.display = "none";
+    locationInput.value = aisle;
+
+    locationsGrid.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+
+    return true;
+}
+
+// ========================================
+// 15. SHOW FOUR LEVELS OF SCANNED COLUMN
+// ========================================
+
+function showScannedColumn(location) {
+    if(showAisleMap(location)) return;
+    aisleMapSection.style.display = "none";
+
+    // Example: A1-1C
+    // Aisle = A1
+    // Level = 1
+    // Letter = C
+
+    const match = location.match(/^(.+)-([1-4])([A-Z])$/);
+
+    if (!match) {
+        showError(
+            "The scanned location is not a standard shelf code: " + location
+        );
+        return;
+    }
+
+    const aisle = match[1];
+    const letter = match[3];
+
+    const columnLocations = LEVELS
+        .map(level => `${aisle}-${level}${letter}`)
+        .filter(code => LOCATIONS_DATA[code]);
+
+    if (!columnLocations.length) {
+        showError("No matching shelf levels found.");
+        return;
+    }
+
+    previousGridType = "scanned";
+    previousScannedLocation = location;
+    previousAisle = null;
+
+    // NEW: Remember the aisle so the button can return to it
+    scannedAisle = aisle;
+
+    gridTitle.textContent =
+        "All levels in " + aisle + " - Column " + letter;
+
+    // NEW: Show return button and set its aisle name
+    backToAisleBtn.style.display = "block";
+    backToAisleBtn.textContent = "← Return to " + aisle;
+
+    gridContent.innerHTML = "";
+
+    // Match the compact vertical aisle-column design:
+    // blue letter header followed by yellow location buttons (4, 3, 2, 1).
+    const roadMap = document.createElement("div");
+    roadMap.className = "aisle-road-map scanned-column-map";
+
+    const road = document.createElement("div");
+    road.className = "aisle-road";
+
+    const roadLabel = document.createElement("h4");
+    roadLabel.className = "aisle-road-label";
+    roadLabel.textContent = letter;
+    road.appendChild(roadLabel);
+
+    LEVELS.forEach(level => {
+        const code = `${aisle}-${level}${letter}`;
+        if (!LOCATIONS_DATA[code]) return;
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "location-cell";
+        button.textContent = code;
+
+        button.addEventListener("click", () => {
+            locationInput.value = code;
+            generateLocationQR(code, true);
+        });
+
+        road.appendChild(button);
+    });
+
+    roadMap.appendChild(road);
+    gridContent.appendChild(roadMap);
+
+    locationsGrid.style.display = "block";
+    resultBox.style.display = "none";
+
+    locationInput.value = location;
+
+    locationsGrid.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
+
+
+// ========================================
+// 16. FIND LOCATION FROM SCANNED UUID
+// ========================================
+
+function findLocationFromQR(scannedValue) {
+
+    if (typeof LOCATIONS_DATA === "undefined") {
+        return null;
+    }
+
+    const value = scannedValue.trim();
+
+    // Allow QR containing the location code directly
+    if (LOCATIONS_DATA[value]) {
+        return value;
+    }
+
+    // Most of your existing QR codes contain UUIDs.
+    // Find the location whose database value matches this UUID.
+
+    const entry = Object.entries(LOCATIONS_DATA).find(
+        ([code, uuid]) =>
+            String(uuid).trim().toLowerCase() === value.toLowerCase()
+    );
+
+    return entry ? entry[0] : null;
+}
+
+
+// ========================================
+// 17. QR SCANNER
+// ========================================
+
+async function startScanner() {
+    if(employeeScanner || employeeBusy) return;
+
+    hideError();
+    hideStatus();
+
+    if (typeof Html5Qrcode === "undefined") {
+        showError("QR Scanner library could not be loaded. Please refresh.");
+        return;
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showError("Camera access requires HTTPS and a supported browser.");
+        return;
+    }
+
+    scannerSection.style.display = "block";
+    scanMessage.textContent = "Starting camera...";
+
+    scanButton.disabled = true;
+
+    try {
+
+        html5QrCode = new Html5Qrcode("reader");
+
+        const cameras = await Html5Qrcode.getCameras();
+
+        if (!cameras || cameras.length === 0) {
+            throw new Error("No camera found.");
+        }
+
+        // Prefer the back camera on mobile devices
+        let cameraId = cameras[cameras.length - 1].id;
+
+        const backCamera = cameras.find(camera =>
+            /back|rear|environment/i.test(camera.label)
+        );
+
+        if (backCamera) {
+            cameraId = backCamera.id;
+        }
+
+        await html5QrCode.start(
+            cameraId,
+            {
+                fps: 10,
+                qrbox: {
+                    width: 250,
+                    height: 250
+                },
+                aspectRatio: 1
+            },
+
+            async decodedText => {
+
+                // Stop after the first successful scan
+                await stopScanner();
+
+                const location = findLocationFromQR(decodedText);
+
+                if (!location) {
+                    showError(
+                        "QR scanned, but its UUID was not found in LOCATIONS_DATA."
+                    );
+                    return;
+                }
+
+                showStatus("Scanned location: " + location);
+
+                // Display all four levels of the same column
+                showScannedColumn(location);
+            },
+
+            () => {
+                // Ignore unsuccessful frame scans
+            }
+        );
+
+        scannerRunning = true;
+        scanMessage.textContent = "Point your camera at a shelf QR code.";
+
+    } catch (error) {
+
+        scannerSection.style.display = "none";
+
+        showError(
+            "Could not start camera: " + error.message +
+            "\nPlease allow camera permission and try again."
+        );
+
+    } finally {
+        scanButton.disabled = false;
+    }
+}
+
+
+async function stopScanner() {
+
+    if (html5QrCode && scannerRunning) {
+
+        try {
+            await html5QrCode.stop();
+            await html5QrCode.clear();
+        } catch (error) {
+            console.log("Scanner stop:", error);
+        }
+
+    } else if (html5QrCode) {
+
+        try {
+            await html5QrCode.clear();
+        } catch (error) {
+            console.log("Scanner clear:", error);
+        }
+    }
+
+    html5QrCode = null;
+    scannerRunning = false;
+
+    scannerSection.style.display = "none";
+    scanButton.disabled = false;
+}
+
+
+// Scanner buttons
+
+scanButton.addEventListener("click", startScanner);
+
+stopScanButton.addEventListener("click", async () => {
+    await stopScanner();
+});
+
+
+// ========================================
+// 18. GENERATE QR CODE
+// ========================================
+
+function generateLocationQR(location, fromGrid = false) {
+    hideError();
+
+    // A manually entered or spoken full code should not restore an old grid.
+    if (!fromGrid) {
+        previousGridType = null;
+        previousAisle = null;
+        previousScannedLocation = null;
+    }
+
+    if (
+        typeof LOCATIONS_DATA === "undefined" ||
+        !LOCATIONS_DATA[location]
+    ) {
+        showError("Location code not found.");
+        return;
+    }
+
+    if (typeof QRCode === "undefined") {
+        showError("QR library could not be loaded. Please refresh.");
+        return;
+    }
+
+    const uuid = LOCATIONS_DATA[location];
+    currentQrShelfId = location;
+    currentQrUuid = uuid;
+    requestDamagedQrBtn.disabled = false;
+    requestDamagedQrBtn.textContent = "⚠️ Mark as Damaged";
+    damagedRequestMessage.className = "";
+    damagedRequestMessage.textContent = "";
+    damagedRequestMessage.style.display = "none";
+
+    qrContainer.innerHTML = "";
+
+    new QRCode(qrContainer, {
+        text: uuid,
+        width: 250,
+        height: 250,
+        correctLevel: QRCode.CorrectLevel.H
+    });
+
+    resourceId.textContent = "Location: " + location;
+
+    resultBox.style.display = "block";
+    locationsGrid.style.display = "none";
+    backToLocationsBtn.style.display =
+        fromGrid && previousGridType ? "block" : "none";
+
+    resultBox.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
+}
+
+
+// ========================================
+// 19. PROCESS SPEECH RESULT
+// ========================================
+
+function processSpeech(transcript, language) {
+    hideError();
+
+    const normalized = normalizeSpokenCode(transcript, language);
+
+    showStatus(
+        "Heard: " + transcript +
+        "\nConverted: " + normalized
+    );
+
+    if (showAisleGrid(normalized)) {
+        locationInput.value = normalized;
+
+        suggestionBox.innerHTML = "";
+        suggestionBox.textContent =
+            "Aisle recognized: " + normalized +
+            ". Select the exact location below.";
+
+        suggestionBox.style.display = "block";
+        return;
+    }
+
+    if (
+        typeof LOCATIONS_DATA !== "undefined" &&
+        LOCATIONS_DATA[normalized]
+    ) {
+        locationInput.value = normalized;
+
+        suggestionBox.style.display = "none";
+        locationsGrid.style.display = "none";
+
+        // Automatically generate the QR after an exact spoken location match.
+        generateLocationQR(normalized);
+        return;
+    }
+
+    const matches = findBestMatches(normalized);
+
+    if (!matches.length) {
+        showError("No matching location found.");
+        return;
+    }
+
+    const exactMatch = matches.find(item =>
+        item.code.toUpperCase() === normalized
+    );
+
+    if (exactMatch) {
+        locationInput.value = exactMatch.code;
+        suggestionBox.style.display = "block";
+        suggestionBox.textContent =
+            "Exact match found: " + exactMatch.code;
+        return;
+    }
+
+    const best = matches[0];
+
+    if (best.distance <= 1) {
+        locationInput.value = best.code;
+        suggestionBox.style.display = "block";
+        suggestionBox.textContent =
+            "Possible match: " + best.code +
+            ". Please verify before generating the QR.";
+        return;
+    }
+
+    suggestionBox.innerHTML = "";
+    suggestionBox.style.display = "block";
+
+    const heading = document.createElement("div");
+    heading.textContent = "Possible locations:";
+    suggestionBox.appendChild(heading);
+
+    matches.forEach(item => {
+        const button = document.createElement("button");
+
+        button.textContent =
+            item.code + " (difference: " + item.distance + ")";
+
+        button.className = "secondary";
+
+        button.addEventListener("click", () => {
+            locationInput.value = item.code;
+
+            suggestionBox.textContent =
+                "Selected: " + item.code +
+                ". Press Generate QR Code to continue.";
+        });
+
+        suggestionBox.appendChild(button);
+    });
+}
+
+
+// ========================================
+// 20. START MICROPHONE
+// ========================================
+
+micButton.addEventListener("click", () => {
+    if (!recognition) return;
+
+    if (listening) {
+        recognition.stop();
+        return;
+    }
+
+    hideError();
+    suggestionBox.style.display = "none";
+    locationsGrid.style.display = "none";
+
+    recognition.lang = languageSelect.value;
+
+    recognition.onstart = () => {
+        listening = true;
+        micButton.textContent = "🔴 Listening...";
+        micButton.classList.add("listening");
+
+        showStatus("Listening... Speak your location code.");
+    };
+
+    recognition.onresult = event => {
+        let alternatives = [];
+
+        for (let i = 0; i < event.results[0].length; i++) {
+            alternatives.push(event.results[0][i].transcript);
+        }
+
+        const language = languageSelect.value;
+        let bestResult = null;
+        let bestDistance = Infinity;
+
+        for (const transcript of alternatives) {
+            const normalized = normalizeSpokenCode(transcript, language);
+
+            const aisleChildren = getAisleChildren(normalized);
+
+            if (
+                aisleChildren.standard.length ||
+                aisleChildren.special.length
+            ) {
+                bestResult = { transcript, normalized };
+                bestDistance = 0;
+                break;
+            }
+
+            if (
+                typeof LOCATIONS_DATA !== "undefined" &&
+                LOCATIONS_DATA[normalized]
+            ) {
+                bestResult = { transcript, normalized };
+                bestDistance = 0;
+                break;
+            }
+
+            const matches = findBestMatches(normalized);
+
+            if (!matches.length) continue;
+
+            if (matches[0].distance < bestDistance) {
+                bestDistance = matches[0].distance;
+                bestResult = { transcript, normalized };
+            }
+        }
+
+        if (bestResult) {
+            processSpeech(bestResult.transcript, language);
+        } else {
+            processSpeech(alternatives[0], language);
+        }
+    };
+
+    recognition.onerror = event => {
+        showError("Speech recognition error: " + event.error);
+    };
+
+    recognition.onend = () => {
+        listening = false;
+        micButton.textContent = "🎤 Start Speaking";
+        micButton.classList.remove("listening");
+    };
+
+    try {
+        recognition.start();
+    } catch (error) {
+        showError("Could not start microphone. Please try again.");
+    }
+});
+
+
+// ========================================
+// 21. GENERATE QR OR SHOW GRID
+// ========================================
+
+generateBtn.addEventListener("click", () => {
+    hideError();
+
+    suggestionBox.style.display = "none";
+
+    const location = locationInput.value.trim().toUpperCase();
+    locationInput.value = location;
+
+    if (!location) {
+        showError("Please enter a location or aisle code.");
+        return;
+    }
+
+    if (showAisleGrid(location)) {
+        return;
+    }
+
+    if (
+        typeof LOCATIONS_DATA !== "undefined" &&
+        LOCATIONS_DATA[location]
+    ) {
+        generateLocationQR(location);
+        return;
+    }
+
+    showError("No locations found for: " + location);
+});
+
+
+// ========================================
+// 22. DOWNLOAD QR
+// ========================================
+
+document.getElementById("downloadBtn").addEventListener("click", () => {
+    const canvas = qrContainer.querySelector("canvas");
+    const img = qrContainer.querySelector("img");
+
+    let imageURL = null;
+
+    if (canvas) {
+        imageURL = canvas.toDataURL("image/png");
+    } else if (img) {
+        imageURL = img.src;
+    }
+
+    if (!imageURL) {
+        showError("QR code is not ready.");
+        return;
+    }
+
+    const link = document.createElement("a");
+    link.href = imageURL;
+
+    const safeLocation = locationInput.value
+        .trim()
+        .replace(/[^A-Z0-9-]/gi, "\_");
+
+    link.download = "location-" + safeLocation + ".png";
+    link.click();
+});
+
+
+// ========================================
+// 23. BACK TO PREVIOUS LOCATION LIST
+// ========================================
+
+backToLocationsBtn.addEventListener("click", () => {
+    const gridType = previousGridType;
+    const aisle = previousAisle;
+    const scannedLocation = previousScannedLocation;
+
+    if (!gridType) return;
+
+    resultBox.style.display = "none";
+    qrContainer.innerHTML = "";
+    backToLocationsBtn.style.display = "none";
+
+    if (gridType === "warehouse") {
+        showAisleMap(wmSelected);
+    } else if (gridType === "aisle" && aisle) {
+        showAisleGrid(aisle);
+    } else if (gridType === "scanned" && scannedLocation) {
+        showScannedColumn(scannedLocation);
+    }
+});
+
+
+// ========================================
+// NEW: 23.5. RETURN TO AISLE
+// ========================================
+
+backToAisleBtn.addEventListener("click", () => {
+
+    if (!scannedAisle) return;
+
+    // Return to the full aisle grid without retyping the aisle
+    locationInput.value = scannedAisle;
+
+    showAisleGrid(scannedAisle);
+
+    // Keep the aisle code in the input
+    locationInput.value = scannedAisle;
+});
+
+
+// ========================================
+// 24. RESET
+// ========================================
+
+document.getElementById("resetBtn").addEventListener("click", async () => {
+
+    await stopScanner();
+
+    locationInput.value = "";
+    qrContainer.innerHTML = "";
+    aisleMapSection.style.display = "none";
+
+    resultBox.style.display = "none";
+    locationsGrid.style.display = "none";
+    suggestionBox.style.display = "none";
+    backToLocationsBtn.style.display = "none";
+
+    // NEW: Hide return button and clear remembered aisle
+    backToAisleBtn.style.display = "none";
+    scannedAisle = null;
+
+    previousGridType = null;
+    previousAisle = null;
+    previousScannedLocation = null;
+
+    hideError();
+    hideStatus();
+});
+
+
+// ========================================
+// 25. ENTER KEY
+// ========================================
+
+locationInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+        generateBtn.click();
+    }
+});
+
+</script>
+<script>
+(() => {
+    const overlay = document.getElementById("helpOverlay");
+    const openButton = document.getElementById("openHelpBtn");
+    const closeButton = document.getElementById("closeHelpBtn");
+    const englishTab = document.getElementById("helpEnglishTab");
+    const germanTab = document.getElementById("helpGermanTab");
+    const englishPanel = document.getElementById("helpEnglishPanel");
+    const germanPanel = document.getElementById("helpGermanPanel");
+
+    const selectHelpLanguage = language => {
+        const english = language === "en";
+        englishTab.classList.toggle("active", english);
+        germanTab.classList.toggle("active", !english);
+        englishTab.setAttribute("aria-selected", String(english));
+        germanTab.setAttribute("aria-selected", String(!english));
+        englishPanel.classList.toggle("active", english);
+        germanPanel.classList.toggle("active", !english);
+        englishPanel.hidden = !english;
+        germanPanel.hidden = english;
+    };
+
+    englishTab.addEventListener("click", () => selectHelpLanguage("en"));
+    germanTab.addEventListener("click", () => selectHelpLanguage("de"));
+
+    const closeHelp = () => {
+        overlay.classList.remove("open");
+        openButton.focus();
+    };
+    openButton.addEventListener("click", () => {
+        selectHelpLanguage("en");
+        overlay.classList.add("open");
+        closeButton.focus();
+    });
+    closeButton.addEventListener("click", closeHelp);
+    overlay.addEventListener("click", event => {
+        if (event.target === overlay) closeHelp();
+    });
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && overlay.classList.contains("open")) closeHelp();
+    });
+})();
+</script>
+</body>
+</html>
