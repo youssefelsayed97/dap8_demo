@@ -2173,27 +2173,48 @@ function germanVoiceVariants(n){
 }
 const deVoiceLetters={A:'ah',B:'be beh',C:'ce ze tse tze',D:'de deh',E:'eh',F:'ef eff',G:'ge geh',H:'ha hah',I:'ih',J:'jot jott',K:'ka kah',L:'el ell',M:'em emm',N:'en enn',O:'oh',P:'pe peh',Q:'ku kuh',R:'er err',S:'es ess',T:'te teh',U:'uh',V:'vau fau',W:'we weh',X:'iks ix',Y:'ypsilon üpsilon',Z:'zet zett tsett'};
 function voiceLetterAliases(c,lang){return [...new Set([c.toLowerCase(),...(voiceLetters[c]||'').split(' '),...(lang==='de-DE'?(deVoiceLetters[c]||'').split(' '):[])].filter(Boolean).map(voiceClean))];}
+// Phonetic keys for German and English, used only for suggestions.
+function voicePhonetic(value, lang) {
+ let x=voiceClean(value);
+ if(lang==='de-DE') {
+  x=x.replace(/sch/g,'8').replace(/ch/g,'4').replace(/ph/g,'3').replace(/ts|tz/g,'8');
+  x=x.replace(/[aeiouy]/g,'0').replace(/[bp]/g,'1').replace(/[dt]/g,'2').replace(/[fv w]/g,'3').replace(/[gkqc]/g,'4').replace(/x/g,'48').replace(/l/g,'5').replace(/[mn]/g,'6').replace(/r/g,'7').replace(/[sz]/g,'8').replace(/h/g,'');
+  return x.replace(/(.)\1+/g,'$1').replace(/(?!^)0/g,'');
+ }
+ x=x.replace(/^kn|^gn|^pn/g,'n').replace(/ph/g,'f').replace(/ght/g,'t').replace(/ck/g,'k').replace(/qu/g,'k').replace(/c(?=[eiy])/g,'s').replace(/c/g,'k').replace(/dg/g,'j').replace(/ee|ea/g,'i').replace(/oo/g,'u').replace(/(.)\1+/g,'$1');
+ return x.charAt(0)+x.slice(1).replace(/[aeiouyh]/g,'');
+}
 function voiceRank(alternatives,lang){
  if(typeof LOCATIONS_DATA==='undefined')return [];
  const codes=Object.keys(LOCATIONS_DATA), racks=new Set();
  for(const c of codes){const m=c.match(/^[A-Z]\d+/);if(m)racks.add(m[0]);}
- const results=new Map();
- const numbers=Array.from({length:101},(_,n)=>voiceNumberAliases(n,lang));
+ const results=new Map(), numbers=Array.from({length:101},(_,n)=>voiceNumberAliases(n,lang));
+ const letters=Object.fromEntries([..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map(c=>[c,voiceLetterAliases(c,lang)]));
+ const prefixCache=new Map(), suffixCache=new Map();
  function offer(code,score,transcript,normalized){const old=results.get(code);if(!old||score<old.score)results.set(code,{code,score,transcript,normalized});}
+ function cost(raw,aliases){let best=Infinity;const key=voicePhonetic(raw,lang);for(const alias of aliases){if(raw===alias)return 0;const d=levenshtein(raw,alias);if(d<=2)best=Math.min(best,d*.85);if(key.length>=2&&key===voicePhonetic(alias,lang)&&d<=Math.max(2,Math.floor(alias.length*.4)))best=Math.min(best,.65+d*.12);}return best;}
  alternatives.forEach((transcript,i)=>{
  const normalized=normalizeSpokenCode(transcript,lang), raw=voiceClean(transcript.replace(/\b(dash|hyphen|minus|strich|bindestrich|trennstrich)\b/gi,''));
+ if(raw.length<2||raw.length>45)return;
  const prior=i*.18;
  if(LOCATIONS_DATA[normalized]||racks.has(normalized))offer(normalized,prior,transcript,normalized);
+ const pc=new Map(),sc=new Map();
  for(const code of [...racks,...codes]){
  const m=code.match(/^([A-Z])(\d+)(?:-([1-4])([A-Z]))?$/);if(!m||+m[2]>100)continue;
- const [,a,n,l,b]=m;
- const prefixes=voiceLetterAliases(a,lang).flatMap(x=>numbers[+n].map(y=>x+y));
- if(a==='B'&&n==='10')prefixes.push('bien');
- const suffixes=l?numbers[+l].flatMap(x=>voiceLetterAliases(b,lang).map(y=>x+y)):[''];
- if(prefixes.some(x=>suffixes.some(y=>x+y===raw)))offer(code,prior+.35,transcript,normalized);
+ const [,a,n,l,b]=m,p=a+n,q=l?l+b:'';
+ if(!prefixCache.has(p)){const v=letters[a].flatMap(x=>numbers[+n].map(y=>x+y));if(p==='B10')v.push('bien');prefixCache.set(p,v);}
+ if(!suffixCache.has(q))suffixCache.set(q,l?numbers[+l].flatMap(x=>letters[b].map(y=>x+y)):['']);
+ const start=l?2:raw.length,end=l?raw.length-2:raw.length;
+ let best=Infinity;
+ for(let k=start;k<=end;k++){
+ const pk=p+':'+k,sk=q+':'+k;
+ if(!pc.has(pk))pc.set(pk,cost(raw.slice(0,k),prefixCache.get(p)));
+ if(!sc.has(sk))sc.set(sk,l?cost(raw.slice(k),suffixCache.get(q)):0);
+ best=Math.min(best,pc.get(pk)+sc.get(sk));
+ }
+ if(best<=1.8)offer(code,prior+.35+best,transcript,normalized);
  }
  });
- if(!results.size) alternatives.forEach((transcript,i)=>{const normalized=normalizeSpokenCode(transcript,lang);if(voiceClean(normalized).length<2)return;for(const m of findBestMatches(normalized))if(m.distance<=2)offer(m.code,2+m.distance+i*.18,transcript,normalized);});
  return [...results.values()].sort((a,b)=>a.score-b.score||a.code.localeCompare(b.code)).slice(0,3);
 }
 function handleVoiceAlternatives(alternatives,lang){
@@ -2201,7 +2222,7 @@ function handleVoiceAlternatives(alternatives,lang){
  const matches=voiceRank(alternatives,lang);
  if(!matches.length){showStatus('Heard: '+(alternatives[0]||''));showError('No reliable match. Please repeat the location code.');return;}
  const best=matches[0];showStatus('Heard: '+best.transcript+'\nConverted: '+best.normalized);
- if(best.score===0&&matches.length===1){processSpeech(best.transcript,lang);return;}
+ if(best.score===0&&matches.length===1&&best.transcript.trim().toUpperCase()===best.code){processSpeech(best.transcript,lang);return;}
  suggestionBox.style.display='block';suggestionBox.textContent='Confirm your location:';
  for(const match of matches){const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent=match.code;button.onclick=()=>{locationInput.value=match.code;document.getElementById('wmSearch').value=match.code;suggestionBox.style.display='none';generateBtn.click();};suggestionBox.append(button);}
 }
