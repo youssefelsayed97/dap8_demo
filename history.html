@@ -369,13 +369,11 @@ body .wrap{width:min(100% - 28px,620px);max-width:620px;margin:14px auto;padding
 </header>
 <main class="wrap"><div class="heading"><h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 1 3 6.7M3 4v8h8M12 7v5l3 2"/></svg>Repair History</h1><span class="count" id="count">Loading…</span></div>
 <p class="sub">Completed QR sticker repairs and employee records.</p>
-<div class="toolbar"><button class="btn" id="refresh" type="button">↻ Refresh list</button><a class="btn login-btn" id="employeeLogin" href="index.html" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></svg>Employee login</a></div>
+<div class="toolbar"><button class="btn" id="refresh" type="button">↻ Refresh list</button></div>
 <div class="notice" id="notice" role="status">Loading…</div><div class="list" id="list"></div></main>
 <script>
 const url = "https://yaicibhruugjjcimzipr.supabase.co/functions/v1/super-responder";
 const notice = document.getElementById("notice"), list = document.getElementById("list"), count = document.getElementById("count"), refresh = document.getElementById("refresh");
-const employeeLogin = document.getElementById("employeeLogin");
-let expiryTimer;
 function el(tag, cls, value) { const e=document.createElement(tag); e.className=cls; e.textContent=value; return e; }
 function date(value) { return value ? new Date(value).toLocaleString() : "Unknown"; }
 function duration(row) {
@@ -390,24 +388,16 @@ function card(row) {
  const item=el("article","item history-item", "");
  item.append(el("div","shelf",row.shelf_id),el("span","status history-status","Replaced"));
  const details=el("div","history-details","");
- for(const [label,name,id,time] of [["Reported by",row.reported_by,row.reported_employee_id,row.reported_at],["Fixed by",row.fixed_by,row.fixed_employee_id,row.fixed_at]]) {
-  const section=el("div","",""); section.append(el("strong","",label+": "+(name||"Unknown")),el("div","meta","Employee ID: "+(id||"Unknown")),el("div","meta",date(time))); details.append(section);
+ for(const [label,name,time] of [["Reported by",row.reported_by,row.reported_at],["Fixed by",row.fixed_by,row.fixed_at]]) {
+  const section=el("div","",""); section.append(el("strong","",label+": "+(name||"Unknown")),el("div","meta",date(time))); details.append(section);
  }
  item.append(details,el("div","meta","Repair duration: "+duration(row))); return item;
 }
 async function load() {
- clearTimeout(expiryTimer);
- employeeLogin.hidden = true;
  refresh.disabled=true; list.replaceChildren(); notice.style.display="block"; notice.className="notice"; notice.textContent="Loading…";
  try {
- const token=sessionStorage.getItem("dap8_employee_session"); if(!token) { employeeLogin.hidden=false; throw new Error("Please scan your Employee ID on the main page first."); }
- const validation=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"validate_session",session_token:token})});
- const session=await validation.json();
- if(!validation.ok){if(validation.status===401){sessionStorage.removeItem("dap8_employee_session");employeeLogin.hidden=false;}throw new Error(session.error||"Could not validate session");}
- const remaining=Date.parse(session.expires_at)-Date.now();
- if(Number.isFinite(remaining)) expiryTimer=setTimeout(load,Math.max(0,remaining)+100);
- const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"history",session_token:token})});
- const data=await r.json(); if(!r.ok){if(r.status===401){sessionStorage.removeItem("dap8_employee_session");employeeLogin.hidden=false;}throw new Error(data.error||"Could not load history");}
+ const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"history"})});
+ const data=await r.json(); if(!r.ok) throw new Error(data.error||"Could not load history");
  const rows=Array.isArray(data.history)?data.history:[]; count.textContent=rows.length+" repairs";
  if(rows.length){notice.style.display="none"; rows.forEach(row=>list.append(card(row)));}else{notice.textContent="No completed repairs yet.";}
  }catch(e){count.textContent="Unavailable";notice.className="notice error";notice.textContent=e.message;}finally{refresh.disabled=false;}
