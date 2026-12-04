@@ -448,7 +448,7 @@ async function openRepairLogin(){
  const controls=await reader.decodeFromVideoDevice(undefined,repairVideo,async(result,error,control)=>{
  if(!result || repairScan!==state || state.captured)return;
  state.captured=true;state.controls=control;repairBusy=true;stopRepairScan();
- try{const data=await callFunction({action:"login",employee_id:result.getText().trim()});sessionStorage.setItem("dap8_employee_session",data.session_token);repairLogin.close();showNotice("Signed in. Press Mark as Fixed again to confirm.","success");}
+ try{const data=await callFunction({action:"login",employee_id:result.getText().trim()});sessionStorage.setItem("dap8_employee_session",data.session_token);repairLogin.close();showNotice("✓ Successfully signed in! Press Mark as Fixed again to confirm.","success");}
  catch(e){repairStatus.textContent=e.message;}finally{repairBusy=false;}
  });
  if(repairScan!==state){controls.stop();return;}state.controls=controls;repairStatus.textContent="Point the camera at your Employee ID barcode.";
