@@ -1187,7 +1187,7 @@ if (SpeechRecognition) {
     recognition = new SpeechRecognition();
     recognition.continuous = false;
     recognition.interimResults = false;
-    recognition.maxAlternatives = 10;
+    recognition.maxAlternatives = 20;
 } else {
     micButton.disabled = true;
     showError("Speech recognition is not supported in this browser. Try another browser.");
@@ -2156,9 +2156,23 @@ function voiceNumberAliases(n, lang) {
  if(n===100)out.push(lang==='de-DE'?'einhundert':'onehundred');
  if(lang==='en-US')out.push(...({0:['oh'],1:['won'],2:['to','too'],3:['tree'],4:['for','fore'],8:['ate']}[n]||[]));
  if(n>=10&&n<100)out.push(String(n).split('').map(v=>word(+v)).join(''));
+ if(lang==='de-DE')out.push(...germanVoiceVariants(n));
  return [...new Set(out.map(voiceClean))];
 }
-function voiceLetterAliases(c){return [c.toLowerCase(),...(voiceLetters[c]||'').split(' ').filter(Boolean)];}
+// German speech variants, including Austrian usage and umlaut transcription.
+const deUnits = [['null'],['ein','eins','eine'],['zwei','zwo'],['drei'],['vier'],['fünf','fuenf','funf'],['sechs'],['sieben','siebn'],['acht'],['neun']];
+const deTens = {20:['zwanzig','zwanzich','zwanzger','zwanzg','zwanzig','zwanzik','zwanzich','zwanzigk','zwanz','zwanzga','tswanzig','tswanzich'],30:['dreißig','dreissig','dreissich'],40:['vierzig','vierzich'],50:['fünfzig','fuenfzig','funfzig','fünfzich'],60:['sechzig','sechzich'],70:['siebzig','siebzich'],80:['achtzig','achtzich'],90:['neunzig','neunzich']};
+const deTeens = {10:['zehn','zen','zeen','tsehn','tzen','tseen'],11:['elf','ölf','elfe','öif','e lf'],12:['zwölf','zwoelf','zwolf','tswölf','zwölfe','zwöif'],13:['dreizehn','dreizen','dreizeen','dreitsehn','dreizn','dreizehne'],14:['vierzehn','vierzen','vierzeen','firzehn','firzen','vierzn','vierzehne'],15:['fünfzehn','fuenfzehn','funfzehn','fünfzen','fünfzeen','fufzehn','fuffzehn','fünfzn','fufzn'],16:['sechzehn','sechszehn','sechzen','sechzeen','sechzn','sechszen','sechzehne'],17:['siebzehn','siebenzehn','siebzen','siebzeen','siebzn','sibzehn','siebzehne'],18:['achtzehn','achtzen','achtzeen','achtzn','achtzehne'],19:['neunzehn','neunzen','neunzeen','neunzn','neunzehne']};
+function germanVoiceVariants(n){
+ if(n<10)return deUnits[n];
+ if(n<20)return deTeens[n];
+ if(n===100)return ['hundert','einhundert'];
+ const t=n-n%10,u=n%10;
+ if(!u)return deTens[t];
+ return deUnits[u].flatMap(a=>deTens[t].flatMap(b=>[a+'und'+b,a+'un'+b,a+'n'+b]));
+}
+const deVoiceLetters={A:'ah',B:'be beh',C:'ce ze tse tze',D:'de deh',E:'eh',F:'ef eff',G:'ge geh',H:'ha hah',I:'ih',J:'jot jott',K:'ka kah',L:'el ell',M:'em emm',N:'en enn',O:'oh',P:'pe peh',Q:'ku kuh',R:'er err',S:'es ess',T:'te teh',U:'uh',V:'vau fau',W:'we weh',X:'iks ix',Y:'ypsilon üpsilon',Z:'zet zett tsett'};
+function voiceLetterAliases(c,lang){return [...new Set([c.toLowerCase(),...(voiceLetters[c]||'').split(' '),...(lang==='de-DE'?(deVoiceLetters[c]||'').split(' '):[])].filter(Boolean).map(voiceClean))];}
 function voiceRank(alternatives,lang){
  if(typeof LOCATIONS_DATA==='undefined')return [];
  const codes=Object.keys(LOCATIONS_DATA), racks=new Set();
@@ -2167,15 +2181,15 @@ function voiceRank(alternatives,lang){
  const numbers=Array.from({length:101},(_,n)=>voiceNumberAliases(n,lang));
  function offer(code,score,transcript,normalized){const old=results.get(code);if(!old||score<old.score)results.set(code,{code,score,transcript,normalized});}
  alternatives.forEach((transcript,i)=>{
- const normalized=normalizeSpokenCode(transcript,lang), raw=voiceClean(transcript.replace(/\b(dash|hyphen|minus|strich|bindestrich)\b/gi,''));
+ const normalized=normalizeSpokenCode(transcript,lang), raw=voiceClean(transcript.replace(/\b(dash|hyphen|minus|strich|bindestrich|trennstrich)\b/gi,''));
  const prior=i*.18;
  if(LOCATIONS_DATA[normalized]||racks.has(normalized))offer(normalized,prior,transcript,normalized);
  for(const code of [...racks,...codes]){
  const m=code.match(/^([A-Z])(\d+)(?:-([1-4])([A-Z]))?$/);if(!m||+m[2]>100)continue;
  const [,a,n,l,b]=m;
- const prefixes=voiceLetterAliases(a).flatMap(x=>numbers[+n].map(y=>x+y));
+ const prefixes=voiceLetterAliases(a,lang).flatMap(x=>numbers[+n].map(y=>x+y));
  if(a==='B'&&n==='10')prefixes.push('bien');
- const suffixes=l?numbers[+l].flatMap(x=>voiceLetterAliases(b).map(y=>x+y)):[''];
+ const suffixes=l?numbers[+l].flatMap(x=>voiceLetterAliases(b,lang).map(y=>x+y)):[''];
  if(prefixes.some(x=>suffixes.some(y=>x+y===raw)))offer(code,prior+.35,transcript,normalized);
  }
  });
