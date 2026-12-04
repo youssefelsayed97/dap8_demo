@@ -1187,7 +1187,7 @@ if (SpeechRecognition) {
     recognition = new SpeechRecognition();
     recognition.continuous = false;
     recognition.interimResults = false;
-    recognition.maxAlternatives = 5;
+    recognition.maxAlternatives = 10;
 } else {
     micButton.disabled = true;
     showError("Speech recognition is not supported in this browser. Try another browser.");
@@ -2144,6 +2144,54 @@ function generateLocationQR(location, fromGrid = false) {
 // 19. PROCESS SPEECH RESULT
 // ========================================
 
+
+// Context-aware speech matching: compare spoken aliases with actual code segments.
+const voiceLetters = {A:'ay hey ah',B:'bee be beh 8',C:'see sea cee tse',D:'dee deh day',E:'ee eh',F:'ef eff effe',G:'gee jee geh',H:'aitch haitch ha',I:'eye ih 1',J:'jay jott',K:'kay kah',L:'el ell',M:'em emm',N:'en enn',O:'oh 0',P:'pee pea peh',Q:'cue queue kuh',R:'are ar err',S:'ess es',T:'tea tee teh',U:'you uh',V:'vee fau',W:'doubleu doubleyou weh',X:'ex iks',Y:'why ypsilon',Z:'zee zed zett'};
+const voiceClean = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/[^a-z0-9]/g,'');
+function voiceNumberAliases(n, lang) {
+ const dict=lang==='de-DE'?germanNumbers:englishNumbers;
+ const out=[String(n),...Object.keys(dict).filter(k=>dict[k]===n)];
+ const word=v=>Object.keys(dict).find(k=>dict[k]===v);
+ if(n>20&&n<100&&n%10){const u=n%10,t=n-u;out.push(lang==='de-DE'?(u===1?'ein':word(u))+'und'+word(t):word(t)+word(u));}
+ if(n===100)out.push(lang==='de-DE'?'einhundert':'onehundred');
+ if(lang==='en-US')out.push(...({0:['oh'],1:['won'],2:['to','too'],3:['tree'],4:['for','fore'],8:['ate']}[n]||[]));
+ if(n>=10&&n<100)out.push(String(n).split('').map(v=>word(+v)).join(''));
+ return [...new Set(out.map(voiceClean))];
+}
+function voiceLetterAliases(c){return [c.toLowerCase(),...(voiceLetters[c]||'').split(' ').filter(Boolean)];}
+function voiceRank(alternatives,lang){
+ if(typeof LOCATIONS_DATA==='undefined')return [];
+ const codes=Object.keys(LOCATIONS_DATA), racks=new Set();
+ for(const c of codes){const m=c.match(/^[A-Z]\d+/);if(m)racks.add(m[0]);}
+ const results=new Map();
+ const numbers=Array.from({length:101},(_,n)=>voiceNumberAliases(n,lang));
+ function offer(code,score,transcript,normalized){const old=results.get(code);if(!old||score<old.score)results.set(code,{code,score,transcript,normalized});}
+ alternatives.forEach((transcript,i)=>{
+ const normalized=normalizeSpokenCode(transcript,lang), raw=voiceClean(transcript.replace(/\b(dash|hyphen|minus|strich|bindestrich)\b/gi,''));
+ const prior=i*.18;
+ if(LOCATIONS_DATA[normalized]||racks.has(normalized))offer(normalized,prior,transcript,normalized);
+ for(const code of [...racks,...codes]){
+ const m=code.match(/^([A-Z])(\d+)(?:-([1-4])([A-Z]))?$/);if(!m||+m[2]>100)continue;
+ const [,a,n,l,b]=m;
+ const prefixes=voiceLetterAliases(a).flatMap(x=>numbers[+n].map(y=>x+y));
+ if(a==='B'&&n==='10')prefixes.push('bien');
+ const suffixes=l?numbers[+l].flatMap(x=>voiceLetterAliases(b).map(y=>x+y)):[''];
+ if(prefixes.some(x=>suffixes.some(y=>x+y===raw)))offer(code,prior+.35,transcript,normalized);
+ }
+ });
+ if(!results.size) alternatives.forEach((transcript,i)=>{const normalized=normalizeSpokenCode(transcript,lang);if(voiceClean(normalized).length<2)return;for(const m of findBestMatches(normalized))if(m.distance<=2)offer(m.code,2+m.distance+i*.18,transcript,normalized);});
+ return [...results.values()].sort((a,b)=>a.score-b.score||a.code.localeCompare(b.code)).slice(0,3);
+}
+function handleVoiceAlternatives(alternatives,lang){
+ hideError();suggestionBox.replaceChildren();locationInput.value='';
+ const matches=voiceRank(alternatives,lang);
+ if(!matches.length){showStatus('Heard: '+(alternatives[0]||''));showError('No reliable match. Please repeat the location code.');return;}
+ const best=matches[0];showStatus('Heard: '+best.transcript+'\nConverted: '+best.normalized);
+ if(best.score===0&&matches.length===1){processSpeech(best.transcript,lang);return;}
+ suggestionBox.style.display='block';suggestionBox.textContent='Confirm your location:';
+ for(const match of matches){const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent=match.code;button.onclick=()=>{locationInput.value=match.code;document.getElementById('wmSearch').value=match.code;suggestionBox.style.display='none';generateBtn.click();};suggestionBox.append(button);}
+}
+
 function processSpeech(transcript, language) {
     hideError();
 
@@ -2265,54 +2313,8 @@ micButton.addEventListener("click", () => {
     };
 
     recognition.onresult = event => {
-        let alternatives = [];
-
-        for (let i = 0; i < event.results[0].length; i++) {
-            alternatives.push(event.results[0][i].transcript);
-        }
-
-        const language = languageSelect.value;
-        let bestResult = null;
-        let bestDistance = Infinity;
-
-        for (const transcript of alternatives) {
-            const normalized = normalizeSpokenCode(transcript, language);
-
-            const aisleChildren = getAisleChildren(normalized);
-
-            if (
-                aisleChildren.standard.length ||
-                aisleChildren.special.length
-            ) {
-                bestResult = { transcript, normalized };
-                bestDistance = 0;
-                break;
-            }
-
-            if (
-                typeof LOCATIONS_DATA !== "undefined" &&
-                LOCATIONS_DATA[normalized]
-            ) {
-                bestResult = { transcript, normalized };
-                bestDistance = 0;
-                break;
-            }
-
-            const matches = findBestMatches(normalized);
-
-            if (!matches.length) continue;
-
-            if (matches[0].distance < bestDistance) {
-                bestDistance = matches[0].distance;
-                bestResult = { transcript, normalized };
-            }
-        }
-
-        if (bestResult) {
-            processSpeech(bestResult.transcript, language);
-        } else {
-            processSpeech(alternatives[0], language);
-        }
+        const alternatives = Array.from(event.results[event.resultIndex || 0], x => x.transcript);
+        handleVoiceAlternatives(alternatives, languageSelect.value);
     };
 
     recognition.onerror = event => {
