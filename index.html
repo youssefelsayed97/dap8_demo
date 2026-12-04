@@ -986,7 +986,7 @@ body #result{background:#0f1f367a!important;padding:18px!important;align-content
             <h3>6. Display and download QR codes</h3>
             <p>Select a yellow shelf button to open its QR code. Verify the location shown before using it. Press Download QR Code to save the image or Print QR Code to print it. Use Back to Map or the close button to return. The QR code is displayed in black on white.</p>
             <h3>7. Employee sign-in</h3>
-            <p>Browsing locations, damaged QR codes and repair history does not require sign-in. To report damage or mark a repair as fixed, the employee barcode scanner opens automatically if you are not signed in. After signing in, press the original action again to confirm it. Allow camera access and scan your registered employee barcode. Use Close to exit the scanner or Try again if scanning fails. A valid session lasts up to two hours. Use Logout when finished, especially on shared devices. If sign-in fails, contact the person responsible for registration.</p>
+            <p>Browsing locations, damaged QR codes and repair history does not require sign-in. To report damage or mark a repair as fixed, the employee barcode scanner opens automatically if you are not signed in. A green confirmation message indicates successful sign-in. Press the original action again to confirm it. Allow camera access and scan your registered employee barcode. Use Close to exit the scanner or Try again if scanning fails. A valid session lasts up to two hours. Use Logout when finished, especially on shared devices. If sign-in fails, contact the person responsible for registration.</p>
             <h3>8. Report a damaged QR code</h3>
             <p>Find the affected shelf, open its QR code and press Report as Damaged. Sign in first if requested. Check the shelf code and the confirmation message. The report appears in the active Damaged QR Codes list with its status, reporting time and employee name.</p>
             <h3>9. Replace a damaged label</h3>
@@ -1015,7 +1015,7 @@ body #result{background:#0f1f367a!important;padding:18px!important;align-content
             <h3>6. QR-Codes anzeigen und herunterladen</h3>
             <p>Wählen Sie einen gelben Lagerplatz aus, um seinen QR-Code zu öffnen. Prüfen Sie den angezeigten Lagerplatz. Mit Download QR Code speichern Sie das Bild; mit Print QR Code drucken Sie es. Mit Back to Map oder der Schließen-Schaltfläche kehren Sie zurück. Der QR-Code wird schwarz auf weiß angezeigt.</p>
             <h3>7. Mitarbeiteranmeldung</h3>
-            <p>Für die Suche, die Liste beschädigter QR-Codes und den Reparaturverlauf ist keine Anmeldung erforderlich. Zum Melden oder Abschließen einer Reparatur öffnet sich ohne Anmeldung automatisch der Barcode-Scanner. Drücken Sie nach der Anmeldung erneut die ursprüngliche Aktion, um sie zu bestätigen. Erlauben Sie den Kamerazugriff und scannen Sie Ihren registrierten Mitarbeiterausweis. Mit Close schließen Sie den Scanner; bei Problemen wählen Sie Try again. Eine gültige Sitzung dauert bis zu zwei Stunden. Melden Sie sich danach über Logout ab, besonders an gemeinsam genutzten Geräten. Bei Anmeldeproblemen wenden Sie sich an die zuständige Person.</p>
+            <p>Für die Suche, die Liste beschädigter QR-Codes und den Reparaturverlauf ist keine Anmeldung erforderlich. Zum Melden oder Abschließen einer Reparatur öffnet sich ohne Anmeldung automatisch der Barcode-Scanner. Eine grüne Bestätigung zeigt die erfolgreiche Anmeldung an. Drücken Sie erneut die ursprüngliche Aktion, um sie zu bestätigen. Erlauben Sie den Kamerazugriff und scannen Sie Ihren registrierten Mitarbeiterausweis. Mit Close schließen Sie den Scanner; bei Problemen wählen Sie Try again. Eine gültige Sitzung dauert bis zu zwei Stunden. Melden Sie sich danach über Logout ab, besonders an gemeinsam genutzten Geräten. Bei Anmeldeproblemen wenden Sie sich an die zuständige Person.</p>
             <h3>8. Beschädigten QR-Code melden</h3>
             <p>Suchen Sie den betroffenen Lagerplatz, öffnen Sie seinen QR-Code und drücken Sie Report as Damaged. Melden Sie sich gegebenenfalls zuerst an. Prüfen Sie den Lagerplatzcode und die Bestätigung. Die Meldung erscheint unter Damaged QR Codes mit Status, Meldezeit und Name der meldenden Person.</p>
             <h3>9. Beschädigtes Etikett ersetzen</h3>
@@ -1131,7 +1131,11 @@ async function startEmployeeScanner() {
                 setEmployeeSession(data);
                 employeeUI.Message.textContent = "Signed in successfully.";
                 closeInlineLogin();
-                if(damagedRequestMessage.textContent.includes("Please scan")) damagedRequestMessage.textContent="Signed in. Press the action button to continue.";
+                if(damagedRequestMessage.textContent.includes("Please scan")) {
+                    damagedRequestMessage.className = "success";
+                    damagedRequestMessage.style.display = "block";
+                    damagedRequestMessage.textContent = "✓ Successfully signed in! You can now continue with your action.";
+                }
             } catch (error) {
                 employeeUI.Message.textContent = error.message;
             } finally {
