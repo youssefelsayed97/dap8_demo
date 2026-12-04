@@ -861,7 +861,7 @@ body #closeAisleMapBtn,body #dashClose,body #dashRefresh{display:inline-flex!imp
 body #dashRefresh{margin-top:8px!important;}
 @media(min-width:768px){body #openAisleMapBtn,body #openDashboard{min-height:48px!important;padding:8px 12px!important;font-size:14px!important;}body #openAisleMapBtn span,body #openDashboard span{font-size:11px!important;}body .wm-tools>button{flex:0 0 auto;}body #wmFind{width:36px!important;min-height:36px!important;height:36px!important;padding:7px!important;}body .dash-head h2{font-size:22px;}}
 </style>
-<style>#employeeLoginDialog{width:min(92vw,420px);border:0;border-radius:14px;padding:18px;color:#12304b;box-shadow:0 12px 40px #0004}#employeeLoginDialog::backdrop{background:#10243a99}#employeeLoginDialog button{margin:8px 0;width:100%}#employeeLoginDialog video{max-height:48vh;object-fit:contain}</style></head>
+<style>#employeeLoginDialog{width:min(92vw,420px);border:0;border-radius:14px;padding:18px;color:#12304b;box-shadow:0 12px 40px #0004}#employeeLoginDialog::backdrop{background:#10243a99}#employeeLoginDialog button{margin:8px 0;width:100%}#employeeLoginDialog video{max-height:48vh;object-fit:contain}</style><style>#employeeLoginDialog{box-sizing:border-box;width:min(90vw,360px)!important;padding:14px!important;border:0!important;border-radius:14px!important;background:white;color:#12304b;box-shadow:0 12px 40px #0004}#employeeLoginDialog h2{font-size:17px!important;margin:0 0 12px!important;text-align:left}#employeeLoginDialog video{width:100%;max-height:40vh!important;object-fit:contain;background:#101820;border-radius:9px;display:block}#employeeLoginDialog button{width:auto!important;min-height:32px!important;padding:6px 12px!important;font-size:12px!important;margin:0!important;border-radius:7px!important;box-shadow:none!important}#employeeLoginDialog .loginActions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}#employeeLoginDialog #employeeLoginClose{background:#edf1f5!important;color:#334155!important;border:0!important}#employeeLoginDialog #employeeLoginRetry{background:#e1efff!important;color:#1765a8!important;border:0!important}#employeeLoginDialog #employeeLoginRetry[hidden]{display:none!important}#employeeLoginDialog #employeeCancel{display:none!important}#employeeLoginDialog #employeeMessage,#employeeLoginDialog #repairLoginStatus{font-size:12px!important;line-height:1.4;margin:8px 0!important;color:#475569} </style></head>
 
 <body>
 <header class="topbar">
@@ -887,7 +887,7 @@ body #dashRefresh{margin-top:8px!important;}
         <p id="employeeMessage" role="status"></p>
     </section>
 
-<dialog id="employeeLoginDialog"><h2>Scan Employee ID</h2><div id="employeeLoginContent"></div><button type="button" id="employeeLoginRetry">Open camera</button><button type="button" id="employeeLoginClose">Cancel</button></dialog><section class="home-search"><h2>Find a location</h2><label for="locationInput">Location code / rack</label>    <input
+<dialog id="employeeLoginDialog"><h2>Scan Employee ID</h2><div id="employeeLoginContent"></div><div class="loginActions"><button type="button" id="employeeLoginRetry">Try again</button><button type="button" id="employeeLoginClose">Close</button></div></dialog><section class="home-search"><h2>Find a location</h2><label for="locationInput">Location code / rack</label>    <input
         id="locationInput"
         type="text"
         placeholder="Example: A10 or A10-3B"
@@ -977,11 +977,11 @@ body #dashRefresh{margin-top:8px!important;}
             <h3>6. Display and download QR codes</h3>
             <p>Select a yellow shelf button to open its QR code. Verify the location shown before using it. Press Download QR Code to save the image. Use Back to Map or the close button to return; Reset clears the current selection.</p>
             <h3>7. Employee sign-in</h3>
-            <p>Browsing locations, damaged QR codes and repair history does not require sign-in. To report damage or mark a repair as fixed, the employee barcode scanner opens automatically if you are not signed in. After signing in, press the original action again to confirm it. Allow camera access and scan your registered employee barcode. A valid session lasts up to two hours. Use Logout when finished, especially on shared devices. If sign-in fails, contact the person responsible for registration.</p>
+            <p>Browsing locations, damaged QR codes and repair history does not require sign-in. To report damage or mark a repair as fixed, the employee barcode scanner opens automatically if you are not signed in. After signing in, press the original action again to confirm it. Allow camera access and scan your registered employee barcode. Use Close to exit the scanner or Try again if scanning fails. A valid session lasts up to two hours. Use Logout when finished, especially on shared devices. If sign-in fails, contact the person responsible for registration.</p>
             <h3>8. Report a damaged QR code</h3>
             <p>Find the affected shelf, open its QR code and press Report as Damaged. Sign in first if requested. Check the shelf code and the confirmation message. The report appears in the active Damaged QR Codes list with its status, reporting time and employee name.</p>
             <h3>9. Replace a damaged label</h3>
-            <p>Open Damaged QR Codes and locate the report. Use Refresh list if needed. Press Show QR Code, verify the shelf, then use Download QR Code or Print QR Code. Follow the approved workplace procedure to replace and verify the physical label. Only after the repair is complete, press Mark as Fixed while signed in. The completed report moves to History.</p>
+            <p>Open Damaged QR Codes and locate the report. Use Refresh list if needed. Press Show QR Code, verify the shelf, then use Download QR Code or Print QR Code. Follow the approved workplace procedure to replace and verify the physical label. Only after the repair is complete, press Mark as Fixed while signed in. You can also open a pending shelf QR directly from the map or search results and use Mark as Fixed there. The action button reflects the current report status. The completed report moves to History.</p>
             <h3>10. Repair History</h3>
             <p>Open Damaged QR Codes and select History. Completed repairs can be viewed without signing in. The history shows the reporting and fixing employee names and recorded times, without displaying employee ID numbers. Use Refresh list to update the view.</p>
             <h3>11. Damaged QR counter</h3>
@@ -1006,11 +1006,11 @@ body #dashRefresh{margin-top:8px!important;}
             <h3>6. QR-Codes anzeigen und herunterladen</h3>
             <p>Wählen Sie einen gelben Lagerplatz aus, um seinen QR-Code zu öffnen. Prüfen Sie den angezeigten Lagerplatz. Mit Download QR Code speichern Sie das Bild. Mit Back to Map oder der Schließen-Schaltfläche kehren Sie zurück; Reset setzt die aktuelle Auswahl zurück.</p>
             <h3>7. Mitarbeiteranmeldung</h3>
-            <p>Für die Suche, die Liste beschädigter QR-Codes und den Reparaturverlauf ist keine Anmeldung erforderlich. Zum Melden oder Abschließen einer Reparatur öffnet sich ohne Anmeldung automatisch der Barcode-Scanner. Drücken Sie nach der Anmeldung erneut die ursprüngliche Aktion, um sie zu bestätigen. Erlauben Sie den Kamerazugriff und scannen Sie Ihren registrierten Mitarbeiterausweis. Eine gültige Sitzung dauert bis zu zwei Stunden. Melden Sie sich danach über Logout ab, besonders an gemeinsam genutzten Geräten. Bei Anmeldeproblemen wenden Sie sich an die zuständige Person.</p>
+            <p>Für die Suche, die Liste beschädigter QR-Codes und den Reparaturverlauf ist keine Anmeldung erforderlich. Zum Melden oder Abschließen einer Reparatur öffnet sich ohne Anmeldung automatisch der Barcode-Scanner. Drücken Sie nach der Anmeldung erneut die ursprüngliche Aktion, um sie zu bestätigen. Erlauben Sie den Kamerazugriff und scannen Sie Ihren registrierten Mitarbeiterausweis. Mit Close schließen Sie den Scanner; bei Problemen wählen Sie Try again. Eine gültige Sitzung dauert bis zu zwei Stunden. Melden Sie sich danach über Logout ab, besonders an gemeinsam genutzten Geräten. Bei Anmeldeproblemen wenden Sie sich an die zuständige Person.</p>
             <h3>8. Beschädigten QR-Code melden</h3>
             <p>Suchen Sie den betroffenen Lagerplatz, öffnen Sie seinen QR-Code und drücken Sie Report as Damaged. Melden Sie sich gegebenenfalls zuerst an. Prüfen Sie den Lagerplatzcode und die Bestätigung. Die Meldung erscheint unter Damaged QR Codes mit Status, Meldezeit und Name der meldenden Person.</p>
             <h3>9. Beschädigtes Etikett ersetzen</h3>
-            <p>Öffnen Sie Damaged QR Codes und suchen Sie die Meldung. Aktualisieren Sie bei Bedarf mit Refresh list. Drücken Sie Show QR Code, prüfen Sie den Lagerplatz und wählen Sie Download QR Code oder Print QR Code. Ersetzen und prüfen Sie das Etikett gemäß den freigegebenen betrieblichen Vorgaben. Drücken Sie erst nach abgeschlossener Reparatur und mit gültiger Anmeldung Mark as Fixed. Die Meldung wird in den Verlauf übernommen.</p>
+            <p>Öffnen Sie Damaged QR Codes und suchen Sie die Meldung. Aktualisieren Sie bei Bedarf mit Refresh list. Drücken Sie Show QR Code, prüfen Sie den Lagerplatz und wählen Sie Download QR Code oder Print QR Code. Ersetzen und prüfen Sie das Etikett gemäß den freigegebenen betrieblichen Vorgaben. Drücken Sie erst nach abgeschlossener Reparatur und mit gültiger Anmeldung Mark as Fixed. Die Meldung wird in den Verlauf übernommen. Sie können einen gemeldeten QR-Code auch direkt über die Lagerkarte oder Suche öffnen und dort Mark as Fixed wählen. Die Schaltfläche richtet sich nach dem aktuellen Meldestatus.</p>
             <h3>10. Reparaturverlauf</h3>
             <p>Öffnen Sie Damaged QR Codes und wählen Sie History. Abgeschlossene Reparaturen können ohne Anmeldung angesehen werden. Der Verlauf zeigt die Namen der meldenden und reparierenden Personen sowie die erfassten Zeiten, jedoch keine Mitarbeiternummern. Mit Refresh list aktualisieren Sie die Ansicht.</p>
             <h3>11. Zähler für beschädigte QR-Codes</h3>
@@ -1122,7 +1122,7 @@ async function startEmployeeScanner() {
                 setEmployeeSession(data);
                 employeeUI.Message.textContent = "Signed in successfully.";
                 closeInlineLogin();
-                if(damagedRequestMessage.textContent.includes("Please scan")) damagedRequestMessage.textContent="Signed in. Press Report as Damaged to submit.";
+                if(damagedRequestMessage.textContent.includes("Please scan")) damagedRequestMessage.textContent="Signed in. Press the action button to continue.";
             } catch (error) {
                 employeeUI.Message.textContent = error.message;
             } finally {
@@ -1178,46 +1178,50 @@ async function restoreEmployeeSession(){
 setInterval(updateEmployeeUI,1000);
 restoreEmployeeSession();
 
-requestDamagedQrBtn.addEventListener("click", async () => {
+let qrActionBusy = false;
+let qrStatusSequence = 0;
+function pendingQr(shelf) {
+    return (damageRows || []).find(r => String(r.shelf_id).toUpperCase() === shelf && r.status !== 'Replaced');
+}
+async function updateQrAction() {
+    const seq = ++qrStatusSequence, shelf = currentQrShelfId;
+    requestDamagedQrBtn.disabled = true;
+    requestDamagedQrBtn.textContent = 'Checking status…';
+    await refreshDamage();
+    if (seq !== qrStatusSequence || shelf !== currentQrShelfId) return;
+    requestDamagedQrBtn.textContent = damageError ? 'Retry status check' : pendingQr(shelf) ? '✓ Mark as Fixed' : '⚠️ Report as Damaged';
+    requestDamagedQrBtn.disabled = qrActionBusy;
+}
+requestDamagedQrBtn.addEventListener('click', async () => {
+    if (qrActionBusy || !currentQrShelfId || !currentQrUuid) return;
+    if (damageError) { await updateQrAction(); return; }
     updateEmployeeUI();
     if (!employeeSession || employeeBusy) {
-        damagedRequestMessage.className = "failure";
-        damagedRequestMessage.style.display = "block";
-        damagedRequestMessage.textContent = "Please scan your Employee ID first.";
-        openInlineLogin();
-        return;
+        damagedRequestMessage.className = 'failure';
+        damagedRequestMessage.style.display = 'block';
+        damagedRequestMessage.textContent = 'Please scan your Employee ID first.';
+        openInlineLogin(); return;
     }
-    const reportToken = employeeSession.session_token;
-    if (!currentQrShelfId || !currentQrUuid) {
-        damagedRequestMessage.className = "failure";
-        damagedRequestMessage.textContent = "Generate a shelf QR code first.";
-        return;
-    }
-    requestDamagedQrBtn.disabled = true;
-    requestDamagedQrBtn.textContent = "Sending request...";
-    damagedRequestMessage.className = "";
-    damagedRequestMessage.style.display = "none";
+    const shelf = currentQrShelfId, uuid = currentQrUuid, token = employeeSession.session_token;
+    const existing = pendingQr(shelf);
+    if (existing && !confirm('Confirm that the physical QR label for '+shelf+' has been replaced and verified.')) return;
+    qrActionBusy = true; requestDamagedQrBtn.disabled = true;
+    requestDamagedQrBtn.textContent = 'Saving…';
     try {
-        const response = await fetch(DAMAGED_QR_FUNCTION_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "report", shelf_id: currentQrShelfId, qr_id: String(currentQrUuid), session_token: reportToken })
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) { if(response.status === 401 && employeeSession?.session_token === reportToken) setEmployeeSession(null); throw new Error(result.error || "Could not save the request."); }
-        damagedRequestMessage.style.display = "block";
-        damagedRequestMessage.className = "success";
-        damagedRequestMessage.textContent = "✓ Request saved. The damaged sticker is now listed in Damaged QR Codes.";
-        requestDamagedQrBtn.textContent = "✓ Request Submitted";
-        requestDamagedQrBtn.disabled = true;
-    } catch (error) {
-        damagedRequestMessage.className = "failure";
-        damagedRequestMessage.style.display = "block";
-        damagedRequestMessage.textContent = "Could not submit the request. Please try again. " + error.message;
-        requestDamagedQrBtn.disabled = false;
-        requestDamagedQrBtn.textContent = "⚠️ Report as Damaged";
-        if(!employeeSession) openInlineLogin();
-    }
+        await refreshDamage();
+        if (damageError) throw Error('Could not verify current status. Please retry.');
+        const latest = pendingQr(shelf);
+        if (Boolean(latest) !== Boolean(existing) || (latest && latest.id !== existing.id)) throw Error('Status changed. Please review and try again.');
+        await employeeApi(existing ? {action:'resolve',id:existing.id,session_token:token} : {action:'report',shelf_id:shelf,qr_id:String(uuid),session_token:token});
+        if (currentQrShelfId === shelf) {
+            damagedRequestMessage.className = 'success';
+            damagedRequestMessage.textContent = existing ? '✓ Marked as fixed.' : '✓ Damage report saved.';
+            damagedRequestMessage.style.display = 'block';
+        }
+    } catch(error) {
+        if(error.status===401 && employeeSession?.session_token===token) setEmployeeSession(null);
+        if(currentQrShelfId===shelf){damagedRequestMessage.className='failure';damagedRequestMessage.textContent=error.message;damagedRequestMessage.style.display='block';if(!employeeSession)openInlineLogin();}
+    } finally { qrActionBusy=false; await updateQrAction(); }
 });
 
 const locationsGrid = document.getElementById("locationsGrid");
@@ -2197,8 +2201,7 @@ function generateLocationQR(location, fromGrid = false) {
     const uuid = LOCATIONS_DATA[location];
     currentQrShelfId = location;
     currentQrUuid = uuid;
-    requestDamagedQrBtn.disabled = false;
-    requestDamagedQrBtn.textContent = "⚠️ Report as Damaged";
+    updateQrAction();
     damagedRequestMessage.className = "";
     damagedRequestMessage.textContent = "";
     damagedRequestMessage.style.display = "none";
@@ -2698,5 +2701,5 @@ document.getElementById('openDashboard').onclick=()=>{dashPanel.hidden=false;ref
 setInterval(()=>{if(document.hidden)return;if(!dashPanel.hidden)refreshDashboard();else if(aisleMapSection.style.display==='block')refreshDamage();},30000);
 window.addEventListener('focus',()=>{if(!dashPanel.hidden)refreshDashboard();else if(aisleMapSection.style.display==='block')refreshDamage();});
 </script>
-</body>
+<script>(()=>{const d=document.getElementById('employeeLoginDialog'),r=document.getElementById('employeeLoginRetry'),s=document.getElementById('employeeMessage');function sync(){const t=s.textContent.trim();r.hidden=!t||/Starting camera|Point the camera|Signed in successfully/i.test(t);}new MutationObserver(sync).observe(s,{childList:true,subtree:true,characterData:true});new MutationObserver(sync).observe(d,{attributes:true,attributeFilter:['open']});sync();})();</script></body>
 </html>
