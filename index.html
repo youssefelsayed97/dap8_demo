@@ -816,7 +816,27 @@ body .home-link{padding:13px!important;margin:0 0 10px!important;font-size:15px!
 body #aisleMapSection{font-size:14px!important}body #wmDetail h3{font-size:19px!important;margin:0 0 10px!important}body .qr-sheet h2{font-size:19px!important}body .qr-sheet button{font-size:14px!important;min-height:42px!important}body .qr-sheet #qrClose{min-height:36px!important}body [hidden]{display:none!important}
 </style>
 <style>body .home-search .voice-switch-row{display:flex;justify-content:flex-start;direction:ltr;margin:10px 0 5px}body .home-search .voice-switch{display:flex;width:100px;border:1px solid #d6e8fa;border-radius:8px;padding:2px;gap:2px;background:#eaf4ff}body .home-search .voice-switch button{flex:1;width:auto!important;min-height:26px!important;height:26px!important;margin:0!important;padding:2px 6px!important;border:0!important;border-radius:5px!important;background:transparent!important;color:#12304b!important;font-size:12px!important;box-shadow:none!important}body .home-search .voice-switch button[aria-pressed="true"]{background:#1677b8!important;color:white!important}body .home-search #language[hidden]{display:none!important}body .home-search .primary-actions{direction:ltr}body .home-search .primary-actions #micButton{grid-column:1;grid-row:1}body .home-search .primary-actions #scanButton{grid-column:2;grid-row:1}body .home-search .action-symbol{display:block;width:26px;height:26px;flex-shrink:0;color:#1677b8}</style>
-<style>body #wmMap{max-height:70vh;max-height:70dvh}body #aisleMapSection{padding-top:10px!important}.wm-tools{display:flex;gap:6px;align-items:center;margin:0 0 8px}.wm-tools button{display:flex;align-items:center;justify-content:center;gap:5px;width:auto!important;min-height:34px!important;margin:0!important;padding:5px 9px!important;border:1px solid #d6e8fa!important;background:#eaf4ff!important;color:#12304b!important;border-radius:8px!important;font-size:12px!important;box-shadow:none!important}.wm-tools>button{flex:1}.wm-tools svg{width:18px;height:18px;color:#1677b8}.wm-lang{display:flex;gap:2px}.wm-lang button[aria-pressed=true]{background:#1677b8!important;color:white!important}.map-search{margin:8px 0}.map-search #wmFind{display:grid;place-items:center;min-height:40px;padding:8px}.wm-tools #wmMic.listening{background:#fee2e2!important}#wmFeedback:empty{display:none}#wmFeedback{font-size:12px;margin-bottom:6px}#scannerSection.wm-camera{position:fixed;inset:10px;z-index:1150;overflow:auto;background:white;margin:0;padding:12px}#wmFeedback #suggestion button{font-size:12px;min-height:32px}</style></head>
+<style>body #wmMap{max-height:70vh;max-height:70dvh}body #aisleMapSection{padding-top:10px!important}.wm-tools{display:flex;gap:6px;align-items:center;margin:0 0 8px}.wm-tools button{display:flex;align-items:center;justify-content:center;gap:5px;width:auto!important;min-height:34px!important;margin:0!important;padding:5px 9px!important;border:1px solid #d6e8fa!important;background:#eaf4ff!important;color:#12304b!important;border-radius:8px!important;font-size:12px!important;box-shadow:none!important}.wm-tools>button{flex:1}.wm-tools svg{width:18px;height:18px;color:#1677b8}.wm-lang{display:flex;gap:2px}.wm-lang button[aria-pressed=true]{background:#1677b8!important;color:white!important}.map-search{margin:8px 0}.map-search #wmFind{display:grid;place-items:center;min-height:40px;padding:8px}.wm-tools #wmMic.listening{background:#fee2e2!important}#wmFeedback:empty{display:none}#wmFeedback{font-size:12px;margin-bottom:6px}#scannerSection.wm-camera{position:fixed;inset:10px;z-index:1150;overflow:auto;background:white;margin:0;padding:12px}#wmFeedback #suggestion button{font-size:12px;min-height:32px}</style>
+<style>
+.wmParcel{left:50%;transform:translateX(-50%);box-sizing:border-box;box-shadow:0 2px 3px #0006;overflow:hidden}
+.wmParcel.box-small{width:53%;height:17px;background:#d3a66e}
+.wmParcel.box-large{width:86%;height:34px;background:#b98448}
+.wmParcel.box-long{width:58%;height:42px;background:#c69b65}
+.wmParcel.envelope{width:79%;height:20px;background:#e8c78d;border-color:#a88b58;border-radius:2px}
+.wmParcel.envelope:after{left:0;top:0;width:100%;height:55%;background:#c9a56d;clip-path:polygon(0 0,100% 0,50% 100%)}
+.wmParcel.mailer{width:80%;height:27px;background:#e5e7eb;border-color:#9ca3af;border-radius:5px 3px 6px 3px}
+.wmParcel.mailer:after{left:18%;top:25%;width:64%;height:40%;background:white;border:1px solid #cbd5e1;box-sizing:border-box}
+.wmParcel.mailer-gray{background:#9ca3af;border-color:#64748b}
+@media(prefers-reduced-motion:reduce){.wmParcel:nth-child(1){top:10%}.wmParcel:nth-child(2){top:35%}.wmParcel:nth-child(3){top:60%}.wmParcel:nth-child(4){top:85%}}
+</style>
+<style>
+body #aisleMapSection{padding:10px 8px 16px!important;}
+body #wmMap{max-height:82vh;max-height:82dvh;padding:6px;gap:8px;}
+#wmMap .wmRacks{grid-auto-rows:auto;align-content:start;gap:3px;}
+#wmMap .wmCrossWalk{height:20px;display:grid;place-items:center;background:#fff;border-radius:3px;color:#64748b;font-size:9px;white-space:nowrap;}
+#wmMap .wmRackEmpty{height:30px;}
+@media(max-width:600px){#wmMap .wmPair{flex:0 0 calc(100% - 2px);min-width:0;}#wmMap .wmLanes{grid-template-columns:16px minmax(0,1fr) 34px minmax(0,1fr) 16px;}#wmMap{scroll-snap-type:x proximity;}#wmMap .wmPair{scroll-snap-align:start;}}
+</style></head>
 
 <body>
 <header class="topbar">
@@ -1681,8 +1701,8 @@ function showAisleMap(query='') {
  const button=map.querySelector('[data-rack="'+rack+'"]');if(button){map.scrollLeft=Math.max(0,button.offsetLeft-map.offsetLeft-map.clientWidth/2);map.scrollTop=Math.max(0,button.offsetTop-map.offsetTop-map.clientHeight/2);}
  detail.scrollIntoView({behavior:'smooth',block:'nearest'});
  }
- function row(prefix,lo,hi,parent){const col=wmEl('wmRacks',parent);for(let n=lo;n<=hi;n++){const k=prefix+n;if(!racks.has(k))continue;const b=wmEl('wmRack',col,'button');b.type='button';b.textContent=k;b.dataset.rack=k;b.onclick=()=>select(k);}}
- for(const [a,b] of [['A','A'],['B','C'],['D','D']]){const p=wmEl('wmPair',map);wmEl('wmHeading',p).textContent=a===b?'Zone '+a:'Zones B / C';const lanes=wmEl('wmLanes',p);wmEl('wmWalk',lanes).textContent='Walking aisle';row(a,1,26,lanes);const belt=wmEl('wmBelt',lanes);for(let i=0;i<4;i++){const parcel=wmEl('wmParcel',belt);parcel.style.animationDelay=(-i*3)+'s';}row(b,27,52,lanes);wmEl('wmWalk',lanes).textContent='Walking aisle';}
+ function row(prefix,lo,hi,parent){const col=wmEl('wmRacks',parent);for(let n=lo;n<=hi;n++){const k=prefix+n;if(racks.has(k)){const b=wmEl('wmRack',col,'button');b.type='button';b.textContent=k;b.dataset.rack=k;b.onclick=()=>select(k);}else{wmEl('wmRackEmpty',col);}if(n%2===1){const walk=wmEl('wmCrossWalk',col);walk.textContent='Walkway';}}}
+ for(const [a,b] of [['A','A'],['B','C'],['D','D']]){const p=wmEl('wmPair',map);wmEl('wmHeading',p).textContent=a===b?'Zone '+a:'Zones B / C';const lanes=wmEl('wmLanes',p);wmEl('wmWalk',lanes).textContent='Walking aisle';row(a,1,26,lanes);const belt=wmEl('wmBelt',lanes);for(let i=0;i<4;i++){const parcel=wmEl('wmParcel',belt);const types=['box-small','envelope','box-large','mailer','box-long','mailer mailer-gray'];parcel.classList.add(...types[(i+(['A','B','D'].indexOf(a)*2))%types.length].split(' '));parcel.setAttribute('aria-hidden','true');parcel.style.animationDelay=(-i*3)+'s';}row(b,27,52,lanes);wmEl('wmWalk',lanes).textContent='Walking aisle';}
  locationsGrid.style.display='none';resultBox.style.display='none';aisleMapSection.style.display='block';document.getElementById('wmSearch').value=query;if(match)select(match[1],match[2]?query:'');else aisleMapSection.scrollIntoView({behavior:'smooth',block:'start'});return true;
 }
 openAisleMapBtn.addEventListener("click", showAisleMap);
@@ -2173,6 +2193,29 @@ function germanVoiceVariants(n){
 }
 const deVoiceLetters={A:'ah',B:'be beh',C:'ce ze tse tze',D:'de deh',E:'eh',F:'ef eff',G:'ge geh',H:'ha hah',I:'ih',J:'jot jott',K:'ka kah',L:'el ell',M:'em emm',N:'en enn',O:'oh',P:'pe peh',Q:'ku kuh',R:'er err',S:'es ess',T:'te teh',U:'uh',V:'vau fau',W:'we weh',X:'iks ix',Y:'ypsilon üpsilon',Z:'zet zett tsett'};
 function voiceLetterAliases(c,lang){return [...new Set([c.toLowerCase(),...(voiceLetters[c]||'').split(' '),...(lang==='de-DE'?(deVoiceLetters[c]||'').split(' '):[])].filter(Boolean).map(voiceClean))];}
+function voiceRank(alternatives,lang){
+ if(typeof LOCATIONS_DATA==='undefined')return [];
+ const codes=Object.keys(LOCATIONS_DATA), racks=new Set();
+ for(const c of codes){const m=c.match(/^[A-Z]\d+/);if(m)racks.add(m[0]);}
+ const results=new Map();
+ const numbers=Array.from({length:101},(_,n)=>voiceNumberAliases(n,lang));
+ function offer(code,score,transcript,normalized){const old=results.get(code);if(!old||score<old.score)results.set(code,{code,score,transcript,normalized});}
+ alternatives.forEach((transcript,i)=>{
+ const normalized=normalizeSpokenCode(transcript,lang), raw=voiceClean(transcript.replace(/\b(dash|hyphen|minus|strich|bindestrich|trennstrich)\b/gi,''));
+ const prior=i*.18;
+ if(LOCATIONS_DATA[normalized]||racks.has(normalized))offer(normalized,prior,transcript,normalized);
+ for(const code of [...racks,...codes]){
+ const m=code.match(/^([A-Z])(\d+)(?:-([1-4])([A-Z]))?$/);if(!m||+m[2]>100)continue;
+ const [,a,n,l,b]=m;
+ const prefixes=voiceLetterAliases(a,lang).flatMap(x=>numbers[+n].map(y=>x+y));
+ if(a==='B'&&n==='10')prefixes.push('bien');
+ const suffixes=l?numbers[+l].flatMap(x=>voiceLetterAliases(b,lang).map(y=>x+y)):[''];
+ if(prefixes.some(x=>suffixes.some(y=>x+y===raw)))offer(code,prior+.35,transcript,normalized);
+ }
+ });
+ if(!results.size) alternatives.forEach((transcript,i)=>{const normalized=normalizeSpokenCode(transcript,lang);if(voiceClean(normalized).length<2)return;for(const m of findBestMatches(normalized))if(m.distance<=2)offer(m.code,2+m.distance+i*.18,transcript,normalized);});
+ return [...results.values()].sort((a,b)=>a.score-b.score||a.code.localeCompare(b.code)).slice(0,3);
+}
 // Phonetic keys for German and English, used only for suggestions.
 function voicePhonetic(value, lang) {
  let x=voiceClean(value);
@@ -2184,7 +2227,7 @@ function voicePhonetic(value, lang) {
  x=x.replace(/^kn|^gn|^pn/g,'n').replace(/ph/g,'f').replace(/ght/g,'t').replace(/ck/g,'k').replace(/qu/g,'k').replace(/c(?=[eiy])/g,'s').replace(/c/g,'k').replace(/dg/g,'j').replace(/ee|ea/g,'i').replace(/oo/g,'u').replace(/(.)\1+/g,'$1');
  return x.charAt(0)+x.slice(1).replace(/[aeiouyh]/g,'');
 }
-function voiceRank(alternatives,lang){
+function voicePhoneticRank(alternatives,lang){
  if(typeof LOCATIONS_DATA==='undefined')return [];
  const codes=Object.keys(LOCATIONS_DATA), racks=new Set();
  for(const c of codes){const m=c.match(/^[A-Z]\d+/);if(m)racks.add(m[0]);}
@@ -2219,10 +2262,14 @@ function voiceRank(alternatives,lang){
 }
 function handleVoiceAlternatives(alternatives,lang){
  hideError();suggestionBox.replaceChildren();locationInput.value='';
- const matches=voiceRank(alternatives,lang);
+ let matches=voiceRank(alternatives,lang);
+ if(!matches.length || matches[0].score>=4){
+   const fallback=voicePhoneticRank(alternatives.slice(0,5),lang);
+   if(fallback.length) matches=fallback;
+ }
  if(!matches.length){showStatus('Heard: '+(alternatives[0]||''));showError('No reliable match. Please repeat the location code.');return;}
  const best=matches[0];showStatus('Heard: '+best.transcript+'\nConverted: '+best.normalized);
- if(best.score===0&&matches.length===1&&best.transcript.trim().toUpperCase()===best.code){processSpeech(best.transcript,lang);return;}
+ if(best.score===0&&matches.length===1){processSpeech(best.transcript,lang);return;}
  suggestionBox.style.display='block';suggestionBox.textContent='Confirm your location:';
  for(const match of matches){const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent=match.code;button.onclick=()=>{locationInput.value=match.code;document.getElementById('wmSearch').value=match.code;suggestionBox.style.display='none';generateBtn.click();};suggestionBox.append(button);}
 }
