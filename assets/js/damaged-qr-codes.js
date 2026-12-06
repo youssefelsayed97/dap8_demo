@@ -190,6 +190,7 @@ function makeRequestCard(row) {
   actions.append(showBtn, removeBtn);
   card.append(info, actions);
 
+  window.dap8BulkAttach?.(card,row);
   return card;
 }
 
@@ -197,6 +198,7 @@ async function loadRequests() {
   refreshBtn.disabled = true;
   refreshBtn.textContent = "Loading…";
 
+  window.dap8BulkReset?.();
   listEl.replaceChildren();
   showNotice("Loading requests…");
 
