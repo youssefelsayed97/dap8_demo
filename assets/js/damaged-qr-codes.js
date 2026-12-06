@@ -61,6 +61,7 @@ function showNotice(message, type = "") {
   noticeEl.style.display = "block";
 }
 
+let activePrintRow=null;
 function showQRCode(row) {
   if (!row.qr_id) {
     showNotice(
@@ -89,6 +90,7 @@ function showQRCode(row) {
     correctLevel: QRCode.CorrectLevel.H
   });
 
+  activePrintRow=row;
   qrModal.classList.add("open");
 }
 
@@ -98,7 +100,7 @@ function closeQRCode() {
 }
 
 document.getElementById("downloadQr").addEventListener("click",()=>{const canvas=qrHolder.querySelector("canvas");const img=qrHolder.querySelector("img");if(!canvas&&!img)return;const source=canvas||img;const output=document.createElement("canvas");output.width=source.width+32;output.height=source.height+32;const ctx=output.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,output.width,output.height);ctx.drawImage(source,16,16);const a=document.createElement("a");a.download=qrTitle.textContent.replace(/[^a-zA-Z0-9-]+/g,"_")+".png";a.href=output.toDataURL("image/png");a.click();});
-document.getElementById("printQr").addEventListener("click",()=>window.print());
+document.getElementById("printQr").addEventListener("click",()=>{if(activePrintRow)window.dap8PrintSingle(activePrintRow);});
 document.getElementById("closeQr").addEventListener("click", closeQRCode);
 
 qrModal.addEventListener("click", (event) => {
