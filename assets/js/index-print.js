@@ -1,1 +1,1 @@
-document.getElementById("printLocationQr").addEventListener("click",()=>{document.body.classList.add("print-location-qr");try{window.print()}finally{document.body.classList.remove("print-location-qr")}});
+document.getElementById("printLocationQr").addEventListener("click",()=>{if(currentQrShelfId&&currentQrUuid)window.dap8PrintSingle({shelf_id:currentQrShelfId,qr_id:currentQrUuid});});
