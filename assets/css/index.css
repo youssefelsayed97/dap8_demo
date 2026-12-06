@@ -795,7 +795,25 @@ body{margin:0!important;padding:0!important;font:15px/1.45 system-ui,Arial,sans-
 body .topbar{position:relative!important;display:flex!important;align-items:center!important;justify-content:space-between!important;background:transparent!important;box-shadow:none!important;border:0!important;width:min(100% - 28px,620px)!important;margin:16px auto 0!important;padding:0!important;min-height:0!important;gap:8px!important}
 body .topbar-brand{display:flex!important;align-items:center!important;gap:10px!important;color:#12304b!important;font-size:23px!important;line-height:1.15!important;letter-spacing:0!important} .brand-copy small{display:block;font-size:11px;font-weight:500;color:#64748b;margin-top:4px;letter-spacing:0}
 body .brand-cube{display:grid!important;place-items:center!important;width:44px!important;height:44px!important;background:#12304b!important;border-radius:10px!important;font-size:24px!important;padding:0!important;margin:0!important}
-body #openHelpBtn{background:white!important;color:#12304b!important;border:1px solid #dce5ee!important;border-radius:10px!important;font-size:12px!important;padding:8px!important;min-height:36px!important;box-shadow:none!important;width:auto!important;margin:0!important}
+body #openHelpBtn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #dce5ee;
+  border-radius: 10px;
+  background: #fff;
+  color: #12304b;
+  box-shadow: none;
+}
+
+#openHelpBtn svg { width: 21px; height: 21px; }
+body #openHelpBtn:hover { background: #eaf4ff; border-color: #b9d9f4; }
+#openHelpBtn:focus-visible { outline: 2px solid #1677b8; outline-offset: 3px; }
 body .container{width:min(100% - 28px,620px)!important;margin:14px auto!important;padding:0!important;background:transparent!important;box-shadow:none!important;border:0!important}
 .hero-brand,.tagline,.tagline-accent{display:none!important}
 body #employeePanel{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:12px!important;margin:0 0 12px!important;border-radius:12px!important}

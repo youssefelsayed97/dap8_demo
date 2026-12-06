@@ -18,7 +18,12 @@
     <div class="topbar-brand"><span class="brand-cube">📦</span><span class="brand-copy">DAP8<small>Warehouse Location Assistant</small></span></div>
     <div class="topbar-actions">
         <a class="damaged-nav" href="damaged-qr-codes.html">⚠️ Damaged QR Codes</a>
-        <button class="help-open" id="openHelpBtn" type="button">📖 Help / Hilfe</button>
+        <button id="openHelpBtn" type="button" aria-label="Help / Hilfe" title="Help / Hilfe" aria-haspopup="dialog" aria-controls="helpOverlay">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M9.3 9a2.8 2.8 0 0 1 5.4 1c0 1.8-2.7 2.1-2.7 3.8m0 2.7h.01"/>
+            </svg>
+        </button>
         <a class="register-link" href="register.html" aria-label="Register employee" title="Register employee">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="9" cy="7" r="3"/>
@@ -123,7 +128,7 @@
             <button class="help-language-tab" id="helpGermanTab" type="button" role="tab" aria-selected="false" aria-controls="helpGermanPanel">Deutsch</button>
         </div>
 
-        <div class="help-language-panel active" id="helpEnglishPanel" role="tabpanel" aria-labelledby="helpEnglishTab">
+        <div class="help-language-panel active" id="helpEnglishPanel" role="tabpanel" aria-labelledby="helpEnglishTab" lang="en">
             <h3>1. Purpose and benefits</h3>
             <p>The Warehouse Location Assistant brings shelf search, QR codes and repair tracking together in one place. It is designed to simplify daily tasks, reduce manual typing, help employees find locations faster and avoid duplicate repair work.</p>
             <h3>2. Search by typing</h3>
@@ -138,21 +143,23 @@
             <p>Select a yellow shelf button to open its QR code. Verify the location shown before using it. Press Download QR Code to save the image or Print QR Code to print it. Use Back to Map or the close button to return. The QR code is displayed in black on white.</p>
             <h3>7. Employee sign-in</h3>
             <p>Browsing locations, damaged QR codes and repair history does not require sign-in. To report damage or mark a repair as fixed, the employee barcode scanner opens automatically if you are not signed in. A green confirmation message indicates successful sign-in. Press the original action again to confirm it. Allow camera access and scan your registered employee barcode. Use Close to exit the scanner or Try again if scanning fails. A valid session lasts up to two hours. Use Logout when finished, especially on shared devices. If sign-in fails, contact the person responsible for registration.</p>
-            <h3>8. Report a damaged QR code</h3>
+            <h3>8. Register an employee</h3>
+            <p>On the home page, select the person-plus icon next to the question mark. Enter the temporary registration key provided by the person responsible for registration. Click <strong>Scan Employee ID</strong>, allow camera access and scan the employee barcode. Enter the DAP8 nickname, then click <strong>Register Employee</strong> and wait for confirmation.</p>
+            <h3>9. Report a damaged QR code</h3>
             <p>Find the affected shelf, open its QR code and press Report as Damaged. Sign in first if requested. Check the shelf code and the confirmation message. The report appears in the active Damaged QR Codes list with its status, reporting time and employee name.</p>
-            <h3>9. Replace a damaged label</h3>
+            <h3>10. Replace a damaged label</h3>
             <p>Open Damaged QR Codes and locate the report. Use Refresh list if needed. Press Show QR Code, verify the shelf, then use Download QR Code or Print QR Code. Follow the approved workplace procedure to replace and verify the physical label. Only after the repair is complete, press Mark as Fixed while signed in. You can also open a pending shelf QR directly from the map or search results and use Mark as Fixed there. The action button reflects the current report status: red for Report as Damaged and light green for Mark as Fixed. The completed report moves to History.</p>
-            <h3>10. Repair History</h3>
+            <h3>11. Repair History</h3>
             <p>Open Damaged QR Codes and select History. Completed repairs can be viewed without signing in. The history shows the reporting and fixing employee names and recorded times, without displaying employee ID numbers. Use Refresh list to update the view.</p>
-            <h3>11. Damaged QR counter</h3>
+            <h3>12. Damaged QR counter</h3>
             <p>In Warehouse Map, the Damaged QR Codes · Pending counter shows the total number of open reports. The zone buttons show the zone name above its count. Zone A, B, C and D show their individual counts: green zero means no pending reports, and a red number means one or more pending reports. Tap a zone to jump to its rack group. A dash means the data has not loaded yet. The map refreshes automatically every 30 seconds while open and the page is visible. After a repair is marked as fixed, the count decreases on the next successful refresh; a rack returns to its normal color when it has no remaining pending reports.</p>
-            <h3>12. Warehouse Dashboard</h3>
+            <h3>13. Warehouse Dashboard</h3>
             <p>Open Warehouse Dashboard from the home page. The DAP8 logo is also displayed in the dashboard and warehouse map. No sign-in is required. Total Reports counts the available pending reports and completed repair records; Pending shows open reports; Fixed shows completed repairs. Average Repair Time is the average elapsed time between reporting and fixing, calculated from completed records with valid timestamps. A dash means no valid repair duration is available. Damaged QR Codes by Zone shows the current pending reports for A, B, C and D. The dashboard refreshes every 30 seconds while visible; press the compact Refresh button to update manually. Use Close to return to the home page. If loading fails, previously displayed figures may be outdated.</p>
-            <h3>13. Important notes</h3>
+            <h3>14. Important notes</h3>
             <p>Allow camera and microphone access when needed and keep an internet connection available. If voice search does not recognize a code correctly, select the matching suggestion or enter it manually. Always check the shelf code before printing a label and confirm the physical replacement before marking a report as fixed. This tool supports existing warehouse workflows; use it with approved data and in accordance with workplace procedures.</p>
         </div>
 
-        <div class="help-language-panel" id="helpGermanPanel" role="tabpanel" aria-labelledby="helpGermanTab" hidden>
+        <div class="help-language-panel" id="helpGermanPanel" role="tabpanel" aria-labelledby="helpGermanTab" lang="de" hidden>
             <h3>1. Zweck und Vorteile</h3>
             <p>Der Warehouse Location Assistant vereint Lagerplatzsuche, QR-Codes und Reparaturverfolgung an einem Ort. Er soll tägliche Arbeitsabläufe vereinfachen, manuelle Eingaben reduzieren, das Auffinden von Lagerplätzen erleichtern und doppelte Reparaturarbeit vermeiden.</p>
             <h3>2. Suche per Eingabe</h3>
@@ -167,17 +174,19 @@
             <p>Wählen Sie einen gelben Lagerplatz aus, um seinen QR-Code zu öffnen. Prüfen Sie den angezeigten Lagerplatz. Mit Download QR Code speichern Sie das Bild; mit Print QR Code drucken Sie es. Mit Back to Map oder der Schließen-Schaltfläche kehren Sie zurück. Der QR-Code wird schwarz auf weiß angezeigt.</p>
             <h3>7. Mitarbeiteranmeldung</h3>
             <p>Für die Suche, die Liste beschädigter QR-Codes und den Reparaturverlauf ist keine Anmeldung erforderlich. Zum Melden oder Abschließen einer Reparatur öffnet sich ohne Anmeldung automatisch der Barcode-Scanner. Eine grüne Bestätigung zeigt die erfolgreiche Anmeldung an. Drücken Sie erneut die ursprüngliche Aktion, um sie zu bestätigen. Erlauben Sie den Kamerazugriff und scannen Sie Ihren registrierten Mitarbeiterausweis. Mit Close schließen Sie den Scanner; bei Problemen wählen Sie Try again. Eine gültige Sitzung dauert bis zu zwei Stunden. Melden Sie sich danach über Logout ab, besonders an gemeinsam genutzten Geräten. Bei Anmeldeproblemen wenden Sie sich an die zuständige Person.</p>
-            <h3>8. Beschädigten QR-Code melden</h3>
+            <h3>8. Mitarbeitende registrieren</h3>
+            <p>Wählen Sie auf der Startseite das Personensymbol mit Pluszeichen neben dem Fragezeichen. Geben Sie den temporären Registrierungsschlüssel ein, den Sie von der zuständigen Person erhalten haben. Wählen Sie <strong>Scan Employee ID</strong>, erlauben Sie den Kamerazugriff und scannen Sie den Barcode auf dem Mitarbeiterausweis. Geben Sie den DAP8-Spitznamen ein, wählen Sie <strong>Register Employee</strong> und warten Sie auf die Bestätigung.</p>
+            <h3>9. Beschädigten QR-Code melden</h3>
             <p>Suchen Sie den betroffenen Lagerplatz, öffnen Sie seinen QR-Code und drücken Sie Report as Damaged. Melden Sie sich gegebenenfalls zuerst an. Prüfen Sie den Lagerplatzcode und die Bestätigung. Die Meldung erscheint unter Damaged QR Codes mit Status, Meldezeit und Name der meldenden Person.</p>
-            <h3>9. Beschädigtes Etikett ersetzen</h3>
+            <h3>10. Beschädigtes Etikett ersetzen</h3>
             <p>Öffnen Sie Damaged QR Codes und suchen Sie die Meldung. Aktualisieren Sie bei Bedarf mit Refresh list. Drücken Sie Show QR Code, prüfen Sie den Lagerplatz und wählen Sie Download QR Code oder Print QR Code. Ersetzen und prüfen Sie das Etikett gemäß den freigegebenen betrieblichen Vorgaben. Drücken Sie erst nach abgeschlossener Reparatur und mit gültiger Anmeldung Mark as Fixed. Die Meldung wird in den Verlauf übernommen. Sie können einen gemeldeten QR-Code auch direkt über die Lagerkarte oder Suche öffnen und dort Mark as Fixed wählen. Die Schaltfläche richtet sich nach dem aktuellen Meldestatus: Rot für Report as Damaged und Hellgrün für Mark as Fixed.</p>
-            <h3>10. Reparaturverlauf</h3>
+            <h3>11. Reparaturverlauf</h3>
             <p>Öffnen Sie Damaged QR Codes und wählen Sie History. Abgeschlossene Reparaturen können ohne Anmeldung angesehen werden. Der Verlauf zeigt die Namen der meldenden und reparierenden Personen sowie die erfassten Zeiten, jedoch keine Mitarbeiternummern. Mit Refresh list aktualisieren Sie die Ansicht.</p>
-            <h3>11. Zähler für beschädigte QR-Codes</h3>
+            <h3>12. Zähler für beschädigte QR-Codes</h3>
             <p>In der Lagerkarte zeigt Damaged QR Codes · Pending die Gesamtzahl offener Meldungen. Die Zonenschaltflächen zeigen den Zonennamen über der Anzahl. Zone A, B, C und D zeigen ihre jeweiligen Anzahlen: Eine grüne Null bedeutet keine offenen Meldungen, eine rote Zahl bedeutet mindestens eine offene Meldung. Tippen Sie auf eine Zone, um zur entsprechenden Regalgruppe zu wechseln. Ein Strich bedeutet, dass die Daten noch nicht geladen wurden. Die geöffnete Karte wird bei sichtbarer Seite alle 30 Sekunden aktualisiert. Nach Abschluss einer Reparatur sinkt die Anzahl bei der nächsten erfolgreichen Aktualisierung. Ein Regal erhält seine normale Farbe zurück, sobald keine offenen Meldungen mehr vorliegen.</p>
-            <h3>12. Warehouse Dashboard</h3>
+            <h3>13. Warehouse Dashboard</h3>
             <p>Öffnen Sie Warehouse Dashboard auf der Startseite. Das DAP8-Logo wird auch im Dashboard und in der Lagerkarte angezeigt. Eine Anmeldung ist nicht erforderlich. Total Reports zählt die verfügbaren offenen Meldungen und abgeschlossenen Reparatureinträge. Pending zeigt offene Meldungen, Fixed abgeschlossene Reparaturen. Average Repair Time zeigt die durchschnittliche Zeit zwischen Meldung und Reparaturabschluss anhand abgeschlossener Einträge mit gültigen Zeitangaben. Ein Strich bedeutet, dass keine gültige Reparaturdauer verfügbar ist. Damaged QR Codes by Zone zeigt die offenen Meldungen für A, B, C und D. Das sichtbare Dashboard wird alle 30 Sekunden aktualisiert. Mit der kompakten Schaltfläche Refresh aktualisieren Sie es manuell. Mit Close kehren Sie zur Startseite zurück. Bei Ladefehlern können zuvor angezeigte Zahlen veraltet sein.</p>
-            <h3>13. Wichtige Hinweise</h3>
+            <h3>14. Wichtige Hinweise</h3>
             <p>Erlauben Sie bei Bedarf den Kamera- und Mikrofonzugriff und achten Sie auf eine Internetverbindung. Wird ein Code bei der Sprachsuche nicht richtig erkannt, wählen Sie den passenden Vorschlag oder geben Sie den Code manuell ein. Prüfen Sie vor dem Drucken den Lagerplatzcode und bestätigen Sie eine Reparatur erst nach dem tatsächlichen Austausch des Etiketts. Die Anwendung unterstützt bestehende Lagerabläufe; nutzen Sie sie mit freigegebenen Daten und gemäß den betrieblichen Vorgaben.</p>
         </div>
         <button class="help-close" id="closeHelpBtn" type="button">Close / Schließen</button>
