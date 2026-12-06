@@ -8,28 +8,44 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span aria-hidden="true">&#128230;</span> DAP8</div>
-  <a class="nav" href="index.html"><span aria-hidden="true">&larr;</span> Back</a>
+  <div class="brand">
+    <span class="brand-cube" aria-hidden="true">&#128230;</span>
+    <span class="brand-copy">DAP8<small>Warehouse Location Assistant</small></span>
+  </div>
+  <a class="nav" href="index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg>
+    Back
+  </a>
 </header>
 
 <main class="wrap">
-  <h1>Employee Registration</h1>
+  <h1>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m4-12v6m-3-3h6"/></svg>
+    Employee Registration
+  </h1>
   <p class="sub">Scan the employee barcode and enter the DAP8 nickname.</p>
 
   <label for="key">Temporary registration key</label>
   <input id="key" type="password" autocomplete="off" placeholder="Registration key">
-  <button class="btn secondary" id="scan" type="button">Scan Employee ID</button>
-  <video id="video" autoplay muted playsinline hidden></video>
-  <button class="btn secondary" id="stop" type="button" hidden>Stop camera</button>
 
   <form id="form">
     <label for="identifier">Identifier ID</label>
-    <input id="identifier" readonly required placeholder="Scan employee barcode">
+    <div class="scan-row">
+      <input id="identifier" readonly required placeholder="Scan employee barcode">
+      <button class="btn" id="scan" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3m-8 0H5a2 2 0 0 1-2-2v-3m4-4h10"/></svg>
+        Scan Employee ID
+      </button>
+    </div>
+    <video id="video" autoplay muted playsinline hidden></video>
+    <button class="btn secondary" id="stop" type="button" hidden>Stop camera</button>
 
     <label for="nickname">DAP8 Nickname</label>
     <input id="nickname" required maxlength="80" autocomplete="off" placeholder="Enter DAP8 nickname">
 
-    <button class="btn" id="register" type="submit" disabled>Register Employee</button>
+    <div class="actions">
+      <button class="btn confirm" id="register" type="submit" disabled>Register Employee</button>
+    </div>
   </form>
   <p id="message" role="status" aria-live="polite"></p>
 </main>
