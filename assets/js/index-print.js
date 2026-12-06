@@ -1,0 +1,1 @@
+document.getElementById("printLocationQr").addEventListener("click",()=>{document.body.classList.add("print-location-qr");try{window.print()}finally{document.body.classList.remove("print-location-qr")}});
