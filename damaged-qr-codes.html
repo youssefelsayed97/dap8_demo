@@ -6,6 +6,7 @@
 <title>DAP8 | Damaged QR Codes</title>
 
 <link rel="stylesheet" href="assets/css/damaged-qr-codes.css">
+<link rel="stylesheet" href="assets/css/bulk-print.css">
 </head>
 
 <body>
@@ -33,7 +34,8 @@
   </div>
 
   <div id="notice" class="notice" role="status">Loading requests…</div>
-  <div id="requestList" class="list"></div>
+  <div id="bulkBar" class="bulk-bar" hidden><label><input id="bulkAll" type="checkbox"> Select All</label><button class="btn" id="bulkOpen" type="button" disabled>Print selected (0)</button></div>
+<div id="requestList" class="list"></div>
 
   <p class="foot">
     Marking a request as fixed marks it as <b>Replaced</b> in the database,
@@ -51,9 +53,11 @@
   </div>
 </div>
 
+<dialog id="bulkDialog"><div class="bulk-head"><h2>Bulk QR Printing</h2><button class="btn" id="bulkClose" type="button" aria-label="Close">✕</button></div><div class="bulk-fields"><label>Label width (cm)<input id="bulkWidth" type="number" min="4.5" step="0.1" value="10"></label><label>Label height (cm)<input id="bulkHeight" type="number" min="2.5" step="0.1" value="3"></label><label>Paper size<select id="bulkPaper"><option>A4</option><option>A5</option></select></label></div><p id="bulkSummary"></p><strong>Live preview</strong><div id="bulkPreview" class="bulk-preview"></div><p class="bulk-note">Print at 100% / actual size. Verify the printed dimensions and scan a test label before use.</p><p id="bulkError" role="alert"></p><div class="bulk-footer"><button class="btn" id="bulkPrint" type="button">Print labels</button></div></dialog>
 <!-- QR generator library -->
 <dialog id="repairLogin" style="width:min(90vw,400px);border:0;border-radius:14px;padding:18px;color:#12304b"><h2>Scan Employee ID</h2><video id="repairLoginVideo" autoplay muted playsinline style="width:100%;max-height:45vh"></video><p id="repairLoginStatus" role="status"></p><div class="loginActions"><button class="btn" id="repairLoginRetry" type="button">Try again</button><button class="btn" id="repairLoginCancel" type="button">Close</button></div></dialog><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
+<script src="assets/js/bulk-print.js"></script>
 <script src="assets/js/damaged-qr-codes.js"></script>
 
 <script src="assets/js/damaged-qr-codes-login.js"></script></body>
