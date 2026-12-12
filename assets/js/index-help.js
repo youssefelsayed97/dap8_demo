@@ -46,10 +46,10 @@ const wmNodes=['status','suggestion','error','scannerSection'].map(id=>document.
 const wmAnchors=wmNodes.map(node=>{const anchor=document.createComment('home position');node.before(anchor);return anchor;});
 function wmMove(open){wmNodes.forEach((node,n)=>{if(open)wmFeedback.append(node);else wmAnchors[n].after(node);});document.getElementById('scannerSection').classList.toggle('wm-camera',open);}
 new MutationObserver(()=>wmMove(aisleMapSection.style.display==='block')).observe(aisleMapSection,{attributes:true,attributeFilter:['style']});
-wmMic.onclick=()=>{if(micButton.disabled){showError('Speech recognition is not supported on this browser.');return;}micButton.click();};
+wmMic.onclick=()=>startVoiceSearch(false);
 wmScan.onclick=()=>{if(!scanButton.disabled)scanButton.click();};
 new MutationObserver(()=>{wmMic.classList.toggle('listening',micButton.classList.contains('listening'));wmMic.querySelector('.mic-label').textContent=micButton.classList.contains('listening')?'Listening…':'Speak';}).observe(micButton,{attributes:true,attributeFilter:['class']});
-closeAisleMapBtn.addEventListener('click',()=>{if(scannerRunning||html5QrCode)stopScanner();if(listening&&recognition)recognition.stop();});
+closeAisleMapBtn.addEventListener('click',()=>{if(scannerRunning||html5QrCode)stopScanner();cancelVoiceSearch();});
 
 let damageRows=null, damageBusy=null, damageError=false;
 const zoneNames=['A','B','C','D'];
