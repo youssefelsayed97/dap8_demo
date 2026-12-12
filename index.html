@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="assets/css/index.css?v=20261212-3">
 
 <link rel="stylesheet" href="assets/css/bulk-print.css?v=20261212-1">
+<link rel="stylesheet" href="assets/css/qr-compact.css?v=20261212-1">
 </head>
 
 <body>
@@ -100,15 +101,17 @@
         </button>
     </div>
 
-    <div id="result" role="dialog" aria-modal="true" aria-label="Location QR Code"><div class="qr-sheet"> <button id="qrClose" type="button" aria-label="Close QR">✕</button>
+    <div id="result" role="dialog" aria-modal="true" aria-label="Location QR Code"><div class="qr-sheet qr-compact"> <button id="qrClose" class="qr-compact-close" type="button" aria-label="Close QR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
         <h2>QR Code</h2>
         <div id="qrcode"></div>
         <p id="resourceId"></p>
+        <div class="qr-compact-tools">
+        <button id="downloadBtn" aria-label="Download QR Code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span>Download</span></button>
+        <button id="printLocationQr" type="button" aria-label="Print QR Code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M6 14h12v7H6zM17 12h1"/></svg><span>Print</span></button>
+        <button id="qrRepeatSearch" class="repeat-location-search" type="button"><svg class="repeat-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M4 12h16"/></svg><svg class="repeat-mic" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg><span>Scan QR</span></button>
+        </div>
         <button id="requestDamagedQrBtn" class="request-qr-button" type="button">⚠️ Report as Damaged</button>
         <p id="damagedRequestMessage" role="status" aria-live="polite"></p>
-        <button id="downloadBtn">↓ Download QR Code</button>
-        <button id="printLocationQr" type="button">Print QR Code</button>
-        <button id="qrRepeatSearch" class="repeat-location-search" type="button"><svg class="repeat-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M4 12h16"/></svg><svg class="repeat-mic" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg><span>Scan QR</span></button>
         <button id="backToLocationsBtn" class="secondary" style="display:none;">
             ← Back to Map
         </button>
@@ -142,7 +145,7 @@
             <h3>5. Warehouse Map</h3>
             <p>Open Warehouse Map and scroll through the rack groups. Blue racks and yellow shelf buttons indicate normal locations; white spaces indicate walkways or unavailable shelf positions. Select a rack to see levels 4 to 1 and the available columns. A blinking red outline highlights the selected rack or searched shelf. Pending damaged QR reports are marked in red with a yellow warning symbol. Select any available shelf, including red ones, to open its QR code. Use the search field, Speak or Scan to find another location. The conveyor and moving packages are illustrative; the map is not live navigation.</p>
             <h3>6. View, download and print one QR code</h3>
-            <p>Open a shelf QR code and verify the shelf name. Press Download QR Code to save its image or Print QR Code to open Print Settings. Label Printer (Custom Size) is selected automatically at 7 × 2 cm. Adjust the dimensions or choose A4/A5 if needed. Check Live preview, then press Print labels to open the system print window. Use matching printer media and actual size (100%) when available. The yellow preview represents yellow label stock; only black QR/text is intended to be printed on that stock. Use × to close Print Settings, and Back to Map when available or × to close the QR view.</p>
+            <p>Open a shelf QR code and verify the shelf name. Press Download to save its image or Print to open Print Settings. The compact action row also contains the contextual scan or voice button. Label Printer (Custom Size) is selected automatically at 7 × 2 cm. Adjust the dimensions or choose A4/A5 if needed. Check Live preview, then press Print labels to open the system print window. Use matching printer media and actual size (100%) when available. The yellow preview represents yellow label stock; only black QR/text is intended to be printed on that stock. Use × to close Print Settings, and Back to Map when available or × to close the QR view.</p>
             <h3>7. Employee sign-in</h3>
             <p>Search, QR viewing, printing, the damaged list, history and dashboard do not require sign-in. On the home page, press Scan Employee ID, or start a repair/report action and the scanner opens if sign-in is required. Allow camera access and scan your registered employee barcode. After successful sign-in, press the original action again; scanning your ID does not submit the action. Use Close to cancel or Try again if offered. A session lasts up to two hours. If it expires, scan again. Use Logout on the home page when finished, especially on shared devices.</p>
             <h3>8. Register an employee</h3>
@@ -177,7 +180,7 @@
             <h3>5. Lagerkarte</h3>
             <p>Öffnen Sie Warehouse Map und scrollen Sie durch die Regalgruppen. Blaue Regale und gelbe Lagerplatzschaltflächen kennzeichnen reguläre Lagerplätze; weiße Flächen stehen für Gehwege oder nicht vorhandene Lagerplätze. Wählen Sie ein Regal, um die Ebenen 4 bis 1 und die verfügbaren Spalten anzuzeigen. Ein blinkender roter Rahmen markiert das gewählte Regal oder den gesuchten Lagerplatz. Offene QR-Schadensmeldungen sind rot mit einem gelben Warnsymbol markiert. Wählen Sie einen verfügbaren Lagerplatz, auch einen roten, um den QR-Code zu öffnen. Nutzen Sie das Suchfeld, Speak oder Scan für weitere Suchen. Förderband und bewegte Pakete dienen nur der Veranschaulichung; die Karte bietet keine Live-Navigation.</p>
             <h3>6. Einzelne QR-Codes anzeigen, herunterladen und drucken</h3>
-            <p>Öffnen Sie einen Lagerplatz-QR-Code und prüfen Sie den Lagerplatznamen. Mit Download QR Code speichern Sie das Bild; mit Print QR Code öffnen Sie Print Settings. Label Printer (Custom Size) ist mit 7 × 2 cm vorausgewählt. Passen Sie die Maße an oder wählen Sie bei Bedarf A4/A5. Prüfen Sie Live preview und drücken Sie Print labels, um den Systemdruckdialog zu öffnen. Verwenden Sie das passende Druckmedium und, sofern verfügbar, Originalgröße (100 %). Die gelbe Vorschau steht für gelbes Etikettenmaterial; darauf sollen nur schwarzer QR-Code und Text gedruckt werden. Schließen Sie Print Settings mit × und kehren Sie mit Back to Map (falls verfügbar) oder × aus der QR-Ansicht zurück.</p>
+            <p>Öffnen Sie einen Lagerplatz-QR-Code und prüfen Sie den Lagerplatznamen. Mit Download speichern Sie das Bild; mit Print öffnen Sie Print Settings. In der kompakten Aktionsleiste befindet sich auch die passende Scan- oder Sprachschaltfläche. Label Printer (Custom Size) ist mit 7 × 2 cm vorausgewählt. Passen Sie die Maße an oder wählen Sie bei Bedarf A4/A5. Prüfen Sie Live preview und drücken Sie Print labels, um den Systemdruckdialog zu öffnen. Verwenden Sie das passende Druckmedium und, sofern verfügbar, Originalgröße (100 %). Die gelbe Vorschau steht für gelbes Etikettenmaterial; darauf sollen nur schwarzer QR-Code und Text gedruckt werden. Schließen Sie Print Settings mit × und kehren Sie mit Back to Map (falls verfügbar) oder × aus der QR-Ansicht zurück.</p>
             <h3>7. Mitarbeiteranmeldung</h3>
             <p>Suche, QR-Anzeige, Druck, Schadensliste, Reparaturverlauf und Dashboard erfordern keine Anmeldung. Drücken Sie auf der Startseite Scan Employee ID oder starten Sie eine Melde- oder Reparaturaktion. Falls eine Anmeldung erforderlich ist, öffnet sich der Scanner. Erlauben Sie den Kamerazugriff und scannen Sie den registrierten Mitarbeiterausweis. Drücken Sie nach erfolgreicher Anmeldung erneut die ursprüngliche Aktion; das Scannen des Ausweises führt die Aktion nicht automatisch aus. Mit Close brechen Sie ab, mit Try again versuchen Sie es erneut, falls angeboten. Eine Sitzung dauert bis zu zwei Stunden. Scannen Sie bei Ablauf erneut. Melden Sie sich nach der Arbeit auf der Startseite über Logout ab, besonders an gemeinsam genutzten Geräten.</p>
             <h3>8. Mitarbeitende registrieren</h3>
