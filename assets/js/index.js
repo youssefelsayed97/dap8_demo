@@ -70,6 +70,11 @@ async function stopEmployeeScanner() {
 
 async function startEmployeeScanner() {
     if (employeeBusy || employeeScanner || employeeSession) return;
+    if (voiceRun) {
+        cancelVoiceSearch();
+        employeeUI.Message.textContent = "Microphone is closing. Tap Try again when it has stopped.";
+        return;
+    }
     employeeBusy = true;
     employeeUI.Scan.disabled = true;
     employeeUI.Cancel.disabled = true;
@@ -245,7 +250,8 @@ function repeatLocationSearch(){
 document.querySelectorAll(".repeat-location-search").forEach(b=>b.addEventListener("click",repeatLocationSearch));
 let recognition = null;
 let listening = false;
-let voiceWatchdog = null;
+let voiceRun = null;
+let voiceAttempt = 0;
 let html5QrCode = null;
 let scannerRunning = false;
 
@@ -1038,7 +1044,12 @@ function findLocationFromQR(scannedValue) {
 // ========================================
 
 async function startScanner() {
-    if(employeeScanner || employeeBusy) return;
+    if(employeeScanner || employeeBusy || scanButton.disabled || scannerRunning) return;
+    if (voiceRun) {
+        cancelVoiceSearch();
+        showError("Microphone is closing. Tap Scan QR again when it has stopped.");
+        return;
+    }
 
     hideError();
     hideStatus();
@@ -1121,7 +1132,7 @@ async function startScanner() {
 
     } catch (error) {
 
-        scannerSection.style.display = "none";
+        await stopScanner();
 
         showError(
             "Could not start camera: " + error.message +
@@ -1442,51 +1453,89 @@ function processSpeech(transcript, language) {
 // 20. START MICROPHONE
 // ========================================
 
-function setVoiceListening(active) {
+// One recognition session at a time. Never release the session lock just
+// because onresult fired; wait for the browser's end event.
+function setVoiceListening(active, closing = false) {
     listening = active;
-    micButton.querySelector(".mic-label").textContent = active ? "Listening..." : "Start Speaking";
+    micButton.querySelector(".mic-label").textContent = closing ? "Finishing..." : active ? "Listening..." : "Start Speaking";
     micButton.classList.toggle("listening", active);
 }
-function clearVoiceWatchdog() {
-    if (voiceWatchdog !== null) clearTimeout(voiceWatchdog);
-    voiceWatchdog = null;
-}
-function finishVoiceSession(session, stopMethod) {
-    if (recognition !== session) return;
-    clearVoiceWatchdog();
-    recognition = null;
-    setVoiceListening(false);
-    // Ignore late events from a completed or cancelled recognition.
-    session.onstart = session.onresult = session.onerror = session.onend = null;
-    session.onaudiostart = session.onspeechstart = null;
-    if (stopMethod) {
-        try { session[stopMethod](); } catch {}
-    }
-}
-function cancelVoiceSearch() {
-    if (recognition) finishVoiceSession(recognition, "abort");
-    else { clearVoiceWatchdog(); setVoiceListening(false); }
-}
 function revealVoiceFeedback(element) {
-    // The map moves the feedback nodes into its own panel. Wait for that DOM
-    // change before scrolling; recognition.start() itself remains synchronous.
     requestAnimationFrame(() => {
         if (element.style.display !== "none" && resultBox.style.display !== "block")
             element.scrollIntoView({block:"nearest",behavior:"auto"});
     });
 }
-function voiceFailure(message) {
+function voiceTrace(run, event) {
+    if (voiceRun !== run) return;
+    if (run.events[run.events.length - 1] !== event) run.events.push(event);
+    if (run.events.length > 18) run.events.splice(1,1);
+}
+function voiceFailure(message, run) {
     hideStatus();
-    showError(message);
+    const detail = run ? " [Voice #" + run.id + ": " + run.events.join(" > ") + "]" : "";
+    showError(message + detail);
     revealVoiceFeedback(errorBox);
 }
-function armVoiceWatchdog(session, timeout, message) {
-    clearVoiceWatchdog();
-    voiceWatchdog = setTimeout(() => {
-        if (recognition !== session) return;
-        finishVoiceSession(session, "abort");
-        voiceFailure(message);
-    }, timeout);
+function armVoiceTimer(run, ms, callback) {
+    clearTimeout(run.timer);
+    run.timer = setTimeout(() => { if (voiceRun === run) callback(); }, ms);
+}
+function releaseVoice(run, ended) {
+    if (voiceRun !== run) return;
+    clearTimeout(run.timer);
+    voiceRun = null;
+    recognition = null;
+    setVoiceListening(false);
+    const s = run.session;
+    s.onstart = s.onaudiostart = s.onsoundstart = s.onspeechstart = s.onspeechend = s.onaudioend = s.onresult = s.onnomatch = s.onerror = s.onend = null;
+    if (run.cancelled) { hideStatus(); return; }
+    if (run.alternatives.length) {
+        // A final result is still useful if a faulty browser omitted onend.
+        if (!ended) voiceTraceAfterRelease(run, "end-missing");
+        try {
+            handleVoiceAlternatives(run.alternatives, run.language);
+            if (suggestionBox.style.display !== "none") revealVoiceFeedback(suggestionBox);
+        } catch (error) {
+            voiceFailure("Could not match voice result. Enter the location manually or retry.", run);
+        }
+        return;
+    }
+    const reason = run.error || (ended ? "No speech recognized." : "Browser did not finish microphone session.");
+    voiceFailure(reason + " Tap Speak to retry, or use the keyboard microphone in the search field if available.", run);
+}
+function voiceTraceAfterRelease(run, event) {
+    run.events.push(event);
+    // Browser event names only, never audio, transcripts or employee data.
+    console.warn("DAP8 voice session", run.id, run.events.join(" > "));
+}
+function closeVoice(run, method, reason) {
+    if (voiceRun !== run) return;
+    if (reason) run.error = reason;
+    if (run.closing && method !== "abort") return;
+    run.closing = true;
+    setVoiceListening(true, true);
+    voiceTrace(run, method);
+    armVoiceTimer(run, method === "abort" ? 1800 : 2200, () => {
+        if (method === "stop") closeVoice(run, "abort");
+        else {
+            voiceTrace(run, "end-timeout");
+            releaseVoice(run, false);
+        }
+    });
+    try { run.session[method](); } catch (error) {
+        voiceTrace(run, method + "-exception");
+        // Keep the timeout: a late end may still arrive.
+    }
+}
+function cancelVoiceSearch() {
+    const run = voiceRun;
+    if (!run) return;
+    run.cancelled = true;
+    if (!run.aborting) {
+        run.aborting = true;
+        closeVoice(run, "abort");
+    }
 }
 function startVoiceSearch(repeat = false) {
     if (!SpeechRecognition || micButton.disabled) {
@@ -1494,67 +1543,99 @@ function startVoiceSearch(repeat = false) {
         voiceFailure("Speech recognition is not supported in this browser.");
         return;
     }
-    if (employeeBusy || employeeScanner || qrActionBusy || scannerRunning || html5QrCode) {
+    if (voiceRun) {
+        if (repeat || voiceRun.closing) {
+            showStatus("Finishing previous voice search. Tap Speak when it is ready.");
+            revealVoiceFeedback(statusBox);
+        } else cancelVoiceSearch();
+        return;
+    }
+    if (employeeBusy || employeeScanner || qrActionBusy || scannerRunning || html5QrCode || scanButton.disabled) {
         resultBox.style.display = "none";
         voiceFailure("Finish the current camera or employee action before using voice search.");
         return;
-    }
-    if (recognition) {
-        cancelVoiceSearch();
-        if (!repeat) { hideStatus(); return; }
     }
     hideError();
     suggestionBox.style.display = "none";
     locationsGrid.style.display = "none";
     resultBox.style.display = "none";
-    let session;
+    let run;
     try {
-        session = new SpeechRecognition();
+        const session = new SpeechRecognition();
         session.continuous = false;
         session.interimResults = false;
         session.maxAlternatives = 20;
-        const selectedLanguage = languageSelect.value;
-        session.lang = selectedLanguage;
+        session.lang = languageSelect.value;
+        run = {id:++voiceAttempt,session,language:session.lang,events:["start-call"],alternatives:[],timer:null,closing:false,cancelled:false,aborting:false,error:""};
         recognition = session;
+        voiceRun = run;
         setVoiceListening(true);
         showStatus("Starting microphone...");
         revealVoiceFeedback(statusBox);
-        const markListening = () => {
-            if (recognition !== session) return;
+        session.onstart = () => {
+            if (voiceRun !== run || run.closing) return;
+            voiceTrace(run,"start");
             showStatus("Listening... Speak your location code.");
-            armVoiceWatchdog(session, 15000, "No voice result received. Tap Speak again. If Safari still does not respond, reload the page.");
+            armVoiceTimer(run, 18000, () => closeVoice(run,"abort","No voice result received."));
         };
-        session.onstart = markListening;
-        session.onaudiostart = markListening;
-        session.onspeechstart = markListening;
+        session.onaudiostart = () => voiceTrace(run,"audio-start");
+        session.onsoundstart = () => voiceTrace(run,"sound-start");
+        session.onspeechstart = () => voiceTrace(run,"speech-start");
+        session.onspeechend = () => voiceTrace(run,"speech-end");
+        session.onaudioend = () => voiceTrace(run,"audio-end");
         session.onresult = event => {
-            if (recognition !== session) return;
-            const alternatives = Array.from(event.results[event.resultIndex || 0], x => x.transcript);
-            // End the previous recording BEFORE opening the next search result.
-            finishVoiceSession(session, "stop");
-            handleVoiceAlternatives(alternatives, selectedLanguage);
-            if (suggestionBox.style.display !== "none") revealVoiceFeedback(suggestionBox);
+            if (voiceRun !== run || run.cancelled || run.aborting) return;
+            const result = event.results[event.resultIndex || 0];
+            if (!result || result.isFinal === false || run.alternatives.length) return;
+            run.alternatives = Array.from(result, x => x.transcript).filter(Boolean);
+            if (!run.alternatives.length) return;
+            voiceTrace(run,"result");
+            run.closing = true;
+            setVoiceListening(true,true);
+            showStatus("Finishing voice search...");
+            // Single-shot recognition normally ends itself. Only ask it to
+            // stop if WebKit fails to send end within a reasonable interval.
+            armVoiceTimer(run, 2500, () => {
+                run.closing = false;
+                closeVoice(run,"stop");
+            });
+        };
+        session.onnomatch = () => {
+            if (voiceRun !== run || run.cancelled) return;
+            voiceTrace(run,"no-match");
+            run.error = "No matching speech recognized.";
         };
         session.onerror = event => {
-            if (recognition !== session) return;
-            finishVoiceSession(session, "abort");
-            voiceFailure("Speech recognition error: " + event.error + ". Tap Speak to retry.");
+            if (voiceRun !== run) return;
+            const code = String(event.error || "unknown");
+            voiceTrace(run,"error:"+code);
+            if (!run.cancelled && !run.alternatives.length && !run.error) run.error = "Speech recognition error: " + code + ".";
+            // Some browsers send error before end. Do not allow a new
+            // session to overlap while the old microphone is still closing.
+            if (!run.closing) {
+                run.closing = true;
+                setVoiceListening(true,true);
+                armVoiceTimer(run,1800,()=>closeVoice(run,"abort"));
+            }
         };
         session.onend = () => {
-            if (recognition !== session) return;
-            finishVoiceSession(session);
-            voiceFailure("No voice result received. Tap Speak to try again.");
+            if (voiceRun !== run) return;
+            voiceTrace(run,"end");
+            releaseVoice(run,true);
         };
-        armVoiceWatchdog(session, 8000, "Microphone did not start. Tap Speak to retry. Check Safari microphone permission if the problem continues.");
-        // Do not defer start() to onend, a timer, or a synthetic click.
-        // Safari may require a direct user gesture.
+        armVoiceTimer(run,10000,()=>closeVoice(run,"abort","Microphone did not start. Check Safari microphone permission."));
+        // Keep start synchronous in the real click handler.
         session.start();
     } catch (error) {
-        if (recognition === session) finishVoiceSession(session, "abort");
-        else setVoiceListening(false);
-        voiceFailure("Could not start microphone: " + (error.message || "Unknown error") + ". Tap Speak to retry.");
+        if (run && voiceRun === run) {
+            voiceTrace(run,"start-exception");
+            run.error = "Could not start microphone: " + (error.message || "Unknown error") + ".";
+            releaseVoice(run,false);
+        } else voiceFailure("Could not initialize microphone: " + (error.message || "Unknown error") + ".");
     }
 }
+window.addEventListener("pagehide",cancelVoiceSearch);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelVoiceSearch();});
 micButton.addEventListener("click", () => startVoiceSearch(false));
 
 
