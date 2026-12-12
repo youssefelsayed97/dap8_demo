@@ -221,6 +221,27 @@ const closeAisleMapBtn = document.getElementById("closeAisleMapBtn");
 const aisleMapSection = document.getElementById("aisleMapSection");
 const aisleMapGrid = document.getElementById("aisleMapGrid");
 
+let searchOrigin="manual", voiceSuggestionClick=false;
+function setSearchOrigin(origin){
+ searchOrigin=origin;
+ const voice=origin==="voice";
+ const label=voice?"Speak Again":origin==="scan"?"Scan Again":"Scan QR";
+ document.querySelectorAll(".repeat-location-search").forEach(b=>{
+  b.querySelector("span").textContent=label;
+  b.querySelector(".repeat-mic").hidden=!voice;
+  b.querySelector(".repeat-scan").hidden=voice;
+ });
+}
+function repeatLocationSearch(){
+ const voice=searchOrigin==="voice";
+ if(employeeBusy||employeeScanner||qrActionBusy)return;
+ if(voice?(!recognition||listening||micButton.disabled):(scanButton.disabled||scannerRunning))return;
+ resultBox.style.display="none";
+ locationsGrid.style.display="none";
+ suggestionBox.style.display="none";
+ if(voice)micButton.click();else scanButton.click();
+}
+document.querySelectorAll(".repeat-location-search").forEach(b=>b.addEventListener("click",repeatLocationSearch));
 let recognition = null;
 let listening = false;
 let html5QrCode = null;
@@ -738,8 +759,9 @@ function showAisleMap(query='') {
  const racks=new Set(Object.keys(LOCATIONS_DATA).map(k=>k.match(/^([ABCD]\d+)-[1-4][ABCDEGHJ]$/)).filter(Boolean).map(m=>m[1]));
  const match=query.match(/^([ABCD]\d+)(?:-([1-4][ABCDEGHJ]))?$/);
  if(query&&(!match||!racks.has(match[1])||(match[2]&&!LOCATIONS_DATA[query])))return false;
- aisleMapGrid.replaceChildren();const map=wmEl('',aisleMapGrid);map.id='wmMap';const detail=wmEl('',aisleMapGrid);detail.id='wmDetail';detail.textContent='Select a rack to view its shelves.';
+ document.getElementById('mapRepeatSearch').hidden=true;aisleMapGrid.replaceChildren();const map=wmEl('',aisleMapGrid);map.id='wmMap';const detail=wmEl('',aisleMapGrid);detail.id='wmDetail';detail.textContent='Select a rack to view its shelves.';
  function select(rack,target=''){
+ document.getElementById('mapRepeatSearch').hidden=false;
  wmSelected=target||rack;locationInput.value=wmSelected;
  map.querySelectorAll('.wmRack').forEach(b=>b.classList.toggle('active',b.dataset.rack===rack));
  detail.replaceChildren();wmEl('',detail,'h3').textContent='You are at '+rack;
@@ -755,8 +777,8 @@ function showAisleMap(query='') {
  for(const [a,b] of [['A','A'],['B','C'],['D','D']]){const p=wmEl('wmPair',map);p.dataset.zones=a+b;wmEl('wmHeading',p).textContent=a===b?'Zone '+a:'Zones B / C';const lanes=wmEl('wmLanes',p);wmEl('wmWalk',lanes).textContent='Walking aisle';row(a,1,26,lanes);const belt=wmEl('wmBelt',lanes);for(let i=0;i<4;i++){const parcel=wmEl('wmParcel',belt);const types=['box-small','envelope','box-large','mailer','box-long','mailer mailer-gray'];parcel.classList.add(...types[(i+(['A','B','D'].indexOf(a)*2))%types.length].split(' '));parcel.setAttribute('aria-hidden','true');parcel.style.animationDelay=(-i*3)+'s';}row(b,27,52,lanes);wmEl('wmWalk',lanes).textContent='Walking aisle';}
  locationsGrid.style.display='none';resultBox.style.display='none';aisleMapSection.style.display='block';document.getElementById('wmSearch').value=query;if(match)select(match[1],match[2]?query:'');else aisleMapSection.scrollIntoView({behavior:'smooth',block:'start'});paintDamage();refreshDamage();return true;
 }
-openAisleMapBtn.addEventListener("click", showAisleMap);
-document.getElementById('wmFind').onclick=()=>{const q=document.getElementById('wmSearch').value.trim().toUpperCase();if(!showAisleMap(q)) alert('Location not found on the warehouse map.');};
+openAisleMapBtn.addEventListener("click",()=>{setSearchOrigin("manual");showAisleMap();});
+document.getElementById('wmFind').onclick=()=>{setSearchOrigin('manual');const q=document.getElementById('wmSearch').value.trim().toUpperCase();if(!showAisleMap(q)) alert('Location not found on the warehouse map.');};
 document.getElementById('wmSearch').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('wmFind').click();});
 document.getElementById('qrClose').onclick=()=>{if(previousGridType)backToLocationsBtn.click();else resultBox.style.display='none';};
 
@@ -1085,6 +1107,7 @@ async function startScanner() {
                     return;
                 }
 
+                setSearchOrigin("scan");
                 showStatus("Scanned location: " + location);
 
                 // Display all four levels of the same column
@@ -1310,6 +1333,7 @@ function voicePhoneticRank(alternatives,lang){
  return [...results.values()].sort((a,b)=>a.score-b.score||a.code.localeCompare(b.code)).slice(0,3);
 }
 function handleVoiceAlternatives(alternatives,lang){
+ setSearchOrigin("voice");
  hideError();suggestionBox.replaceChildren();locationInput.value='';
  let matches=voiceRank(alternatives,lang);
  if(!matches.length || matches[0].score>=4){
@@ -1320,7 +1344,7 @@ function handleVoiceAlternatives(alternatives,lang){
  const best=matches[0];showStatus('Heard: '+best.transcript+'\nConverted: '+best.normalized);
  if(best.score===0&&matches.length===1){processSpeech(best.transcript,lang);return;}
  suggestionBox.style.display='block';suggestionBox.textContent='Confirm your location:';
- for(const match of matches){const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent=match.code;button.onclick=()=>{locationInput.value=match.code;document.getElementById('wmSearch').value=match.code;suggestionBox.style.display='none';generateBtn.click();};suggestionBox.append(button);}
+ for(const match of matches){const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent=match.code;button.onclick=()=>{locationInput.value=match.code;document.getElementById('wmSearch').value=match.code;suggestionBox.style.display='none';voiceSuggestionClick=true;try{generateBtn.click();}finally{voiceSuggestionClick=false;}};suggestionBox.append(button);}
 }
 
 function processSpeech(transcript, language) {
@@ -1471,6 +1495,7 @@ micButton.addEventListener("click", () => {
 // ========================================
 
 generateBtn.addEventListener("click", () => {
+    setSearchOrigin(voiceSuggestionClick?"voice":"manual");
     hideError();
 
     suggestionBox.style.display = "none";
