@@ -1,0 +1,21 @@
+/* Shared compact QR dialogs. Only the shelf QR popups are affected. */
+body #result .qr-compact,body #qrModal .qr-compact{box-sizing:border-box;width:100%;max-width:390px;padding:20px 16px 16px;border:1px solid #e0e7ef;border-radius:16px;background:#fff;text-align:center;box-shadow:0 12px 40px #0003}
+body #result .qr-compact h2,body #qrModal .qr-compact h2{color:#12304b;font-size:19px!important;line-height:1.35;margin:0 38px 10px;overflow-wrap:anywhere;min-height:26px}
+body #result .qr-compact #qrcode,body #qrModal .qr-compact .qr-holder{display:flex;align-items:center;justify-content:center;min-height:0;margin:6px auto 16px;padding:10px;max-width:100%;background:#fff;box-sizing:border-box}
+body #result .qr-compact #qrcode img,body #result .qr-compact #qrcode canvas,body #qrModal .qr-compact .qr-holder img,body #qrModal .qr-compact .qr-holder canvas{max-width:100%;height:auto;image-rendering:pixelated}
+body #result .qr-compact #resourceId,body #qrModal .qr-compact .qr-caption{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+body #result .qr-compact #qrClose,body #qrModal .qr-compact #closeQr{position:absolute;top:10px;right:10px;display:grid;place-items:center;box-sizing:border-box;width:36px;height:36px;min-height:36px!important;padding:0!important;margin:0!important;background:#f1f5f9!important;color:#12304b!important;border:1px solid #e2e8f0!important;border-radius:9px;box-shadow:none!important}
+.qr-compact-close svg{width:18px;height:18px;display:block}
+body #result .qr-compact .qr-compact-tools,body #qrModal .qr-compact .qr-compact-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0}
+body #qrModal .qr-compact .qr-compact-tools-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+body #result .qr-compact .qr-compact-tools button,body #qrModal .qr-compact .qr-compact-tools button{display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:6px;min-width:0;width:100%;min-height:64px!important;box-sizing:border-box;padding:9px 3px!important;margin:0!important;background:#f1f5f9!important;color:#12304b!important;border:1px solid #e2e8f0!important;border-radius:10px!important;font:600 12px/1.2 system-ui,Arial,sans-serif!important;box-shadow:none!important;white-space:normal;overflow-wrap:anywhere}
+body #result .qr-compact .qr-compact-tools svg,body #qrModal .qr-compact .qr-compact-tools svg{width:22px;height:22px;flex:none}
+body #result .qr-compact .qr-compact-tools svg[hidden]{display:none!important}
+body #result .qr-compact .qr-compact-tools button:hover,body #qrModal .qr-compact .qr-compact-tools button:hover{background:#e2e8f0!important}
+body #result .qr-compact #requestDamagedQrBtn{display:block;width:100%;min-height:42px!important;margin:10px 0 0!important;padding:9px 10px!important;background:#fff5f5!important;color:#b91c1c!important;border:1px solid #fecaca!important;border-radius:9px!important;font:600 13px/1.3 system-ui,Arial,sans-serif!important;box-shadow:none!important}
+body #result .qr-compact #requestDamagedQrBtn.is-fixed-action{background:#ecfdf3!important;color:#166534!important;border-color:#bbf7d0!important}
+body #result .qr-compact #requestDamagedQrBtn:disabled{opacity:.6;cursor:wait}
+body #result .qr-compact #backToLocationsBtn{width:100%;min-height:36px!important;margin:3px 0 0!important;padding:6px!important;background:transparent!important;color:#64748b!important;border:0!important;font:600 13px/1.3 system-ui,Arial,sans-serif!important;box-shadow:none!important}
+body #result .qr-compact #damagedRequestMessage{font-size:12px;padding:8px;margin:6px 0 0}
+.qr-compact button:focus-visible{outline:2px solid #1677b8;outline-offset:2px}
+@media print{body #result .qr-compact .qr-compact-tools,body #qrModal .qr-compact .qr-compact-tools,body #result .qr-compact .qr-compact-close,body #qrModal .qr-compact .qr-compact-close{display:none!important}}
