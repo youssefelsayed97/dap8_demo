@@ -228,8 +228,8 @@ function setSearchOrigin(origin){
  const label=voice?"Speak Again":origin==="scan"?"Scan Again":"Scan QR";
  document.querySelectorAll(".repeat-location-search").forEach(b=>{
   b.querySelector("span").textContent=label;
-  b.querySelector(".repeat-mic").hidden=!voice;
-  b.querySelector(".repeat-scan").hidden=voice;
+  b.querySelector(".repeat-mic").toggleAttribute("hidden", !voice);
+  b.querySelector(".repeat-scan").toggleAttribute("hidden", voice);
  });
 }
 function repeatLocationSearch(){
