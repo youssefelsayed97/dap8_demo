@@ -46,7 +46,7 @@ async function openRepairLogin(){
  const controls=await reader.decodeFromVideoDevice(undefined,repairVideo,async(result,error,control)=>{
  if(!result || repairScan!==state || state.captured)return;
  state.captured=true;state.controls=control;repairBusy=true;stopRepairScan();
- try{const data=await callFunction({action:"login",employee_id:result.getText().trim()});sessionStorage.setItem("dap8_employee_session",data.session_token);repairLogin.close();showNotice("✓ Successfully signed in! Press Mark as Fixed again to confirm.","success");}
+ try{const data=await callFunction({action:"login",employee_id:result.getText().trim()});sessionStorage.setItem("dap8_employee_session",data.session_token);repairLogin.close();showNotice("✓ Successfully signed in! Press the repair button again to confirm.","success");}
  catch(e){repairStatus.textContent=e.message;}finally{repairBusy=false;}
  });
  if(repairScan!==state){controls.stop();return;}state.controls=controls;repairStatus.textContent="Point the camera at your Employee ID barcode.";
@@ -61,6 +61,7 @@ function showNotice(message, type = "") {
   noticeEl.style.display = "block";
 }
 
+let repairUpdateBusy=false;
 let activePrintRow=null;
 function showQRCode(row) {
   if (!row.qr_id) {
@@ -160,6 +161,7 @@ function makeRequestCard(row) {
   removeBtn.textContent = "✓ Mark as Fixed";
 
   removeBtn.addEventListener("click", async () => {
+    if(repairUpdateBusy)return;
     const token = sessionStorage.getItem("dap8_employee_session");
     if (!token) {
       openRepairLogin();
@@ -170,6 +172,9 @@ function makeRequestCard(row) {
       " as repaired and remove it from the damaged list?"
     )) return;
 
+    repairUpdateBusy=true;
+    window.dap8BulkRepairLock?.(true);
+    refreshBtn.disabled=true;
     removeBtn.disabled = true;
     removeBtn.textContent = "Updating…";
 
@@ -186,6 +191,10 @@ function makeRequestCard(row) {
       removeBtn.textContent = "✓ Mark as Fixed";
       showNotice(e.message, "error");
       if(!sessionStorage.getItem("dap8_employee_session")) openRepairLogin();
+    } finally {
+      repairUpdateBusy=false;
+      window.dap8BulkRepairLock?.(false);
+      refreshBtn.disabled=false;
     }
   });
 
@@ -236,6 +245,46 @@ async function loadRequests() {
   }
 }
 
-refreshBtn.addEventListener("click", loadRequests);
+async function resolveSelectedRepairs(){
+  if(repairUpdateBusy)return;
+  const rows=(window.dap8SelectedRows?.()||[]).filter(row=>row.id!=null);
+  if(!rows.length)return;
+  const token=sessionStorage.getItem("dap8_employee_session");
+  if(!token){openRepairLogin();return;}
+  if(!confirm("Confirm that all "+rows.length+" selected stickers have been physically replaced and verified. Mark them as fixed?"))return;
+  repairUpdateBusy=true;
+  window.dap8BulkRepairLock?.(true);
+  refreshBtn.disabled=true;
+  listEl.querySelectorAll(".remove").forEach(button=>button.disabled=true);
+  let fixed=0;
+  const failed=[];
+  try{
+    for(const row of rows){
+      try{
+        await callFunction({action:"resolve",id:row.id,session_token:token});
+        fixed++;
+      }catch(e){
+        failed.push(row.shelf_id+": "+e.message);
+        if(!sessionStorage.getItem("dap8_employee_session"))break;
+      }
+    }
+    await loadRequests();
+    const remaining=rows.length-fixed;
+    const refreshFailed=countEl.textContent==="Unavailable";
+    const summary=fixed+" of "+rows.length+" selected stickers marked as fixed."+
+      (remaining?" "+remaining+" not confirmed fixed. Refresh and check before retrying.":"")+
+      (failed.length?" First error: "+failed[0]:"")+
+      (refreshFailed?" List refresh failed; refresh manually.":"");
+    showNotice(summary,remaining||refreshFailed?"error":"success");
+  }finally{
+    repairUpdateBusy=false;
+    window.dap8BulkRepairLock?.(false);
+    refreshBtn.disabled=false;
+    listEl.querySelectorAll(".remove").forEach(button=>button.disabled=false);
+  }
+  if(!sessionStorage.getItem("dap8_employee_session"))openRepairLogin();
+}
+document.getElementById("bulkFix")?.addEventListener("click",resolveSelectedRepairs);
+refreshBtn.addEventListener("click",()=>{if(!repairUpdateBusy)loadRequests();});
 
 loadRequests();
