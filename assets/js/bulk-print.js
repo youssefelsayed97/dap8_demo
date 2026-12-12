@@ -1,10 +1,13 @@
 (()=> {
 "use strict";
 const bar=document.getElementById("bulkBar"), list=document.getElementById("requestList"), all=document.getElementById("bulkAll"), open=document.getElementById("bulkOpen"), dialog=document.getElementById("bulkDialog"), preview=document.getElementById("bulkPreview"), error=document.getElementById("bulkError"), width=document.getElementById("bulkWidth"), height=document.getElementById("bulkHeight"), paper=document.getElementById("bulkPaper"), print=document.getElementById("bulkPrint");
-let selected=new Map(), cards=new Map(), singleRow=null;
+let selected=new Map(), cards=new Map(), singleRow=null, repairLocked=false;
+const fix=document.getElementById("bulkFix");
 const activeRows=()=>singleRow?[singleRow]:[...selected.values()];
 try{const saved=JSON.parse(localStorage.getItem("dap8_bulk_size")||"{}");width.value=saved.w||10;height.value=saved.h||3;paper.value=["A4","A5","LABEL"].includes(saved.paper)?saved.paper:"A4";}catch{}
-function sync(){if(!all||!open||!bar)return;all.checked=cards.size>0&&selected.size===cards.size;all.indeterminate=selected.size>0&&!all.checked;all.disabled=!cards.size;open.disabled=!selected.size;open.textContent="Print selected ("+selected.size+")";bar.hidden=!cards.size;}
+function sync(){if(!all||!open||!bar)return;all.checked=cards.size>0&&selected.size===cards.size;all.indeterminate=selected.size>0&&!all.checked;all.disabled=repairLocked||!cards.size;open.disabled=repairLocked||!selected.size;if(fix){fix.disabled=repairLocked||!selected.size;fix.textContent=repairLocked?"Updating…":(all.checked?"Mark all as fixed":"Mark selected as fixed")+" ("+selected.size+")";}for(const {check} of cards.values())check.disabled=repairLocked;open.textContent="Print selected ("+selected.size+")";bar.hidden=!cards.size;}
+window.dap8SelectedRows=()=>[...selected.values()];
+window.dap8BulkRepairLock=(locked)=>{repairLocked=Boolean(locked);sync();};
 window.dap8BulkReset=()=>{selected.clear();cards.clear();sync();};
 window.dap8BulkAttach=(card,row)=>{if(row.qr_id==null||String(row.qr_id).trim()==="")return;const key=String(row.id??row.shelf_id);const label=document.createElement("label");label.className="bulk-choice";const check=document.createElement("input");check.type="checkbox";check.setAttribute("aria-label","Select "+row.shelf_id+" for printing");label.append(check);const shelf=card.querySelector(".shelf");shelf.prepend(label);cards.set(key,{check,row,card});check.addEventListener("change",()=>{if(check.checked)selected.set(key,row);else selected.delete(key);card.classList.toggle("bulk-selected",check.checked);sync();});sync();};
 all?.addEventListener("change",()=>{const target=all.checked;selected.clear();for(const [key,{check,row,card}] of cards){check.checked=target;card.classList.toggle("bulk-selected",target);if(target)selected.set(key,row);}sync();});
