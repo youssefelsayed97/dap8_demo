@@ -7,6 +7,7 @@
 
 <link rel="stylesheet" href="assets/css/damaged-qr-codes.css">
 <link rel="stylesheet" href="assets/css/bulk-print.css?v=20261212-1">
+<link rel="stylesheet" href="assets/css/qr-compact.css?v=20261212-1">
 </head>
 
 <body>
@@ -45,11 +46,11 @@
 
 <!-- QR Code Popup -->
 <div class="modal" id="qrModal">
-  <div class="modal-content">
-    <button class="close-modal" id="closeQr" type="button">✕</button>
+  <div class="modal-content qr-compact">
+    <button class="close-modal qr-compact-close" id="closeQr" type="button" aria-label="Close QR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     <h2 id="qrTitle">Shelf QR Code</h2>
     <div class="qr-holder" id="qrHolder"></div>
-    <div class="qr-caption" id="qrCaption"></div><div class="qr-tools"><button class="btn" id="downloadQr" type="button">↓ Download QR Code</button><button class="btn" id="printQr" type="button">Print QR Code</button></div>
+    <div class="qr-caption" id="qrCaption"></div><div class="qr-tools qr-compact-tools qr-compact-tools-two"><button class="btn" id="downloadQr" type="button" aria-label="Download QR Code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span>Download</span></button><button class="btn" id="printQr" type="button" aria-label="Print QR Code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M6 14h12v7H6zM17 12h1"/></svg><span>Print</span></button></div>
   </div>
 </div>
 
