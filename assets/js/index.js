@@ -235,15 +235,17 @@ function setSearchOrigin(origin){
 function repeatLocationSearch(){
  const voice=searchOrigin==="voice";
  if(employeeBusy||employeeScanner||qrActionBusy)return;
- if(voice?(!recognition||listening||micButton.disabled):(scanButton.disabled||scannerRunning))return;
+ if(!voice&&(scanButton.disabled||scannerRunning))return;
  resultBox.style.display="none";
  locationsGrid.style.display="none";
  suggestionBox.style.display="none";
- if(voice)micButton.click();else scanButton.click();
+ if(voice)startVoiceSearch(true);else scanButton.click();
 }
 document.querySelectorAll(".repeat-location-search").forEach(b=>b.addEventListener("click",repeatLocationSearch));
 let recognition = null;
 let listening = false;
+let voiceRestartPending = false;
+let voiceRestartTimer = null;
 let html5QrCode = null;
 let scannerRunning = false;
 
@@ -273,12 +275,7 @@ const SpeechRecognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
 
-if (SpeechRecognition) {
-    recognition = new SpeechRecognition();
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 20;
-} else {
+if (!SpeechRecognition) {
     micButton.disabled = true;
     showError("Speech recognition is not supported in this browser. Try another browser.");
 }
@@ -1445,49 +1442,108 @@ function processSpeech(transcript, language) {
 // 20. START MICROPHONE
 // ========================================
 
-micButton.addEventListener("click", () => {
-    if (!recognition) return;
-
-    if (listening) {
-        recognition.stop();
+function setVoiceListening(active) {
+    listening = active;
+    micButton.querySelector(".mic-label").textContent = active ? "Listening..." : "Start Speaking";
+    micButton.classList.toggle("listening", active);
+}
+function clearVoiceRestart() {
+    voiceRestartPending = false;
+    if (voiceRestartTimer !== null) clearTimeout(voiceRestartTimer);
+    voiceRestartTimer = null;
+}
+function finishVoiceSession(session) {
+    if (recognition !== session) return;
+    const restart = voiceRestartPending;
+    clearVoiceRestart();
+    recognition = null;
+    setVoiceListening(false);
+    if (restart) startVoiceSearch(true);
+}
+function cancelVoiceSearch() {
+    clearVoiceRestart();
+    const session = recognition;
+    recognition = null;
+    setVoiceListening(false);
+    if (session) {
+        try { session.abort(); } catch {}
+    }
+}
+function startVoiceSearch(repeat = false) {
+    if (!SpeechRecognition || micButton.disabled) {
+        showError("Speech recognition is not supported in this browser. Try another browser.");
         return;
     }
-
+    if (employeeBusy || employeeScanner || qrActionBusy || scannerRunning || html5QrCode) {
+        showError("Finish the current camera or employee action before using voice search.");
+        return;
+    }
+    if (recognition) {
+        if (!repeat) {
+            cancelVoiceSearch();
+            hideStatus();
+            return;
+        }
+        // A result can arrive before Safari finishes the recognition session.
+        if (voiceRestartPending) return;
+        voiceRestartPending = true;
+        const previous = recognition;
+        showStatus("Restarting microphone...");
+        voiceRestartTimer = setTimeout(() => {
+            if (recognition === previous && voiceRestartPending) {
+                finishVoiceSession(previous);
+            }
+        }, 1200);
+        try { previous.abort(); } catch { finishVoiceSession(previous); }
+        return;
+    }
     hideError();
     suggestionBox.style.display = "none";
     locationsGrid.style.display = "none";
-
-    recognition.lang = languageSelect.value;
-
-    recognition.onstart = () => {
-        listening = true;
-        micButton.querySelector(".mic-label").textContent = "Listening...";
-        micButton.classList.add("listening");
-
-        showStatus("Listening... Speak your location code.");
-    };
-
-    recognition.onresult = event => {
-        const alternatives = Array.from(event.results[event.resultIndex || 0], x => x.transcript);
-        handleVoiceAlternatives(alternatives, languageSelect.value);
-    };
-
-    recognition.onerror = event => {
-        showError("Speech recognition error: " + event.error);
-    };
-
-    recognition.onend = () => {
-        listening = false;
-        micButton.querySelector(".mic-label").textContent = "Start Speaking";
-        micButton.classList.remove("listening");
-    };
-
+    resultBox.style.display = "none";
+    let session;
     try {
-        recognition.start();
+        session = new SpeechRecognition();
+        session.continuous = false;
+        session.interimResults = false;
+        session.maxAlternatives = 20;
+        const selectedLanguage = languageSelect.value;
+        session.lang = selectedLanguage;
+        recognition = session;
+        setVoiceListening(true);
+        showStatus("Starting microphone...");
+        session.onstart = () => {
+            if (recognition !== session || voiceRestartPending) return;
+            showStatus("Listening... Speak your location code.");
+        };
+        session.onresult = event => {
+            if (recognition !== session || voiceRestartPending) return;
+            const alternatives = Array.from(event.results[event.resultIndex || 0], x => x.transcript);
+            handleVoiceAlternatives(alternatives, selectedLanguage);
+        };
+        session.onerror = event => {
+            if (recognition !== session || voiceRestartPending) return;
+            showError("Speech recognition error: " + event.error + ". Press Speak to try again.");
+            hideStatus();
+            finishVoiceSession(session);
+        };
+        session.onend = () => {
+            if (recognition !== session) return;
+            if (!voiceRestartPending && statusBox.textContent === "Starting microphone...") hideStatus();
+            if (!voiceRestartPending && statusBox.textContent === "Listening... Speak your location code.") hideStatus();
+            finishVoiceSession(session);
+        };
+        session.start();
     } catch (error) {
-        showError("Could not start microphone. Please try again.");
+        if (recognition === session) {
+            recognition = null;
+            setVoiceListening(false);
+        }
+        showError("Could not start microphone. Please try again. " + (error.message || ""));
+        hideStatus();
     }
-});
+}
+micButton.addEventListener("click", () => startVoiceSearch(false));
 
 
 // ========================================
