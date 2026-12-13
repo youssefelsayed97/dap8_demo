@@ -1481,9 +1481,36 @@ function armVoiceTimer(run, ms, callback) {
     clearTimeout(run.timer);
     run.timer = setTimeout(() => { if (voiceRun === run) callback(); }, ms);
 }
+// Explicit audio routing on iOS, where the browser's automatic audio
+// session may become inactive between speech-recognition runs.
+// Feature-detected workaround, not a guarantee of WebKit recovery.
+function prepareVoiceAudioSession(run) {
+    try {
+        const audio = navigator.audioSession;
+        if (!audio || !/iPhone|iPad|iPod/.test(navigator.userAgent) &&
+            !(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return;
+        run.audioSession = audio;
+        run.previousAudioType = audio.type;
+        audio.type = "play-and-record";
+        voiceTrace(run, "audio-route:" + audio.type);
+    } catch (error) {
+        voiceTrace(run, "audio-route-unavailable");
+    }
+}
+function restoreVoiceAudioSession(run) {
+    if (!run.audioSession) return;
+    try {
+        run.audioSession.type = run.previousAudioType || "auto";
+        run.events.push("audio-route-restored");
+    } catch {
+        run.events.push("audio-route-restore-failed");
+    }
+    run.audioSession = null;
+}
 function releaseVoice(run, ended) {
     if (voiceRun !== run) return;
     clearTimeout(run.timer);
+    restoreVoiceAudioSession(run);
     voiceRun = null;
     recognition = null;
     setVoiceListening(false);
@@ -1569,6 +1596,7 @@ function startVoiceSearch(repeat = false) {
         run = {id:++voiceAttempt,session,language:session.lang,events:["start-call"],alternatives:[],timer:null,closing:false,cancelled:false,aborting:false,error:""};
         recognition = session;
         voiceRun = run;
+        prepareVoiceAudioSession(run);
         setVoiceListening(true);
         showStatus("Starting microphone...");
         revealVoiceFeedback(statusBox);
