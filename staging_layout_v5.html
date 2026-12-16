@@ -17,6 +17,23 @@ button.slot{font:inherit;width:100%;cursor:pointer;color:white;border:1px solid 
 /* Free horizontal swiping, no snapping between stages. */
 .stages{scroll-snap-type:none;scroll-behavior:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior-x:contain}.stage{scroll-snap-align:none}.stages button{touch-action:pan-x pan-y}
 
+
+/* Compact mobile map: 5 complete stages on typical phones, 4 on narrow phones. */
+@media screen{
+.stages{grid-template-columns:repeat(24,calc((100% - 24px)/5));gap:6px;grid-auto-flow:column;scroll-snap-type:none;scroll-behavior:auto}
+.stage{border-radius:8px;min-width:0}
+.slots{padding:4px;gap:4px}
+.slot{min-height:54px;gap:2px;padding:3px 1px}
+.slot svg{width:21px;height:21px;flex-shrink:0}
+.slot span{font-size:10px;white-space:normal;overflow-wrap:anywhere;line-height:1.15;text-align:center}
+.stage-title{padding:4px 3px}
+.stage-title button{padding:6px 0;font-size:13px}
+.stage-title small{font-size:10px;line-height:1.15}
+.stage-title select{font-size:12px;padding:3px 1px;margin-top:3px;min-width:0}
+}
+@media screen and (max-width:374px){.stages{grid-template-columns:repeat(24,calc((100% - 18px)/4))}}
+@media screen and (min-width:650px){.stages{grid-template-columns:repeat(24,90px)}}
+
 </style>
 </head>
 <body>
