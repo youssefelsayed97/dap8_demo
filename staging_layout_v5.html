@@ -34,14 +34,27 @@ button.slot{font:inherit;width:100%;cursor:pointer;color:white;border:1px solid 
 @media screen and (max-width:374px){.stages{grid-template-columns:repeat(24,calc((100% - 18px)/4))}}
 @media screen and (min-width:650px){.stages{grid-template-columns:repeat(24,90px)}}
 
+
+.import-panel{background:white;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 14px}
+.import-panel h2{font-size:16px;margin:0 0 8px}.import-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.import-panel button,.import-pick,.detail-button{font:inherit;border:1px solid var(--line);border-radius:7px;background:white;color:var(--ink);padding:8px 10px;cursor:pointer;font-weight:650}
+.import-pick,#applyImport{background:var(--teal);color:white;border-color:var(--teal)}.import-panel button:disabled{opacity:.5;cursor:default}
+.import-panel input[type=file]{position:absolute;width:1px;height:1px;opacity:0}.import-panel input[type=file]:focus-visible+.import-pick{outline:2px solid var(--ink)}
+.import-panel input[type=text]{font:inherit;border:1px solid var(--line);border-radius:7px;width:100px;padding:7px}
+.import-note{font-size:12px;color:var(--muted);margin:7px 0}.import-error{color:#a12727!important}
+.import-table{overflow:auto;max-height:250px;margin:8px 0}.import-table table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}.import-table td,.import-table th{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left}.import-table th{position:sticky;top:0;background:#eff4f7}
+.stage .stage-meta{font-size:10px;line-height:1.35;padding:3px 1px;color:var(--muted);overflow-wrap:anywhere;min-height:42px}
+.stage-title .detail-button{font-size:10px;padding:4px 1px;margin-top:3px;font-weight:600}.stage[data-unknown=true] .slot{background:#f8fafc;color:#94a3b8;border:1px dashed #cbd5e1}
+.stage-title .verify:disabled{opacity:.65}.stage-title select:disabled{opacity:.65}.import-panel[hidden],#importReview[hidden],.stage-meta[hidden],.detail-button[hidden]{display:none}
+dialog{max-width:min(360px,92vw);width:100%;border:1px solid var(--line);border-radius:12px;padding:20px;color:var(--ink)}dialog::backdrop{background:#0007}dialog h2{margin:0 0 8px}dialog dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}dialog dt{color:var(--muted)}dialog dd{margin:0;font-weight:700;text-align:right}dialog button{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:white;cursor:pointer}
 </style>
 </head>
 <body>
-<header><div class="inner"><h1>Smart Staging Audit</h1><p>Interactive prototype · fictional demo data</p></div></header>
+<header><div class="inner"><h1>Smart Staging Audit</h1><p id="sourceLabel">Interactive prototype · fictional demo data</p></div></header>
 <main><div class="overview"><div><h2>Staging area</h2><p id="areaDescription">Stages A1–A24 · left to right · swipe to view all</p></div><div class="stats"><div class="stat"><b id="required">0</b> Required</div><div class="stat"><b id="verified">0</b> Verified</div><div class="stat"><b id="missing">0</b> Missing</div><div class="stat"><b id="wrong">0</b> Wrong</div><div class="stat"><b id="remaining">0</b> Pending</div></div></div>
-<nav class="area-picker" id="areaPicker" aria-label="Select staging area"><strong>Area</strong></nav>
-<div class="controls"><small>Demo counts are editable under each stage. Tap the stage number to verify all required carts after checking them.</small></div><div class="stages" dir="ltr" id="stages" aria-label="24 staging areas"></div>
-<div style="text-align:center;color:var(--muted);font-size:13px;border-top:1px dashed var(--line);padding:10px 0">Walking aisle</div><div class="legend"><span><i style="background:#2563eb"></i>Pending</span><span><i style="background:#15803d"></i>Verified</span><span><i style="background:#dc2626"></i>Missing</span><span><i style="background:#b45309"></i>Wrong cart</span><span><i style="background:#e2e8f0"></i>Not required</span></div><p style="font-size:12px;color:var(--muted)">Tap a required cart to cycle: pending → missing → wrong → verified → pending. No automatic detection, no backend, and no data saved after refresh.</p></main>
+<section class="import-panel" aria-label="Import Wave Data"><h2>Import Wave Data</h2><div class="import-actions"><input id="waveFile" type="file" accept=".csv,.xlsx,.xls,.pdf,.html,.htm,text/csv,application/pdf"><label class="import-pick" for="waveFile">Choose file</label><span id="fileName" class="import-note">PDF · Excel · CSV · HTML</span></div><p id="importStatus" role="status" class="import-note">Files are processed in this browser. PDF must contain selectable text.</p><div id="importReview" hidden><div class="import-actions"><label for="waveNumber">Wave</label><input id="waveNumber" type="text" placeholder="Optional" maxlength="24"><button id="applyImport" type="button">Apply to map</button><button id="cancelImport" type="button">Cancel</button></div><p id="importSummary" class="import-note"></p><div class="import-table"><table><thead><tr><th>Route</th><th>Location</th><th>Carts</th><th>Bags</th><th>OVs</th></tr></thead><tbody id="importRows"></tbody></table></div></div></section><nav class="area-picker" id="areaPicker" aria-label="Select staging area"><strong>Area</strong></nav>
+<div class="controls"><small id="auditHint">Demo counts are editable. Tap the stage number to verify all required carts after checking them.</small></div><div class="stages" dir="ltr" id="stages" aria-label="24 staging areas"></div>
+<div style="text-align:center;color:var(--muted);font-size:13px;border-top:1px dashed var(--line);padding:10px 0">Walking aisle</div><div class="legend"><span><i style="background:#2563eb"></i>Pending</span><span><i style="background:#15803d"></i>Verified</span><span><i style="background:#dc2626"></i>Missing</span><span><i style="background:#b45309"></i>Wrong cart</span><span><i style="background:#e2e8f0"></i>Not required</span></div><p style="font-size:12px;color:var(--muted)">Tap a required cart to cycle: pending → missing → wrong → verified → pending. No automatic detection, no backend, and no data saved after refresh.</p></main><dialog id="stageDetails"><h2 id="detailTitle"></h2><dl id="detailFields"></dl><form method="dialog"><button>Close</button></form></dialog>
 <script>
 const cartIcon = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 5h4l3 16h15l3-12H9M12 13h15M13 17h13"/><circle cx="13" cy="26" r="2"/><circle cx="25" cy="26" r="2"/></svg>';
 const stages=document.getElementById('stages');
@@ -49,13 +62,13 @@ const areas=['A','B','C','D','E','G'];
 const picker=document.getElementById('areaPicker');
 const demo=[2,3,2,1,2,3,2,2,3,2,1,2,3,2,2,3,1,2,2,3,2,3,2,2];
 const data=Object.fromEntries(areas.map(a=>[a,demo.map(count=>({count,states:['pending','pending','pending']}))]));
-let active='B';
+let active='B', imported=false;
 const labels={pending:'Pending',verified:'Verified',missing:'Missing',wrong:'Wrong cart',unused:'Not required'};
 function stats(){let counts={required:0,verified:0,missing:0,wrong:0,remaining:0};for(const item of data[active]){counts.required+=item.count;for(const state of item.states.slice(0,item.count))counts[state==='pending'?'remaining':state]++}for(const [k,v] of Object.entries(counts))document.getElementById(k).textContent=v}
 function paintStage(i){
-const item=data[active][i],stage=stages.children[i];if(!stage)return;
-for(const btn of stage.querySelectorAll('.slot')){const p=Number(btn.dataset.position),state=p>item.count?'unused':item.states[p-1];btn.dataset.state=state;btn.disabled=state==='unused';btn.setAttribute('aria-label',active+(i+1)+' cart '+p+': '+labels[state]);btn.querySelector('span').textContent=p+' · '+labels[state];}
-const button=stage.querySelector('.verify');button.classList.toggle('done',item.count>0&&item.states.slice(0,item.count).every(s=>s==='verified'));button.disabled=item.count===0;stage.querySelector('select').value=item.count;stats();
+const item=data[active][i],stage=stages.children[i];if(!stage)return;stage.dataset.unknown=String(imported&&!item.source);
+for(const btn of stage.querySelectorAll('.slot')){const p=Number(btn.dataset.position),state=p>item.count?'unused':item.states[p-1];btn.dataset.state=state;btn.disabled=state==='unused';btn.setAttribute('aria-label',active+(i+1)+' cart '+p+': '+labels[state]);btn.querySelector('span').textContent=p+' · '+(imported&&!item.source?'Unknown':labels[state]);}
+const button=stage.querySelector('.verify');button.classList.toggle('done',item.count>0&&item.states.slice(0,item.count).every(s=>s==='verified'));button.disabled=item.count===0;stage.querySelector('select').value=item.count;stage.querySelector('select').disabled=imported;const meta=stage.querySelector('.stage-meta');meta.hidden=!imported;meta.textContent=item.source?item.route+' · B '+item.bags+' · OV '+item.ovs:'No data';stage.querySelector('.detail-button').hidden=!item.source;stats();
 }
 function renderArea(area){
 active=area;stages.replaceChildren();document.getElementById('areaDescription').textContent='Stages '+area+'1–'+area+'24 · left to right · swipe to view all';
@@ -63,10 +76,11 @@ stages.setAttribute('aria-label','24 staging locations in area '+area);
 for(const button of picker.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.area===area));
 for(let i=0;i<24;i++){
 const item=data[area][i],stage=document.createElement('section');stage.className='stage';
-stage.innerHTML='<div class="slots">'+[3,2,1].map(p=>'<button type="button" class="slot" data-position="'+p+'">'+cartIcon+'<span></span></button>').join('')+'</div><div class="stage-title"><button type="button" class="verify">'+area+(i+1)+'</button><small>Required carts</small><select aria-label="Required carts for '+area+(i+1)+'">'+[0,1,2,3].map(n=>'<option value="'+n+'">'+n+'</option>').join('')+'</select></div>';
+stage.innerHTML='<div class="slots">'+[3,2,1].map(p=>'<button type="button" class="slot" data-position="'+p+'">'+cartIcon+'<span></span></button>').join('')+'</div><div class="stage-title"><button type="button" class="verify">'+area+(i+1)+'</button><small>Required carts</small><select aria-label="Required carts for '+area+(i+1)+'">'+[0,1,2,3].map(n=>'<option value="'+n+'">'+n+'</option>').join('')+'</select><div class="stage-meta" hidden></div><button type="button" class="detail-button" hidden>Details</button></div>';
 stages.appendChild(stage);
 for(const btn of stage.querySelectorAll('.slot'))btn.addEventListener('click',()=>{let p=Number(btn.dataset.position)-1;const order=['pending','missing','wrong','verified'];item.states[p]=order[(order.indexOf(item.states[p])+1)%4];paintStage(i)});
 stage.querySelector('.verify').addEventListener('click',()=>{const all=item.states.slice(0,item.count).every(s=>s==='verified');if(!all&&item.states.slice(0,item.count).some(s=>s==='missing'||s==='wrong')&&!confirm('Mark all required carts verified and clear reported issues?'))return;for(let p=0;p<item.count;p++)item.states[p]=all?'pending':'verified';paintStage(i)});
+stage.querySelector('.detail-button').addEventListener('click',()=>showDetails(area,i,item));
 stage.querySelector('select').addEventListener('change',e=>{item.count=Number(e.target.value);item.states=['pending','pending','pending'];paintStage(i)});
 paintStage(i);
 }
@@ -76,6 +90,109 @@ for(const area of areas){const button=document.createElement('button');button.ty
 renderArea('B');
 
 // Native horizontal touch scrolling, without amplified movement or forced snapping.
+
+const el=id=>document.getElementById(id);
+let pendingImport=null,loadVersion=0;
+function showDetails(area,i,item){
+ el('detailTitle').textContent='STG-'+area+'.'+(i+1);
+ el('detailFields').replaceChildren();
+ for(const [k,v] of [['Route Code',item.route],['Carts',item.count],['Bags',item.bags],['OVs',item.ovs]]){let dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;el('detailFields').append(dt,dd)}
+ el('stageDetails').showModal()
+}
+const clean=v=>String(v??'').trim();
+const headerKey=v=>clean(v).toLowerCase().replace(/[^a-z0-9]/g,'');
+const aliases={route:['routecode','route','routenumber','routeid'],location:['location','staginglocation','stage','stagingarea'],carts:['carts','cart','cartcount','numberofcarts'],bags:['bags','bag','bagcount','numberofbags'],ovs:['ovs','ov','oversize','oversizes','oversized','ovcount','numberofovs','overflow']};
+function headerIndices(row){let h=row.map(headerKey),m={};for(const k of Object.keys(aliases))m[k]=h.findIndex(x=>aliases[k].includes(x));return Object.values(m).every(i=>i>=0)?m:null}
+function canonicalRoute(v){let s=clean(v).toUpperCase().replace(/\s+/g,'');return /^[A-Z0-9]+(?:[_-][A-Z0-9]+)*$/.test(s)&&/\d/.test(s)&&s.length<=40?s:null}
+function canonicalLocation(v){let m=clean(v).toUpperCase().match(/^(?:STG[\s.-]*)?([A-G])[\s.-]*(\d{1,2})$/);if(!m||!areas.includes(m[1])||+m[2]<1||+m[2]>24)return null;return {area:m[1],stage:+m[2],location:'STG-'+m[1]+'.'+(+m[2])}}
+function num(v,max){let s=clean(v);return /^\d+$/.test(s)&&Number(s)<=max?Number(s):null}
+function makeRecord(row){let route=canonicalRoute(row.route),loc=canonicalLocation(row.location),carts=num(row.carts,3),bags=num(row.bags,9999),ovs=num(row.ovs,9999);if(!route||!loc||carts===null||bags===null||ovs===null)return null;return {route,...loc,carts,bags,ovs}}
+function parseRows(rows,name='Table'){
+ let records=[],errors=[],m=null,waves=[];
+ for(let i=0;i<rows.length;i++){let row=rows[i].map(clean),line=row.join(' ');let wave=line.match(/\bwave\s*[:#-]?\s*(\d+)\b/i);if(wave)waves.push(wave[1]);let header=headerIndices(row);if(header){m=header;continue}if(!m||!row.some(Boolean))continue;
+ let x=Object.fromEntries(Object.keys(m).map(k=>[k,row[m[k]]||'']));
+ if(!x.route&&!x.location&&!x.carts&&!x.bags&&!x.ovs)continue;
+ let record=makeRecord(x);
+ if(record)records.push(record);else errors.push(name+' row '+(i+1)+': invalid or incomplete data ('+[x.route,x.location,x.carts,x.bags,x.ovs].join(' / ')+')')
+ }
+ return {records,errors,waves}
+}
+function csvRows(text,sep){
+ let rows=[],row=[],v='',quoted=false;
+ for(let i=0;i<text.length;i++){let ch=text[i];if(quoted){if(ch==='"'&&text[i+1]==='"'){v+='"';i++}else if(ch==='"')quoted=false;else v+=ch;continue}
+ if(ch==='"'&&v===''){quoted=true;continue}if(ch===sep){row.push(v);v='';continue}if(ch==='\r'||ch==='\n'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(v);rows.push(row);row=[];v='';continue}v+=ch
+ }if(quoted)throw Error('Unclosed quoted CSV field');if(v||row.length){row.push(v);rows.push(row)}return rows
+}
+function parseCSV(text){text=text.replace(/^\uFEFF/,'');for(const sep of [',',';','\t']){let rows=csvRows(text,sep);if(rows.some(headerIndices))return parseRows(rows,'CSV')}throw Error('CSV header not found: Route Code, Location, Carts, Bags, OVs')}
+function parseHTML(text){
+ // A template is inert: no scripts or embedded resources are executed or inserted into the page.
+ const template=document.createElement('template');template.innerHTML=text;
+ let out={records:[],errors:[],waves:[]};
+ for(const table of template.content.querySelectorAll('table')){
+ let rows=Array.from(table.rows).map(tr=>Array.from(tr.cells).flatMap(td=>[td.textContent,...Array(Math.max(0,Math.min(50,td.colSpan)-1)).fill('')]));
+ let p=parseRows(rows,'HTML');out.records.push(...p.records);out.errors.push(...p.errors);out.waves.push(...p.waves)
+ }
+ const titles=Array.from(template.content.querySelectorAll('h1,h2,h3,title,caption')).map(n=>n.textContent).join(' ');
+ for(const m of titles.matchAll(/\bwave\s*[:#-]?\s*(\d+)\b/gi))out.waves.push(m[1]);return out
+}
+function parsePdfItems(items,page){
+ const lines=[];let points=items.filter(x=>x.str&&x.transform).map(x=>({text:x.str,x:x.transform[4],y:x.transform[5],width:x.width||0})).sort((a,b)=>b.y-a.y||a.x-b.x);
+ for(const p of points){let line=lines[lines.length-1];if(!line||Math.abs(line.y-p.y)>3){line={y:p.y,items:[]};lines.push(line)}line.items.push(p)}
+ const out={records:[],errors:[],waves:[]};
+ // Require complete row content. Never pair a location or count from a different physical line.
+ const re=/^([A-Z0-9_-]+)\s+(STG[\s.-]*[A-G][\s.-]*\d{1,2})\s+(\d+)\s+(\d+)\s+(\d+)(?:\s+.*)?$/i;
+ for(const line of lines){let text=line.items.sort((a,b)=>a.x-b.x).map(p=>p.text).join(' ').replace(/\s+/g,' ').trim();
+ let wave=text.match(/\bwave\s*[:#-]?\s*(\d+)\b/i);if(wave)out.waves.push(wave[1]);
+ let m=text.match(re);if(m){let record=makeRecord({route:m[1],location:m[2],carts:m[3],bags:m[4],ovs:m[5]});if(record)out.records.push(record);else out.errors.push('PDF page '+page+': invalid row '+text)}
+ else if(/\bSTG[\s.-]*[A-G][\s.-]*\d/i.test(text)||/\bCA[_-][A-Z0-9]*\d/i.test(text))out.errors.push('PDF page '+page+': could not match row '+text)
+ }return out
+}
+function mergeResults(parts){return {records:parts.flatMap(p=>p.records),errors:parts.flatMap(p=>p.errors),waves:parts.flatMap(p=>p.waves)}}
+function loadSheetJS(){if(window.XLSX)return Promise.resolve(window.XLSX);return new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';s.onload=()=>window.XLSX?ok(window.XLSX):no(Error('Excel library unavailable'));s.onerror=()=>{s.remove();no(Error('Excel library could not load'))};document.head.append(s)})}
+async function readFile(file){
+ const ext=file.name.split('.').pop().toLowerCase();
+ if(ext==='csv')return parseCSV(await file.text());
+ if(ext==='html'||ext==='htm')return parseHTML(await file.text());
+ if(ext==='xlsx'||ext==='xls'){
+ const X=await loadSheetJS();const wb=X.read(await file.arrayBuffer(),{type:'array',cellFormula:false,cellHTML:false});return mergeResults(wb.SheetNames.map(n=>{const p=parseRows(X.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',blankrows:false,raw:true}),n);let w=n.match(/\bwave\s*[:#-]?\s*(\d+)/i);if(w)p.waves.push(w[1]);return p}))
+ }
+ if(ext==='pdf'){
+ const root='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
+ const pdf=await import(root+'pdf.mjs');pdf.GlobalWorkerOptions.workerSrc=root+'pdf.worker.mjs';
+ const task=pdf.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,disableFontFace:true});
+ try{const doc=await task.promise;let parts=[];if(doc.numPages>50)throw Error('PDF exceeds 50 pages');for(let i=1;i<=doc.numPages;i++){const page=await doc.getPage(i);const t=await page.getTextContent();parts.push(parsePdfItems(t.items,i))}return mergeResults(parts)}finally{await task.destroy()}
+ }throw Error('Unsupported file type')
+}
+function prepare(result,name){
+ if(!result.records.length)throw Error('No complete rows found. Check the header or PDF text layer. Image-only PDFs are not supported.');
+ let seen=new Set(),routes=new Set();for(const r of result.records){if(seen.has(r.location))result.errors.push('Duplicate location: '+r.location);seen.add(r.location);if(routes.has(r.route))result.errors.push('Duplicate route: '+r.route);routes.add(r.route)}
+ let waves=[...new Set(result.waves)];if(waves.length>1)result.errors.push('Multiple waves detected: '+waves.join(', ')+'. Import one wave at a time.');
+ let fromName=name.match(/\bwave[\s_-]*(\d+)/i);return {...result,wave:waves[0]||fromName?.[1]||'',areas:[...new Set(result.records.map(r=>r.area))]}
+}
+function message(text,error=false){el('importStatus').textContent=text;el('importStatus').classList.toggle('import-error',error)}
+function showPreview(p){
+ el('importRows').replaceChildren();
+ for(const r of [...p.records].sort((a,b)=>a.area.localeCompare(b.area)||a.stage-b.stage)){let tr=document.createElement('tr');for(const v of [r.route,r.location,r.carts,r.bags,r.ovs]){let td=document.createElement('td');td.textContent=v;tr.append(td)}el('importRows').append(tr)}
+ let total=p.records.reduce((s,r)=>s+r.carts,0);
+ let counts=p.areas.map(a=>a+': '+p.records.filter(r=>r.area===a).length+'/24 locations');
+ el('importSummary').textContent=p.records.length+' rows · '+total+' carts · '+counts.join(' · ')+'. Locations absent from the file remain unknown. Compare with the original before applying.';
+ el('waveNumber').value=p.wave;el('importReview').hidden=false;el('applyImport').disabled=!!p.errors.length;
+ if(p.errors.length)message('Import blocked: '+p.errors.slice(0,8).join(' | ')+(p.errors.length>8?' | '+(p.errors.length-8)+' more':''),true);
+ else message('Preview ready. Confirm the data is complete and correct before applying.')
+}
+el('waveFile').addEventListener('change',async e=>{
+ const file=e.target.files[0];if(!file)return;const version=++loadVersion;pendingImport=null;el('importReview').hidden=true;el('fileName').textContent=file.name;
+ if(file.size>15*1024*1024){message('File too large (15 MB limit).',true);e.target.value='';return}
+ message('Reading file locally…');try{let p=prepare(await readFile(file),file.name);if(version!==loadVersion)return;pendingImport=p;showPreview(p)}catch(err){if(version===loadVersion)message(err.message||'Unable to read file',true)}finally{if(version===loadVersion)e.target.value=''}
+});
+el('cancelImport').onclick=()=>{pendingImport=null;el('importReview').hidden=true;message('Import cancelled. Map unchanged.')};
+el('applyImport').onclick=()=>{
+ const p=pendingImport;if(!p||p.errors.length)return;if(!confirm('Apply these '+p.records.length+' rows? Current audit results will be replaced.'))return;
+ for(const a of areas)data[a]=Array.from({length:24},()=>({count:0,states:['pending','pending','pending'],source:false}));
+ for(const r of p.records)data[r.area][r.stage-1]={count:r.carts,route:r.route,bags:r.bags,ovs:r.ovs,source:true,states:['pending','pending','pending']};
+ imported=true;const wave=clean(el('waveNumber').value);el('sourceLabel').textContent=(wave?'Wave '+wave:'Imported wave')+' · '+p.records.length+' locations';el('auditHint').textContent='Imported counts are locked. Tap a stage to verify carts; Details shows route, bags and OVs.';renderArea(p.areas[0]);message('Imported '+p.records.length+' locations. Unlisted locations are unknown.');pendingImport=null;el('importReview').hidden=true
+};
+
 </script>
 </body>
 </html>
