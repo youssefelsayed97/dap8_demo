@@ -13,35 +13,48 @@ main{max-width:none}.stages{display:grid;grid-template-columns:repeat(24,118px);
 
 .stages{direction:ltr;grid-auto-flow:row;text-align:center}.stage{direction:ltr}.stage-title{direction:ltr}
 .area-picker{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 16px}.area-picker strong{font-size:13px;margin-right:4px}.area-picker button{font:inherit;font-weight:700;min-width:42px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink);cursor:pointer}.area-picker button[aria-pressed=true]{background:var(--teal);color:white;border-color:var(--teal)}.area-picker button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-</style>
+button.slot{font:inherit;width:100%;cursor:pointer;color:white;border:1px solid transparent;touch-action:manipulation}.slot[data-state="pending"]{background:#2563eb}.slot[data-state="verified"]{background:#15803d}.slot[data-state="missing"]{background:#dc2626}.slot[data-state="wrong"]{background:#b45309}.slot[data-state="unused"]{background:#e2e8f0;color:#64748b;border:1px dashed #aebcc7;cursor:default}.stage-title{display:block}.stage-title button{width:100%;border:1px solid var(--line);border-radius:6px;padding:8px 0;background:white;color:var(--ink);font:inherit;font-weight:750;cursor:pointer}.stage-title button.done{background:#15803d;color:white}.stage-title select{font:inherit;width:100%;margin-top:5px;border:1px solid var(--line);border-radius:5px;padding:4px;background:white;color:var(--ink)}.legend{flex-wrap:wrap;gap:12px}.legend i{border:0}.legend span{display:flex;align-items:center;gap:4px}.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.controls button{font:inherit;padding:8px 12px;border:1px solid var(--line);background:white;border-radius:8px;cursor:pointer}.controls small{color:var(--muted)}.stage-title small{display:block;margin:4px 0;color:var(--muted)}button:focus-visible,select:focus-visible{outline:2px solid #172b3b;outline-offset:2px}</style>
 </head>
 <body>
-<header><div class="inner"><h1>Staging Layout</h1><p>Warehouse cart positions</p></div></header>
-<main><div class="overview"><div><h2>Staging area</h2><p id="areaDescription">Stages A1–A24 · left to right · swipe to view all</p></div><div class="stats"><div class="stat"><b>24</b> Stages</div><div class="stat"><b>72</b> Positions</div></div></div>
+<header><div class="inner"><h1>Smart Staging Audit</h1><p>Interactive prototype · fictional demo data</p></div></header>
+<main><div class="overview"><div><h2>Staging area</h2><p id="areaDescription">Stages A1–A24 · left to right · swipe to view all</p></div><div class="stats"><div class="stat"><b id="required">0</b> Required</div><div class="stat"><b id="verified">0</b> Verified</div><div class="stat"><b id="missing">0</b> Missing</div><div class="stat"><b id="wrong">0</b> Wrong</div><div class="stat"><b id="remaining">0</b> Pending</div></div></div>
 <nav class="area-picker" id="areaPicker" aria-label="Select staging area"><strong>Area</strong></nav>
-<div class="stages" dir="ltr" id="stages" aria-label="24 staging areas"></div>
-<div style="text-align:center;color:var(--muted);font-size:13px;border-top:1px dashed var(--line);padding:10px 0">Walking aisle</div><div class="legend"><i aria-hidden="true"></i> Empty cart position (layout placeholder)</div></main>
+<div class="controls"><button id="reset">Reset current audit</button><button id="next">Next pending stage</button><small>Demo counts are editable under each stage. Tap the stage number to verify all required carts after checking them.</small></div><div class="stages" dir="ltr" id="stages" aria-label="24 staging areas"></div>
+<div style="text-align:center;color:var(--muted);font-size:13px;border-top:1px dashed var(--line);padding:10px 0">Walking aisle</div><div class="legend"><span><i style="background:#2563eb"></i>Pending</span><span><i style="background:#15803d"></i>Verified</span><span><i style="background:#dc2626"></i>Missing</span><span><i style="background:#b45309"></i>Wrong cart</span><span><i style="background:#e2e8f0"></i>Not required</span></div><p style="font-size:12px;color:var(--muted)">Tap a required cart to cycle: pending → missing → wrong → verified → pending. No automatic detection, no backend, and no data saved after refresh.</p></main>
 <script>
 const cartIcon = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 5h4l3 16h15l3-12H9M12 13h15M13 17h13"/><circle cx="13" cy="26" r="2"/><circle cx="25" cy="26" r="2"/></svg>';
 const stages=document.getElementById('stages');
 const areas=['A','B','C','D','E','G'];
 const picker=document.getElementById('areaPicker');
-function renderArea(area){
-  stages.replaceChildren();
-  document.getElementById('areaDescription').textContent='Stages '+area+'1–'+area+'24 · left to right · swipe to view all';
-  stages.setAttribute('aria-label','24 staging locations in area '+area);
-  for(const button of picker.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.area===area));
-for(let i=1;i<=24;i++){
-  const stage=document.createElement('section');
-  stage.className='stage';
-  stage.setAttribute('aria-labelledby',`stage-${i}`);
-  stage.innerHTML=`<div class="slots">${[3,2,1].map(n=>`<div class="slot" aria-label="Stage ${area}${i}, cart position ${n}">${cartIcon}<span>${n}</span></div>`).join('')}</div><div class="stage-title"><h3 id="stage-${i}">${area}${i}</h3><span>3 places</span></div>`;
-  stages.appendChild(stage);
+const demo=[2,3,2,1,2,3,2,2,3,2,1,2,3,2,2,3,1,2,2,3,2,3,2,2];
+const data=Object.fromEntries(areas.map(a=>[a,demo.map(count=>({count,states:['pending','pending','pending']}))]));
+let active='B';
+const labels={pending:'Pending',verified:'Verified',missing:'Missing',wrong:'Wrong cart',unused:'Not required'};
+function stats(){let counts={required:0,verified:0,missing:0,wrong:0,remaining:0};for(const item of data[active]){counts.required+=item.count;for(const state of item.states.slice(0,item.count))counts[state==='pending'?'remaining':state]++}for(const [k,v] of Object.entries(counts))document.getElementById(k).textContent=v}
+function paintStage(i){
+const item=data[active][i],stage=stages.children[i];if(!stage)return;
+for(const btn of stage.querySelectorAll('.slot')){const p=Number(btn.dataset.position),state=p>item.count?'unused':item.states[p-1];btn.dataset.state=state;btn.disabled=state==='unused';btn.setAttribute('aria-label',active+(i+1)+' cart '+p+': '+labels[state]);btn.querySelector('span').textContent=p+' · '+labels[state];}
+const button=stage.querySelector('.verify');button.classList.toggle('done',item.count>0&&item.states.slice(0,item.count).every(s=>s==='verified'));button.disabled=item.count===0;stage.querySelector('select').value=item.count;stats();
 }
-stages.scrollLeft=0;
+function renderArea(area){
+active=area;stages.replaceChildren();document.getElementById('areaDescription').textContent='Stages '+area+'1–'+area+'24 · left to right · swipe to view all';
+stages.setAttribute('aria-label','24 staging locations in area '+area);
+for(const button of picker.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.area===area));
+for(let i=0;i<24;i++){
+const item=data[area][i],stage=document.createElement('section');stage.className='stage';
+stage.innerHTML='<div class="slots">'+[3,2,1].map(p=>'<button type="button" class="slot" data-position="'+p+'">'+cartIcon+'<span></span></button>').join('')+'</div><div class="stage-title"><button type="button" class="verify">'+area+(i+1)+'</button><small>Required carts</small><select aria-label="Required carts for '+area+(i+1)+'">'+[0,1,2,3].map(n=>'<option value="'+n+'">'+n+'</option>').join('')+'</select></div>';
+stages.appendChild(stage);
+for(const btn of stage.querySelectorAll('.slot'))btn.addEventListener('click',()=>{let p=Number(btn.dataset.position)-1;const order=['pending','missing','wrong','verified'];item.states[p]=order[(order.indexOf(item.states[p])+1)%4];paintStage(i)});
+stage.querySelector('.verify').addEventListener('click',()=>{const all=item.states.slice(0,item.count).every(s=>s==='verified');if(!all&&item.states.slice(0,item.count).some(s=>s==='missing'||s==='wrong')&&!confirm('Mark all required carts verified and clear reported issues?'))return;for(let p=0;p<item.count;p++)item.states[p]=all?'pending':'verified';paintStage(i)});
+stage.querySelector('select').addEventListener('change',e=>{item.count=Number(e.target.value);item.states=['pending','pending','pending'];paintStage(i)});
+paintStage(i);
+}
+stages.scrollLeft=0;stats();
 }
 for(const area of areas){const button=document.createElement('button');button.type='button';button.textContent=area;button.dataset.area=area;button.setAttribute('aria-pressed','false');button.addEventListener('click',()=>renderArea(area));picker.appendChild(button)}
-renderArea('A');
+document.getElementById('reset').onclick=()=>{if(confirm('Reset audit results for Area '+active+'?')){for(const item of data[active])item.states=['pending','pending','pending'];for(let i=0;i<24;i++)paintStage(i)}};
+document.getElementById('next').onclick=()=>{const i=data[active].findIndex(x=>x.states.slice(0,x.count).includes('pending'));if(i>=0)stages.children[i].scrollIntoView({block:'nearest',inline:'start',behavior:'smooth'});else alert('No pending carts in Area '+active)};
+renderArea('B');
 </script>
 </body>
 </html>
