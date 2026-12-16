@@ -12,24 +12,36 @@
 main{max-width:none}.stages{display:grid;grid-template-columns:repeat(24,118px);gap:8px;overflow-x:auto;padding:0 0 12px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}.stage{scroll-snap-align:start}.stage-title{justify-content:center;padding:8px 4px;border-bottom:0;border-top:1px solid var(--line)}.stage-title span{display:none}.slots{grid-template-columns:1fr;gap:6px;padding:7px}.slot{min-height:64px}.slot span{font-size:11px}@media print{.stages{grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;overflow:visible}.stage-title h3{font-size:8px}.stage-title{padding:3px 0}.slots{padding:2px;gap:2px}.slot{min-height:24px}.slot svg{width:12px;height:12px}.slot span{font-size:6px}}
 
 .stages{direction:ltr;grid-auto-flow:row;text-align:center}.stage{direction:ltr}.stage-title{direction:ltr}
+.area-picker{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 16px}.area-picker strong{font-size:13px;margin-right:4px}.area-picker button{font:inherit;font-weight:700;min-width:42px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink);cursor:pointer}.area-picker button[aria-pressed=true]{background:var(--teal);color:white;border-color:var(--teal)}.area-picker button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 </style>
 </head>
 <body>
 <header><div class="inner"><h1>Staging Layout</h1><p>Warehouse cart positions</p></div></header>
-<main><div class="overview"><div><h2>Staging area</h2><p>Stages B1–B24 · left to right · swipe to view all</p></div><div class="stats"><div class="stat"><b>24</b> Stages</div><div class="stat"><b>72</b> Positions</div></div></div>
+<main><div class="overview"><div><h2>Staging area</h2><p id="areaDescription">Stages A1–A24 · left to right · swipe to view all</p></div><div class="stats"><div class="stat"><b>24</b> Stages</div><div class="stat"><b>72</b> Positions</div></div></div>
+<nav class="area-picker" id="areaPicker" aria-label="Select staging area"><strong>Area</strong></nav>
 <div class="stages" dir="ltr" id="stages" aria-label="24 staging areas"></div>
 <div style="text-align:center;color:var(--muted);font-size:13px;border-top:1px dashed var(--line);padding:10px 0">Walking aisle</div><div class="legend"><i aria-hidden="true"></i> Empty cart position (layout placeholder)</div></main>
 <script>
 const cartIcon = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 5h4l3 16h15l3-12H9M12 13h15M13 17h13"/><circle cx="13" cy="26" r="2"/><circle cx="25" cy="26" r="2"/></svg>';
 const stages=document.getElementById('stages');
+const areas=['A','B','C','D','E','G'];
+const picker=document.getElementById('areaPicker');
+function renderArea(area){
+  stages.replaceChildren();
+  document.getElementById('areaDescription').textContent='Stages '+area+'1–'+area+'24 · left to right · swipe to view all';
+  stages.setAttribute('aria-label','24 staging locations in area '+area);
+  for(const button of picker.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.area===area));
 for(let i=1;i<=24;i++){
   const stage=document.createElement('section');
   stage.className='stage';
   stage.setAttribute('aria-labelledby',`stage-${i}`);
-  stage.innerHTML=`<div class="slots">${[3,2,1].map(n=>`<div class="slot" aria-label="Stage B${i}, cart position ${n}">${cartIcon}<span>${n}</span></div>`).join('')}</div><div class="stage-title"><h3 id="stage-${i}">B${i}</h3><span>3 places</span></div>`;
+  stage.innerHTML=`<div class="slots">${[3,2,1].map(n=>`<div class="slot" aria-label="Stage ${area}${i}, cart position ${n}">${cartIcon}<span>${n}</span></div>`).join('')}</div><div class="stage-title"><h3 id="stage-${i}">${area}${i}</h3><span>3 places</span></div>`;
   stages.appendChild(stage);
 }
 stages.scrollLeft=0;
+}
+for(const area of areas){const button=document.createElement('button');button.type='button';button.textContent=area;button.dataset.area=area;button.setAttribute('aria-pressed','false');button.addEventListener('click',()=>renderArea(area));picker.appendChild(button)}
+renderArea('A');
 </script>
 </body>
 </html>
