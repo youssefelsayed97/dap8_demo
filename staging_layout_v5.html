@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staging Layout</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6f8;--surface:#fff;--ink:#172b3b;--muted:#657587;--line:#dce3e9;--teal:#007c83}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{background:#172b3b;color:white;padding:22px 20px}header .inner,main{max-width:1180px;margin:auto}header h1{font-size:23px;margin:0;font-weight:750;letter-spacing:-.4px}header p{margin:4px 0 0;color:#b8cbd7;font-size:13px}main{padding:20px 16px 36px}.overview{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}.overview h2{margin:0;font-size:19px}.overview p{margin:3px 0 0;color:var(--muted);font-size:13px}.stats{display:flex;gap:8px;flex-wrap:wrap}.stat{background:white;border:1px solid var(--line);border-radius:9px;padding:8px 12px;color:var(--muted);font-size:12px}.stat b{font-size:17px;color:var(--ink);margin-right:4px}.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.stage{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}.stage-title{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line);background:#fafbfc}.stage-title h3{margin:0;font-size:15px;font-weight:750}.stage-title span{font-size:11px;color:var(--muted);white-space:nowrap}.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:9px}.slot{min-width:0;min-height:84px;border:1.5px dashed #aebcc7;border-radius:7px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;background:#f8fafb;color:#657587}.slot svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.slot span{font-size:11px;white-space:nowrap}.legend{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;margin-top:16px}.legend i{display:inline-block;width:17px;height:17px;border:1.5px dashed #aebcc7;border-radius:4px;background:#f8fafb}@media(max-width:950px){.stages{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:650px){.stages{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}main{padding:14px 10px 28px}.stage-title{padding:8px}.stage-title h3{font-size:14px}.stage-title span{font-size:10px}.slots{padding:6px;gap:4px}.slot{min-height:72px}.slot span{font-size:10px}.slot svg{width:23px;height:23px}}@media(max-width:330px){.stages{grid-template-columns:1fr}}@media print{body{background:white}header{background:white;color:black;padding:8px 0}header p{color:#555}main{padding:0}.stages{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.stage{break-inside:avoid}.slot{min-height:55px}.stage-title{padding:5px}.slots{padding:5px}}
+
+/* Keep every stage in one horizontal row, including on mobile. */
+main{max-width:none}.stages{display:grid;grid-template-columns:repeat(24,118px);gap:8px;overflow-x:auto;padding:0 0 12px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}.stage{scroll-snap-align:start}.stage-title{justify-content:center;padding:8px 4px;border-bottom:0;border-top:1px solid var(--line)}.stage-title span{display:none}.slots{grid-template-columns:1fr;gap:6px;padding:7px}.slot{min-height:64px}.slot span{font-size:11px}@media print{.stages{grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;overflow:visible}.stage-title h3{font-size:8px}.stage-title{padding:3px 0}.slots{padding:2px;gap:2px}.slot{min-height:24px}.slot svg{width:12px;height:12px}.slot span{font-size:6px}}
+
+.stages{direction:ltr;grid-auto-flow:row;text-align:center}.stage{direction:ltr}.stage-title{direction:ltr}
+</style>
+</head>
+<body>
+<header><div class="inner"><h1>Staging Layout</h1><p>Warehouse cart positions</p></div></header>
+<main><div class="overview"><div><h2>Staging area</h2><p>Stages B1–B24 · left to right · swipe to view all</p></div><div class="stats"><div class="stat"><b>24</b> Stages</div><div class="stat"><b>72</b> Positions</div></div></div>
+<div class="stages" dir="ltr" id="stages" aria-label="24 staging areas"></div>
+<div style="text-align:center;color:var(--muted);font-size:13px;border-top:1px dashed var(--line);padding:10px 0">Walking aisle</div><div class="legend"><i aria-hidden="true"></i> Empty cart position (layout placeholder)</div></main>
+<script>
+const cartIcon = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 5h4l3 16h15l3-12H9M12 13h15M13 17h13"/><circle cx="13" cy="26" r="2"/><circle cx="25" cy="26" r="2"/></svg>';
+const stages=document.getElementById('stages');
+for(let i=1;i<=24;i++){
+  const stage=document.createElement('section');
+  stage.className='stage';
+  stage.setAttribute('aria-labelledby',`stage-${i}`);
+  stage.innerHTML=`<div class="slots">${[3,2,1].map(n=>`<div class="slot" aria-label="Stage B${i}, cart position ${n}">${cartIcon}<span>${n}</span></div>`).join('')}</div><div class="stage-title"><h3 id="stage-${i}">B${i}</h3><span>3 places</span></div>`;
+  stages.appendChild(stage);
+}
+stages.scrollLeft=0;
+</script>
+</body>
+</html>
