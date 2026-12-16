@@ -49,6 +49,46 @@ button.slot{font:inherit;width:100%;cursor:pointer;color:white;border:1px solid 
 dialog{max-width:min(360px,92vw);width:100%;border:1px solid var(--line);border-radius:12px;padding:20px;color:var(--ink)}dialog::backdrop{background:#0007}dialog h2{margin:0 0 8px}dialog dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}dialog dt{color:var(--muted)}dialog dd{margin:0;font-weight:700;text-align:right}dialog button{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:white;cursor:pointer}
 
 [hidden]{display:none!important}.stage .stage-meta{min-height:0;padding:5px 0 2px;font-size:10px;display:grid;gap:2px}.stage .stage-meta span{display:block;white-space:normal}.stage .stage-meta .route{font-size:10px;color:var(--ink)}.slot[data-state="unused"]{cursor:pointer}.stage[data-unknown=true] .slot[data-state="unknown"]{background:#f8fafc;color:#64748b;border:1px dashed #cbd5e1}.slot[data-state="extra"],.stage[data-unknown=true] .slot[data-state="extra"]{background:#7c3aed;color:white;border:1px solid #7c3aed}.stage[data-unknown=true] .slot[data-state="unlisted"]{background:#475569;color:white;border:1px solid #475569}.stage-title button.has-extra{border-color:#7c3aed;color:#6d28d9;background:#f5f3ff}.overflow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px;margin-top:3px}.stage-title .overflow button{font-size:10px;padding:4px 1px;width:auto;flex:1;min-width:0}.overflow-count{display:inline!important;font-size:10px;color:#6d28d9;font-weight:700}.overflow-count:empty{display:none!important}
+
+/* Clean compact audit map: visual states, minimal text, consistent column widths. */
+:root{--bg:#f4f6f8;--line:#dbe3eb;--ink:#172b3b}
+header{padding:14px 16px}header h1{font-size:20px}header p{font-size:12px}
+main{padding-top:12px}.overview{gap:9px;margin-bottom:12px}.overview h2{font-size:17px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:min(100%,520px)}
+.stat{display:flex;align-items:center;justify-content:center;gap:4px;padding:7px 3px;border-radius:7px;font-size:11px;white-space:nowrap}.stat b{font-size:16px;margin:0}
+.import-panel{padding:10px 12px;margin-bottom:10px;border-radius:9px}.import-panel h2{font-size:14px;margin-bottom:6px}.import-note{margin:4px 0;font-size:11px}
+.area-picker{gap:5px;margin-bottom:9px}.area-picker strong{margin-right:2px}.area-picker button{min-width:36px;padding:6px 9px;border-radius:6px;font-size:13px}
+.controls{margin:0 0 7px}.controls small{font-size:11px;line-height:1.35}
+@media screen{
+.stages{gap:5px;grid-template-columns:repeat(24,calc((100% - 20px)/5));padding-bottom:7px;align-items:stretch}
+.stage{border-radius:8px;display:flex;flex-direction:column;background:#fff;border:1px solid #d5dee7}
+.slots{padding:4px;gap:4px}
+button.slot{position:relative;min-height:59px;height:59px;border-radius:5px;gap:0;padding:4px;justify-content:center;box-shadow:none}
+.slot svg{width:24px;height:24px}
+.slot span{position:absolute;top:3px;left:5px;font-size:10px;line-height:1;font-weight:650;color:inherit}
+.slot[data-state="pending"]{background:#2859c5;border-color:#2859c5}
+.slot[data-state="unused"],.slot[data-state="unknown"]{background:#f1f5f9;color:#94a3b8;border:1px dashed #b9c7d4}
+.slot[data-state="verified"]{background:#15803d}
+.slot[data-state="missing"]{background:#c53030}
+.slot[data-state="wrong"]{background:#b45309}
+.slot[data-state="extra"]{background:#7c3aed}
+.slot[data-state="verified"]::after,.slot[data-state="missing"]::after,.slot[data-state="wrong"]::after,.slot[data-state="extra"]::after,.slot[data-state="unlisted"]::after{position:absolute;right:4px;bottom:2px;font-size:12px;line-height:1;font-weight:800}
+.slot[data-state="verified"]::after{content:"✓"}.slot[data-state="missing"]::after{content:"×"}.slot[data-state="wrong"]::after{content:"!"}.slot[data-state="extra"]::after,.slot[data-state="unlisted"]::after{content:"+"}
+.stage-title{display:flex;flex-direction:column;align-items:stretch;padding:3px 4px 4px;flex:1;background:#fff;border-top:1px solid #e6edf2;gap:2px}
+.stage-title button.verify{border:0;background:#eff3f7;color:#172b3b;border-radius:5px;font-size:15px;line-height:1.1;padding:8px 0;min-height:35px}
+.stage-title button.verify.done{background:#15803d;color:white}
+.stage-title button.verify.has-extra{background:#f1e8ff;color:#6d28d9}
+.stage .stage-meta{padding:4px 0 2px;gap:3px;display:grid;grid-template-columns:1fr 1fr;align-items:center;text-align:center;min-height:0}
+.stage .stage-meta .route{grid-column:1/-1;font-size:10px;font-weight:750;line-height:1.1;overflow-wrap:anywhere;min-height:12px}
+.stage .stage-meta span{font-size:10px;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.overflow{margin-top:auto;min-height:28px;display:flex;gap:2px;padding-top:3px;align-items:center;justify-content:center}
+.stage-title .overflow button{width:auto;min-width:24px;min-height:28px;border:none;background:#f3f5f8;color:#526477;font-size:17px;line-height:1;padding:3px;border-radius:5px;flex:1}
+.overflow-count{font-size:10px;white-space:nowrap}
+.stage-title .count-label{font-size:10px}.stage-title select{margin-top:0}
+}
+@media screen and (max-width:374px){.stages{grid-template-columns:repeat(24,calc((100% - 15px)/4))}}
+@media screen and (min-width:650px){.stages{grid-template-columns:repeat(24,88px)}}
+.legend{gap:8px;font-size:10px;margin-top:8px}.legend i{width:11px;height:11px;border-radius:3px}
 </style>
 </head>
 <body>
@@ -56,7 +96,7 @@ dialog{max-width:min(360px,92vw);width:100%;border:1px solid var(--line);border-
 <main><div class="overview"><div><h2>Staging area</h2><p id="areaDescription">Stages A1–A24 · left to right · swipe to view all</p></div><div class="stats"><div class="stat"><b id="required">0</b> Required</div><div class="stat"><b id="verified">0</b> Verified</div><div class="stat"><b id="missing">0</b> Missing</div><div class="stat"><b id="wrong">0</b> Wrong</div><div class="stat"><b id="remaining">0</b> Pending</div><div class="stat"><b id="extra">0</b> Extra</div><div class="stat" id="unlistedStat" hidden><b id="unlisted">0</b> Unlisted</div></div></div>
 <section class="import-panel" aria-label="Import Wave Data"><h2>Import Wave Data</h2><div class="import-actions"><input id="waveFile" type="file" accept=".csv,.xlsx,.xls,.pdf,.html,.htm,text/csv,application/pdf"><label class="import-pick" for="waveFile">Choose file</label><span id="fileName" class="import-note">PDF · Excel · CSV · HTML</span></div><p id="importStatus" role="status" class="import-note">Files are processed in this browser. PDF must contain selectable text.</p><div id="importReview" hidden><div class="import-actions"><label for="waveNumber">Wave</label><input id="waveNumber" type="text" placeholder="Optional" maxlength="24"><button id="applyImport" type="button">Apply to map</button><button id="cancelImport" type="button">Cancel</button></div><p id="importSummary" class="import-note"></p><div class="import-table"><table><thead><tr><th>Route</th><th>Location</th><th>Carts</th><th>Bags</th><th>OVs</th></tr></thead><tbody id="importRows"></tbody></table></div></div></section><nav class="area-picker" id="areaPicker" aria-label="Select staging area"><strong>Area</strong></nav>
 <div class="controls"><small id="auditHint">Demo counts are editable. Tap the stage number to verify all required carts after checking them.</small></div><div class="stages" dir="ltr" id="stages" aria-label="24 staging areas"></div>
-<div style="text-align:center;color:var(--muted);font-size:13px;border-top:1px dashed var(--line);padding:10px 0">Walking aisle</div><div class="legend"><span><i style="background:#2563eb"></i>Pending</span><span><i style="background:#15803d"></i>Verified</span><span><i style="background:#dc2626"></i>Missing</span><span><i style="background:#b45309"></i>Wrong cart</span><span><i style="background:#e2e8f0"></i>Not required</span><span><i style="background:#7c3aed"></i>Extra cart</span><span><i style="background:#475569"></i>Unlisted cart</span></div><p style="font-size:12px;color:var(--muted)">Tap a required cart to cycle: pending → missing → wrong → verified → pending. Tap a gray slot to record an extra cart; tap again to undo. Use + Extra for carts beyond the three positions. Unlisted locations have no expected count. No automatic detection or data saved after refresh.</p></main><dialog id="stageDetails"><h2 id="detailTitle"></h2><dl id="detailFields"></dl><form method="dialog"><button>Close</button></form></dialog>
+<div style="text-align:center;color:var(--muted);font-size:13px;border-top:1px dashed var(--line);padding:10px 0">Walking aisle</div><div class="legend"><span><i style="background:#2563eb"></i>Pending</span><span><i style="background:#15803d"></i>Verified</span><span><i style="background:#dc2626"></i>Missing</span><span><i style="background:#b45309"></i>Wrong cart</span><span><i style="background:#e2e8f0"></i>Not required</span><span><i style="background:#7c3aed"></i>Extra cart</span><span><i style="background:#475569"></i>Unlisted cart</span></div><p style="font-size:12px;color:var(--muted)">Tap a required cart to cycle: pending → missing → wrong → verified → pending. Tap a gray slot to record an extra cart; tap again to undo. Use + below a stage for carts beyond the three positions. Unlisted locations have no expected count. No automatic detection or data saved after refresh.</p></main><dialog id="stageDetails"><h2 id="detailTitle"></h2><dl id="detailFields"></dl><form method="dialog"><button>Close</button></form></dialog>
 <script>
 const cartIcon = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 5h4l3 16h15l3-12H9M12 13h15M13 17h13"/><circle cx="13" cy="26" r="2"/><circle cx="25" cy="26" r="2"/></svg>';
 const stages=document.getElementById('stages');
@@ -74,7 +114,7 @@ function stats(){let counts={required:0,verified:0,missing:0,wrong:0,remaining:0
 function paintStage(i){
 const item=data[active][i],stage=stages.children[i];if(!stage)return;
 stage.dataset.unknown=String(unknown(item));
-for(const btn of stage.querySelectorAll('.slot')){const p=Number(btn.dataset.position),state=slotState(item,p);btn.dataset.state=state;btn.disabled=false;btn.setAttribute('aria-label',active+(i+1)+' cart '+p+': '+labels[state]);btn.querySelector('span').textContent=p+' · '+labels[state];}
+for(const btn of stage.querySelectorAll('.slot')){const p=Number(btn.dataset.position),state=slotState(item,p);btn.dataset.state=state;btn.disabled=false;btn.setAttribute('aria-label',active+(i+1)+' cart '+p+': '+labels[state]);btn.querySelector('span').textContent=p;btn.title=labels[state];}
 const button=stage.querySelector('.verify'),extra=observedExtras(item);
 button.classList.toggle('done',item.count>0&&item.states.slice(0,item.count).every(s=>s==='verified')&&!extra);
 button.classList.toggle('has-extra',extra>0);button.disabled=item.count===0;
@@ -82,11 +122,11 @@ const select=stage.querySelector('select');select.value=item.count;select.disabl
 const meta=stage.querySelector('.stage-meta');meta.hidden=!imported;
 meta.querySelector('.route').textContent=item.source?item.route:'No data';
 meta.querySelector('.bag-line').hidden=!item.source;meta.querySelector('.ov-line').hidden=!item.source;
-meta.querySelector('.bag-line').textContent=item.source?'Bags '+item.bags:'';
-meta.querySelector('.ov-line').textContent=item.source?'OVs '+item.ovs:'';
+meta.querySelector('.bag-line').textContent=item.source?'B '+item.bags:'';
+meta.querySelector('.ov-line').textContent=item.source?'OV '+item.ovs:'';
 const more=stage.querySelector('.overflow');more.querySelector('.overflow-count').textContent=item.overflow?'+'+item.overflow:'';
 more.querySelector('.minus-extra').hidden=!(item.overflow>0);
-more.querySelector('.plus-extra').textContent=unknown(item)?'+ Cart':'+ Extra';
+more.querySelector('.plus-extra').textContent='+';more.querySelector('.plus-extra').title='Add another cart beyond the three positions';
 more.querySelector('.plus-extra').setAttribute('aria-label','Record a cart beyond three positions at '+active+(i+1));
 stats();
 }
@@ -210,7 +250,7 @@ el('applyImport').onclick=()=>{
  const p=pendingImport;if(!p||p.errors.length)return;if(!confirm('Apply these '+p.records.length+' rows? Current audit results will be replaced.'))return;
  for(const a of areas)data[a]=Array.from({length:24},()=>({count:0,states:['pending','pending','pending'],source:false}));
  for(const r of p.records)data[r.area][r.stage-1]={count:r.carts,route:r.route,bags:r.bags,ovs:r.ovs,source:true,states:['pending','pending','pending']};
- imported=true;const wave=clean(el('waveNumber').value);el('sourceLabel').textContent=(wave?'Wave '+wave:'Imported wave')+' · '+p.records.length+' locations';el('auditHint').textContent='Expected counts are locked. Tap a stage to verify its required carts. Tap gray positions to report extra carts.';renderArea(p.areas[0]);message('Imported '+p.records.length+' locations. Unlisted locations are unknown.');pendingImport=null;el('importReview').hidden=true
+ imported=true;const wave=clean(el('waveNumber').value);el('sourceLabel').textContent=(wave?'Wave '+wave:'Imported wave')+' · '+p.records.length+' locations';el('auditHint').textContent='Tap stage number to verify. Tap an empty slot to report an extra cart.';renderArea(p.areas[0]);message('Imported '+p.records.length+' locations. Unlisted locations are unknown.');pendingImport=null;el('importReview').hidden=true
 };
 
 </script>
