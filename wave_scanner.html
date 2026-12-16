@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wave Scanner | Staging Audit</title>
 <style>
 :root{color-scheme:light;--ink:#172635;--muted:#617387;--line:#dce4ec;--accent:#007c83;--bg:#f4f7fa}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}header{background:#172b3b;color:white;padding:20px max(16px,calc((100vw - 1060px)/2))}header strong{font-size:21px}header small{display:block;color:#a8c3d2}main{max-width:1060px;margin:auto;padding:20px 14px 40px}h1{font-size:27px;margin:0}h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;margin:15px 0}.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}button,.pick{border:1px solid var(--line);border-radius:9px;padding:10px 14px;background:white;color:var(--ink);font:inherit;font-weight:650;cursor:pointer;display:inline-block}button.primary,.pick{background:var(--accent);border-color:var(--accent);color:white}button:disabled,.pick.disabled{opacity:.5;pointer-events:none}input,textarea{font:inherit;color:inherit}input[type=file]{display:none}#preview{max-width:100%;max-height:300px;object-fit:contain;display:none;margin:12px auto;border-radius:8px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{border:1px solid var(--line);background:white;border-radius:12px;padding:13px}.stat span{font-size:12px;color:var(--muted);display:block}.stat b{font-size:25px}#status{margin-top:10px;overflow-wrap:anywhere}progress{width:100%;height:8px;accent-color:var(--accent);display:none}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:650px}th{text-align:left;font-size:12px;color:var(--muted);padding:10px 6px;background:#eff4f7}td{border-bottom:1px solid var(--line);padding:6px}td input{width:100%;min-width:0;border:1px solid transparent;background:transparent;padding:7px 4px;border-radius:5px}td input:focus{border-color:var(--accent);outline:none}td input:invalid,td input.missing{background:#fff0d6}td:nth-child(1){width:21%}td:nth-child(2){width:25%}td:nth-child(n+3){width:12%}td:last-child{width:6%}.del{padding:3px 8px;color:#a33;border:0}#wave{width:100px;border:1px solid var(--line);border-radius:8px;padding:8px}#raw{width:100%;min-height:130px;border:1px solid var(--line);border-radius:8px;padding:10px}summary{cursor:pointer}footer{font-size:12px;color:var(--muted);margin:14px 0}@media(max-width:550px){.stats{grid-template-columns:repeat(2,1fr)}.panel{padding:13px}h1{font-size:24px}}
-</style></head><body><header><strong>STAGING AUDIT</strong><small>Wave scanner · Phase 01</small></header><main><h1>Paper to digital</h1><p class="muted">Capture the wave sheet, extract printed rows, then review the editable table.</p><section class="panel"><h2>1. Capture wave sheet</h2><div class="actions"><label class="pick" for="camera">Take photo</label><input id="camera" type="file" accept="image/*" capture="environment"><label class="pick" for="upload">Upload image</label><input id="upload" type="file" accept="image/*"><button id="scan" disabled>Extract data</button><button id="sample">Load example</button></div><img id="preview" alt="Selected wave sheet"><progress id="progress" max="100" value="0"></progress><div id="status" role="status" class="muted">Select a photo or load a fictional example.</div><p class="muted">Use a straight, well-lit photo. Read printed values only: ignore pen marks and handwritten corrections. OCR may not reliably distinguish handwriting; verify uncertain values. OCR runs locally; library and language files require internet.</p></section><div class="stats"><div class="stat"><span>Routes</span><b id="count">0</b></div><div class="stat"><span>Carts</span><b id="carts">0</b></div><div class="stat"><span>Bags</span><b id="bags">0</b></div><div class="stat"><span>OVs</span><b id="ovs">0</b></div></div><section class="panel"><h2>2. Review extracted data</h2><div class="actions"><label for="wave">Wave</label><input id="wave" placeholder="3"><button id="sort">Sort by location</button><button id="add">+ Add row</button><button id="export">Export CSV</button><button id="clear">Clear</button></div><p class="muted" id="review">Review against the original printed sheet.</p><div class="tablewrap"><table><thead><tr><th>Route Code</th><th>Location</th><th>Carts</th><th>Bags</th><th>OVs</th><th>Departed</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></section><section class="panel"><details><summary>OCR text / manual recovery</summary><p class="muted">Edit recognized text, one row per line (route, location, carts, bags, OVs), then parse again.</p><textarea id="raw" placeholder="CA_X1 STG-Z.1 2 12 18"></textarea><button id="parse">Parse text</button></details></section><footer>Prototype only. No Amazon connection, no database, no image upload to a backend. Use only company-approved data and review OCR results.</footer></main>
+</style></head><body><header><strong>STAGING AUDIT</strong><small>Wave scanner · Phase 02 · Grid OCR</small></header><main><h1>Paper to digital</h1><p class="muted">Capture the wave sheet, extract printed rows, then review the editable table.</p><section class="panel"><h2>1. Capture wave sheet</h2><div class="actions"><label class="pick" for="camera">Take photo</label><input id="camera" type="file" accept="image/*" capture="environment"><label class="pick" for="upload">Upload image</label><input id="upload" type="file" accept="image/*"><button id="scan" disabled>Auto extract</button><button id="sample">Load example</button></div><img id="preview" alt="Selected wave sheet"><div id="gridGuide" hidden style="margin-top:12px"><h2>Grid scan (recommended)</h2><p class="muted" id="guideText">Tap the four corners of the FILLED data rows, excluding the header and empty rows: top left, top right, bottom right, bottom left.</p><canvas id="guideCanvas" style="width:100%;max-width:650px;display:block;margin:auto;touch-action:manipulation;border:1px solid #dce4ec;border-radius:8px"></canvas><div class="actions" style="margin-top:10px"><label for="rowCount">Printed rows</label><input id="rowCount" type="number" min="1" max="60" value="24" style="width:70px"><button id="resetCorners">Reset corners</button><button class="primary" id="gridScan" disabled>Scan table</button></div><p class="muted">Each column is read separately, with numbers assigned to their original rows. Uncertain cells remain blank. Do not include handwritten values.</p></div><progress id="progress" max="100" value="0"></progress><div id="status" role="status" class="muted">Select a photo or load a fictional example.</div><p class="muted">Use a straight, well-lit photo. Read printed values only: ignore pen marks and handwritten corrections. OCR may not reliably distinguish handwriting; verify uncertain values. OCR runs locally; library and language files require internet.</p></section><div class="stats"><div class="stat"><span>Routes</span><b id="count">0</b></div><div class="stat"><span>Carts</span><b id="carts">0</b></div><div class="stat"><span>Bags</span><b id="bags">0</b></div><div class="stat"><span>OVs</span><b id="ovs">0</b></div></div><section class="panel"><h2>2. Review extracted data</h2><div class="actions"><label for="wave">Wave</label><input id="wave" placeholder="3"><button id="sort">Sort by location</button><button id="add">+ Add row</button><button id="export">Export CSV</button><button id="clear">Clear</button></div><p class="muted" id="review">Review against the original printed sheet.</p><div class="tablewrap"><table><thead><tr><th>Route Code</th><th>Location</th><th>Carts</th><th>Bags</th><th>OVs</th><th>Departed</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></section><section class="panel"><details><summary>OCR text / manual recovery</summary><p class="muted">Edit recognized text, one row per line (route, location, carts, bags, OVs), then parse again.</p><textarea id="raw" placeholder="CA_X1 STG-Z.1 2 12 18"></textarea><button id="parse">Parse text</button></details></section><footer>Prototype only. No Amazon connection, no database, no image upload to a backend. Use only company-approved data and review OCR results.</footer></main>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script><script>
 const $=id=>document.getElementById(id);let selected=null,objectURL=null,busy=false;
 const keys=['route','location','carts','bags','ovs','departed'];
@@ -20,4 +20,88 @@ function setBusy(on){busy=on;for(const id of ['scan','sample','clear','parse','c
 async function preprocess(file){let img=new Image();let u=URL.createObjectURL(file);try{await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=u});let canvas=document.createElement('canvas');let scale=Math.min(2,2600/Math.max(img.naturalWidth,img.naturalHeight));canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);let c=canvas.getContext('2d');c.filter='grayscale(1) contrast(1.35)';c.drawImage(img,0,0,canvas.width,canvas.height);return canvas}finally{URL.revokeObjectURL(u)}}
 $('scan').onclick=async()=>{if(!selected||busy)return;let worker;setBusy(true);$('progress').value=0;say('Loading OCR engine…');try{if(!window.Tesseract)throw Error('OCR library unavailable. Check your internet connection.');const canvas=await preprocess(selected);worker=await Tesseract.createWorker('eng',1,{logger:m=>{if(typeof m.progress==='number')$('progress').value=Math.round(m.progress*100);say(m.status+' '+(typeof m.progress==='number'?Math.round(m.progress*100)+'%':''))}});await worker.setParameters({tessedit_pageseg_mode:6,preserve_interword_spaces:'1'});const {data}=await worker.recognize(canvas);$('raw').value=data.text;parseAndShow()}catch(e){say('Extraction failed: '+(e.message||e)+'. You can retry or enter rows manually.')}finally{if(worker)try{await worker.terminate()}catch{}setBusy(false)}};
 $('export').onclick=()=>{const r=values();if(!r.length){say('No rows to export.');return}const esc=x=>'"'+String(x??'').replace(/^\s*[=+@-]/,"'$&").replace(/"/g,'""')+'"';let csv=['Wave,Route Code,Location,Carts,Bags,OVs,Departed',...r.map(x=>[$('wave').value,...keys.map(k=>x[k])].map(esc).join(','))].join('\r\n');let u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));let a=document.createElement('a');a.href=u;a.download='wave-'+($('wave').value.replace(/[^\w-]/g,'')||'data')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+
+let guideImage=null,guidePoints=[],guideVersion=0;
+const guide=$('guideCanvas'),gc=guide.getContext('2d');
+const cornerNames=['top left','top right','bottom right','bottom left'];
+function drawGuide(){
+ if(!guideImage)return;
+ gc.drawImage(guideImage,0,0,guide.width,guide.height);
+ if(guidePoints.length){gc.strokeStyle='#00e4d7';gc.lineWidth=Math.max(2,guide.width/220);gc.beginPath();guidePoints.forEach((p,i)=>i?gc.lineTo(p.x,p.y):gc.moveTo(p.x,p.y));if(guidePoints.length===4)gc.closePath();gc.stroke()}
+ for(const [i,p] of guidePoints.entries()){gc.beginPath();gc.fillStyle='#007c83';gc.arc(p.x,p.y,Math.max(9,guide.width/85),0,Math.PI*2);gc.fill();gc.fillStyle='white';gc.font='bold '+Math.max(14,guide.width/65)+'px sans-serif';gc.textAlign='center';gc.textBaseline='middle';gc.fillText(i+1,p.x,p.y)}
+ $('guideText').textContent=guidePoints.length===4?'Corners selected. Confirm the printed row count and press Scan table.':'Tap '+cornerNames[guidePoints.length]+' of the filled data rows (exclude header and blank rows).';
+ $('gridScan').disabled=busy||guidePoints.length!==4;
+}
+async function loadGuide(file){
+ let version=++guideVersion;guidePoints=[];guideImage=null;$('gridGuide').hidden=false;$('gridScan').disabled=true;
+ let img=new Image(),url=URL.createObjectURL(file);
+ try{await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});if(version!==guideVersion)return;guideImage=img;let s=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight));guide.width=Math.round(img.naturalWidth*s);guide.height=Math.round(img.naturalHeight*s);drawGuide();$('preview').style.display='none'}catch(e){if(version===guideVersion)say('Could not open photo. Try a JPEG or PNG.')}finally{URL.revokeObjectURL(url)}
+}
+for(const id of ['camera','upload'])$(id).addEventListener('change',e=>{if(e.target.files[0])loadGuide(e.target.files[0])});
+guide.addEventListener('click',e=>{if(busy||!guideImage||guidePoints.length===4)return;const b=guide.getBoundingClientRect();guidePoints.push({x:(e.clientX-b.left)*guide.width/b.width,y:(e.clientY-b.top)*guide.height/b.height});drawGuide()});
+$('resetCorners').onclick=()=>{if(!busy){guidePoints=[];drawGuide()}};
+for(const id of ['clear','sample'])$(id).addEventListener('click',()=>{guideVersion++;guidePoints=[];guideImage=null;$('gridGuide').hidden=true;$('gridScan').disabled=true});
+function warpGrid(n){
+ const W=1500,H=n*76;const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+ const ctx=cv.getContext('2d'),src=document.createElement('canvas');
+ src.width=guideImage.naturalWidth;src.height=guideImage.naturalHeight;const sc=src.getContext('2d',{willReadFrequently:true});sc.drawImage(guideImage,0,0);
+ const d=sc.getImageData(0,0,src.width,src.height).data,out=ctx.createImageData(W,H),q=guidePoints.map(p=>({x:p.x*src.width/guide.width,y:p.y*src.height/guide.height}));
+ const [a,b,c,d0]=q;
+ // Projective map from normalized rectangle to photographed quadrilateral.
+ let dx1=b.x-c.x,dx2=d0.x-c.x,dx3=a.x-b.x+c.x-d0.x,dy1=b.y-c.y,dy2=d0.y-c.y,dy3=a.y-b.y+c.y-d0.y,det=dx1*dy2-dx2*dy1;
+ if(Math.abs(det)<1)throw Error('Corners are too close or out of order. Reset and select again.');
+ let g=(dx3*dy2-dx2*dy3)/det,h=(dx1*dy3-dx3*dy1)/det;
+ let A=b.x-a.x+g*b.x,B=d0.x-a.x+h*d0.x,D=b.y-a.y+g*b.y,E=d0.y-a.y+h*d0.y;
+ for(let y=0;y<H;y++){let v=(y+.5)/H;for(let x=0;x<W;x++){let u=(x+.5)/W,z=g*u+h*v+1,sx=Math.round((A*u+B*v+a.x)/z),sy=Math.round((D*u+E*v+a.y)/z),j=(y*W+x)*4;
+ let l=255;if(sx>=0&&sy>=0&&sx<src.width&&sy<src.height){let i=(sy*src.width+sx)*4,r=d[i],gr=d[i+1],bl=d[i+2];l=.299*r+.587*gr+.114*bl;if((bl>r+22&&bl>gr+8)||(gr>r+22&&gr>bl+7))l=255}
+ out.data[j]=out.data[j+1]=out.data[j+2]=l;out.data[j+3]=255}}
+ ctx.putImageData(out,0,0);return cv
+}
+function detectCols(cv){
+ // Fixed layout proportions, refined by strong vertical grid lines near each expected boundary.
+ const fallback=[0,.278,.556,.667,.778,.889,1],w=cv.width,h=cv.height,im=cv.getContext('2d').getImageData(0,0,w,h).data;
+ let scores=new Float64Array(w);
+ for(let x=0;x<w;x++){let s=0;for(let y=5;y<h-5;y+=4){let i=(y*w+x)*4;let l=im[i];let l1=im[(y*w+Math.max(0,x-7))*4],l2=im[(y*w+Math.min(w-1,x+7))*4];if(l+17<(l1+l2)/2)s++}scores[x]=s}
+ return fallback.map((v,i)=>{if(!i||i===6)return Math.round(v*w);let center=Math.round(v*w),radius=Math.round(w*.027),best=center;for(let x=center-radius;x<=center+radius;x++)if(scores[x]>scores[best])best=x;return scores[best]>(h/4)*.20?best:center})
+}
+function makeStrip(cv,bounds,k,n){
+ const cellH=76,slot=100,strip=document.createElement('canvas');strip.width=640;strip.height=n*slot;
+ const ctx=strip.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,strip.width,strip.height);
+ const left=bounds[k]+Math.round((bounds[k+1]-bounds[k])*.035),right=bounds[k+1]-Math.round((bounds[k+1]-bounds[k])*.035),sw=right-left;
+ for(let i=0;i<n;i++){let sx=left,sy=i*cellH+8,sh=cellH-16,scale=Math.min(1.45,600/sw),dw=Math.round(sw*scale),dh=Math.round(sh*scale);ctx.filter='contrast(1.65) brightness(1.15)';ctx.drawImage(cv,sx,sy,sw,sh,Math.round((640-dw)/2),i*slot+Math.round((slot-dh)/2),dw,dh)}
+ ctx.filter='none';return strip
+}
+function wordsFrom(data){if(Array.isArray(data.words)&&data.words.length)return data.words;return (data.blocks||[]).flatMap(b=>(b.paragraphs||[]).flatMap(p=>(p.lines||[]).flatMap(l=>l.words||[])))}
+function decodeCell(k,txt){
+ let t=txt.toUpperCase().replace(/\s/g,'').replace(/[–—]/g,'-');
+ if(k===0){let m=t.match(/^C[A4][_.\-]?([A-Z])([0-9]+)$/);return m?'CA_'+m[1]+m[2]:''}
+ if(k===1){let m=t.match(/^ST[G6][_.\-]?([A-Z])[_.\-]?([0-9]+)$/);return m?'STG-'+m[1]+'.'+m[2]:''}
+ return /^\d{1,3}$/.test(t)?t:''
+}
+$('gridScan').onclick=async()=>{
+ if(busy||guidePoints.length!==4||!guideImage)return;let n=Number($('rowCount').value);if(!Number.isInteger(n)||n<1||n>60){say('Enter a row count between 1 and 60.');return}
+ let worker;setBusy(true);drawGuide();$('resetCorners').disabled=true;$('rowCount').disabled=true;$('progress').value=0;
+ try{if(!window.Tesseract)throw Error('OCR library unavailable');say('Straightening table and detecting columns…');const cv=warpGrid(n),bounds=detectCols(cv);const rows=Array.from({length:n},()=>({}));let raw=[];
+ worker=await Tesseract.createWorker('eng',1);
+ for(let k=0;k<5;k++){
+  say('Reading '+keys[k]+' column ('+(k+1)+'/5)…');const strip=makeStrip(cv,bounds,k,n);
+  await worker.setParameters({tessedit_pageseg_mode:6,tessedit_char_whitelist:k<2?'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-.':'0123456789',preserve_interword_spaces:'1'});
+  const {data}=await worker.recognize(strip,{}, {text:true,blocks:true});
+  let groups=Array.from({length:n},()=>[]);
+  for(let w of wordsFrom(data)){if(!w.bbox)continue;let i=Math.floor((w.bbox.y0+w.bbox.y1)/200);if(i>=0&&i<n)groups[i].push(w)}
+  for(let i=0;i<n;i++){let ws=groups[i].sort((a,b)=>a.bbox.x0-b.bbox.x0),txt=ws.map(w=>w.text).join(k<2?'':' ');let v=ws.length&&ws.every(w=>w.confidence>=50)?decodeCell(k,txt):'';if(k>=2&&ws.length!==1)v='';rows[i][keys[k]]=v}
+  raw.push(keys[k]+':\n'+data.text);$('progress').value=(k+1)*16
+ }
+ // Retry only unreadable cells, independently, to avoid shifting values between rows.
+ let todo=[];for(let i=0;i<n;i++)for(let k=0;k<5;k++)if(!rows[i][keys[k]])todo.push([i,k]);
+ let limit=Math.min(todo.length,30);
+ for(let j=0;j<limit;j++){let [i,k]=todo[j],strip=makeStrip(cv,bounds,k,n),cell=document.createElement('canvas');cell.width=640;cell.height=100;cell.getContext('2d').drawImage(strip,0,i*100,640,100,0,0,640,100);
+  await worker.setParameters({tessedit_pageseg_mode:7,tessedit_char_whitelist:k<2?'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-.':'0123456789'});
+  let {data}=await worker.recognize(cell);let value=decodeCell(k,data.text.trim());if(value&&data.confidence>=65&&(k<2||!/\s/.test(data.text.trim())))rows[i][keys[k]]=value;
+  say('Checking unreadable cells '+(j+1)+'/'+limit+'…');$('progress').value=80+20*(j+1)/limit
+ }
+ render(rows);$('raw').value=rows.map(r=>keys.slice(0,5).map(k=>r[k]||'?').join(' ')).join('\n');let missing=rows.reduce((s,r)=>s+keys.slice(0,5).filter(k=>!r[k]).length,0);$('progress').value=100;say('Scanned '+n+' selected rows. '+missing+' cells need manual review. Verify all values against the printed sheet.');if(!$('wave').value)$('wave').focus();
+ }catch(e){say('Grid scan failed: '+(e.message||e)+'. Reset corners and retry.')}finally{if(worker)try{await worker.terminate()}catch{}setBusy(false);$('resetCorners').disabled=false;$('rowCount').disabled=false;drawGuide()}
+};
+
 </script></body></html>
