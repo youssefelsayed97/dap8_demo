@@ -91,6 +91,16 @@ button.slot{position:relative;min-height:59px;height:59px;border-radius:5px;gap:
 .legend{gap:8px;font-size:10px;margin-top:8px}.legend i{width:11px;height:11px;border-radius:3px}
 .slot .cart-route{display:block;font-size:12px;line-height:1.1;font-weight:800;max-width:100%;overflow-wrap:anywhere;color:inherit;text-align:center}.slot .cart-route[hidden]{display:none!important}.slot:has(.cart-route:not([hidden])){gap:2px}.slot:has(.cart-route:not([hidden])) svg{width:20px;height:20px}
 .stage .stage-meta .bag-line{display:inline-flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap}.bag-line svg{width:12px;height:12px;flex-shrink:0}
+/* Compact stage without permanent overflow controls. */
+@media screen{
+.stages{padding-bottom:4px}
+.slots{padding:3px;gap:3px}
+button.slot{height:52px;min-height:52px;padding:2px}
+.stage-title{padding:2px 3px 3px;gap:1px}
+.stage-title button.verify{min-height:30px;padding:6px 0;font-size:14px}
+.stage .stage-meta{padding:2px 0 1px;gap:2px}
+.slot .cart-route{font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -98,7 +108,7 @@ button.slot{position:relative;min-height:59px;height:59px;border-radius:5px;gap:
 <main><div class="overview"><div><h2>Staging area</h2><p id="areaDescription">Stages A1–A24 · left to right · swipe to view all</p></div><div class="stats"><div class="stat"><b id="required">0</b> Required</div><div class="stat"><b id="verified">0</b> Verified</div><div class="stat"><b id="missing">0</b> Missing</div><div class="stat"><b id="wrong">0</b> Wrong</div><div class="stat"><b id="remaining">0</b> Pending</div><div class="stat"><b id="extra">0</b> Extra</div><div class="stat" id="unlistedStat" hidden><b id="unlisted">0</b> Unlisted</div></div></div>
 <section class="import-panel" aria-label="Import Wave Data"><h2>Import Wave Data</h2><div class="import-actions"><input id="waveFile" type="file" accept=".csv,.xlsx,.xls,.pdf,.html,.htm,text/csv,application/pdf"><label class="import-pick" for="waveFile">Choose file</label><span id="fileName" class="import-note">PDF · Excel · CSV · HTML</span></div><p id="importStatus" role="status" class="import-note">Files are processed in this browser. PDF must contain selectable text.</p><div id="importReview" hidden><div class="import-actions"><label for="waveNumber">Wave</label><input id="waveNumber" type="text" placeholder="Optional" maxlength="24"><button id="applyImport" type="button">Apply to map</button><button id="cancelImport" type="button">Cancel</button></div><p id="importSummary" class="import-note"></p><div class="import-table"><table><thead><tr><th>Route</th><th>Location</th><th>Carts</th><th>Bags</th><th>OVs</th></tr></thead><tbody id="importRows"></tbody></table></div></div></section><nav class="area-picker" id="areaPicker" aria-label="Select staging area"><strong>Area</strong></nav>
 <div class="controls"><small id="auditHint">Demo counts are editable. Tap the stage number to verify all required carts after checking them.</small></div><div class="stages" dir="ltr" id="stages" aria-label="24 staging areas"></div>
-<div style="text-align:center;color:var(--muted);font-size:13px;border-top:1px dashed var(--line);padding:10px 0">Walking aisle</div><div class="legend"><span><i style="background:#2563eb"></i>Pending</span><span><i style="background:#15803d"></i>Verified</span><span><i style="background:#dc2626"></i>Missing</span><span><i style="background:#b45309"></i>Wrong cart</span><span><i style="background:#e2e8f0"></i>Not required</span><span><i style="background:#7c3aed"></i>Extra cart</span><span><i style="background:#475569"></i>Unlisted cart</span></div><p style="font-size:12px;color:var(--muted)">Tap a required cart to cycle: pending → missing → wrong → verified → pending. Tap a gray slot to record an extra cart; tap again to undo. Use + below a stage for carts beyond the three positions. Unlisted locations have no expected count. No automatic detection or data saved after refresh.</p></main><dialog id="stageDetails"><h2 id="detailTitle"></h2><dl id="detailFields"></dl><form method="dialog"><button>Close</button></form></dialog>
+<div style="text-align:center;color:var(--muted);font-size:13px;border-top:1px dashed var(--line);padding:10px 0">Walking aisle</div><div class="legend"><span><i style="background:#2563eb"></i>Pending</span><span><i style="background:#15803d"></i>Verified</span><span><i style="background:#dc2626"></i>Missing</span><span><i style="background:#b45309"></i>Wrong cart</span><span><i style="background:#e2e8f0"></i>Not required</span><span><i style="background:#7c3aed"></i>Extra cart</span><span><i style="background:#475569"></i>Unlisted cart</span></div><p style="font-size:12px;color:var(--muted)">Tap a required cart to cycle: pending → missing → wrong → verified → pending. Tap a gray slot to record an extra cart; tap again to undo. Unlisted locations have no expected count. No automatic detection or data saved after refresh.</p></main><dialog id="stageDetails"><h2 id="detailTitle"></h2><dl id="detailFields"></dl><form method="dialog"><button>Close</button></form></dialog>
 <script>
 const bagIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="14" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M8 10v8M16 10v8"/></svg>';
 const cartIcon = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 5h4l3 16h15l3-12H9M12 13h15M13 17h13"/><circle cx="13" cy="26" r="2"/><circle cx="25" cy="26" r="2"/></svg>';
@@ -128,10 +138,6 @@ meta.querySelector('.route').textContent=item.source?'':'No data';meta.querySele
 meta.querySelector('.bag-line').hidden=!item.source;meta.querySelector('.ov-line').hidden=!item.source;
 const bagLine=meta.querySelector('.bag-line');bagLine.replaceChildren();if(item.source){bagLine.insertAdjacentHTML('afterbegin',bagIcon);bagLine.append(document.createTextNode(String(item.bags)));bagLine.setAttribute('aria-label',item.bags+' bags');}else{bagLine.removeAttribute('aria-label');}
 meta.querySelector('.ov-line').textContent=item.source?'OV '+item.ovs:'';
-const more=stage.querySelector('.overflow');more.querySelector('.overflow-count').textContent=item.overflow?'+'+item.overflow:'';
-more.querySelector('.minus-extra').hidden=!(item.overflow>0);
-more.querySelector('.plus-extra').textContent='+';more.querySelector('.plus-extra').title='Add another cart beyond the three positions';
-more.querySelector('.plus-extra').setAttribute('aria-label','Record a cart beyond three positions at '+active+(i+1));
 stats();
 }
 function renderArea(area){
@@ -140,11 +146,10 @@ stages.setAttribute('aria-label','24 staging locations in area '+area);
 for(const button of picker.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.area===area));
 for(let i=0;i<24;i++){
 const item=data[area][i],stage=document.createElement('section');stage.className='stage';
-stage.innerHTML='<div class="slots">'+[3,2,1].map(p=>'<button type="button" class="slot" data-position="'+p+'">'+cartIcon+'<span></span><strong class="cart-route" hidden></strong></button>').join('')+'</div><div class="stage-title"><button type="button" class="verify">'+area+(i+1)+'</button><small class="count-label">Required carts</small><select aria-label="Required carts for '+area+(i+1)+'">'+[0,1,2,3].map(n=>'<option value="'+n+'">'+n+'</option>').join('')+'</select><div class="stage-meta" hidden><strong class="route"></strong><span class="bag-line"></span><span class="ov-line"></span></div><div class="overflow"><button type="button" class="plus-extra">+ Extra</button><span class="overflow-count"></span><button type="button" class="minus-extra" hidden aria-label="Remove one overflow cart">−</button></div></div>';
+stage.innerHTML='<div class="slots">'+[3,2,1].map(p=>'<button type="button" class="slot" data-position="'+p+'">'+cartIcon+'<span></span><strong class="cart-route" hidden></strong></button>').join('')+'</div><div class="stage-title"><button type="button" class="verify">'+area+(i+1)+'</button><small class="count-label">Required carts</small><select aria-label="Required carts for '+area+(i+1)+'">'+[0,1,2,3].map(n=>'<option value="'+n+'">'+n+'</option>').join('')+'</select><div class="stage-meta" hidden><strong class="route"></strong><span class="bag-line"></span><span class="ov-line"></span></div></div>';
 stages.appendChild(stage);
 for(const btn of stage.querySelectorAll('.slot'))btn.addEventListener('click',()=>{let p=Number(btn.dataset.position)-1;if(p>=item.count){item.states[p]=item.states[p]==='extra'?'pending':'extra'}else{const order=['pending','missing','wrong','verified'];item.states[p]=order[(order.indexOf(item.states[p])+1)%4]}paintStage(i)});
 stage.querySelector('.verify').addEventListener('click',()=>{const all=item.states.slice(0,item.count).every(s=>s==='verified');if(!all&&item.states.slice(0,item.count).some(s=>s==='missing'||s==='wrong')&&!confirm('Mark all required carts verified and clear reported issues?'))return;for(let p=0;p<item.count;p++)item.states[p]=all?'pending':'verified';paintStage(i)});
-stage.querySelector('.plus-extra').addEventListener('click',()=>{item.overflow=(item.overflow||0)+1;paintStage(i)});stage.querySelector('.minus-extra').addEventListener('click',()=>{item.overflow=Math.max(0,(item.overflow||0)-1);paintStage(i)});
 stage.querySelector('select').addEventListener('change',e=>{item.count=Number(e.target.value);item.states=['pending','pending','pending'];item.overflow=0;paintStage(i)});
 paintStage(i);
 }
