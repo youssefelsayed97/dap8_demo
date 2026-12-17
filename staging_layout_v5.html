@@ -89,6 +89,7 @@ button.slot{position:relative;min-height:59px;height:59px;border-radius:5px;gap:
 @media screen and (max-width:374px){.stages{grid-template-columns:repeat(24,calc((100% - 15px)/4))}}
 @media screen and (min-width:650px){.stages{grid-template-columns:repeat(24,88px)}}
 .legend{gap:8px;font-size:10px;margin-top:8px}.legend i{width:11px;height:11px;border-radius:3px}
+.slot .cart-route{display:block;font-size:12px;line-height:1.1;font-weight:800;max-width:100%;overflow-wrap:anywhere;color:inherit;text-align:center}.slot .cart-route[hidden]{display:none!important}.slot:has(.cart-route:not([hidden])){gap:2px}.slot:has(.cart-route:not([hidden])) svg{width:20px;height:20px}
 </style>
 </head>
 <body>
@@ -111,16 +112,17 @@ function unknown(item){return imported&&!item.source}
 function observedExtras(item){return item.states.slice(item.count).filter(s=>s==='extra').length+(item.overflow||0)}
 function slotState(item,p){if(p<=item.count)return item.states[p-1];if(item.states[p-1]==='extra')return unknown(item)?'unlisted':'extra';return unknown(item)?'unknown':'unused'}
 function stats(){let counts={required:0,verified:0,missing:0,wrong:0,remaining:0,extra:0,unlisted:0};for(const item of data[active]){counts.required+=item.count;for(const state of item.states.slice(0,item.count))counts[state==='pending'?'remaining':state]++;counts[unknown(item)?'unlisted':'extra']+=observedExtras(item)}for(const [k,v] of Object.entries(counts))document.getElementById(k).textContent=v;document.getElementById('unlistedStat').hidden=!counts.unlisted}
+function shortRoute(route){return String(route??'').replace(/^CA_/i,'')}
 function paintStage(i){
 const item=data[active][i],stage=stages.children[i];if(!stage)return;
 stage.dataset.unknown=String(unknown(item));
-for(const btn of stage.querySelectorAll('.slot')){const p=Number(btn.dataset.position),state=slotState(item,p);btn.dataset.state=state;btn.disabled=false;btn.setAttribute('aria-label',active+(i+1)+' cart '+p+': '+labels[state]);btn.querySelector('span').textContent=p;btn.title=labels[state];}
+for(const btn of stage.querySelectorAll('.slot')){const p=Number(btn.dataset.position),state=slotState(item,p);btn.dataset.state=state;btn.disabled=false;btn.setAttribute('aria-label',active+(i+1)+' cart '+p+': '+labels[state]);btn.querySelector('span').textContent=p;const routeText=btn.querySelector('.cart-route');routeText.textContent=item.source&&p<=item.count?shortRoute(item.route):'';routeText.hidden=!routeText.textContent;btn.title=labels[state]+(routeText.textContent?' · '+item.route:'');}
 const button=stage.querySelector('.verify'),extra=observedExtras(item);
 button.classList.toggle('done',item.count>0&&item.states.slice(0,item.count).every(s=>s==='verified')&&!extra);
 button.classList.toggle('has-extra',extra>0);button.disabled=item.count===0;
 const select=stage.querySelector('select');select.value=item.count;select.disabled=imported;select.hidden=imported;stage.querySelector('.count-label').hidden=imported;
 const meta=stage.querySelector('.stage-meta');meta.hidden=!imported;
-meta.querySelector('.route').textContent=item.source?item.route:'No data';
+meta.querySelector('.route').textContent=item.source?'':'No data';meta.querySelector('.route').hidden=!!item.source;
 meta.querySelector('.bag-line').hidden=!item.source;meta.querySelector('.ov-line').hidden=!item.source;
 meta.querySelector('.bag-line').textContent=item.source?'B '+item.bags:'';
 meta.querySelector('.ov-line').textContent=item.source?'OV '+item.ovs:'';
@@ -136,7 +138,7 @@ stages.setAttribute('aria-label','24 staging locations in area '+area);
 for(const button of picker.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.area===area));
 for(let i=0;i<24;i++){
 const item=data[area][i],stage=document.createElement('section');stage.className='stage';
-stage.innerHTML='<div class="slots">'+[3,2,1].map(p=>'<button type="button" class="slot" data-position="'+p+'">'+cartIcon+'<span></span></button>').join('')+'</div><div class="stage-title"><button type="button" class="verify">'+area+(i+1)+'</button><small class="count-label">Required carts</small><select aria-label="Required carts for '+area+(i+1)+'">'+[0,1,2,3].map(n=>'<option value="'+n+'">'+n+'</option>').join('')+'</select><div class="stage-meta" hidden><strong class="route"></strong><span class="bag-line"></span><span class="ov-line"></span></div><div class="overflow"><button type="button" class="plus-extra">+ Extra</button><span class="overflow-count"></span><button type="button" class="minus-extra" hidden aria-label="Remove one overflow cart">−</button></div></div>';
+stage.innerHTML='<div class="slots">'+[3,2,1].map(p=>'<button type="button" class="slot" data-position="'+p+'">'+cartIcon+'<span></span><strong class="cart-route" hidden></strong></button>').join('')+'</div><div class="stage-title"><button type="button" class="verify">'+area+(i+1)+'</button><small class="count-label">Required carts</small><select aria-label="Required carts for '+area+(i+1)+'">'+[0,1,2,3].map(n=>'<option value="'+n+'">'+n+'</option>').join('')+'</select><div class="stage-meta" hidden><strong class="route"></strong><span class="bag-line"></span><span class="ov-line"></span></div><div class="overflow"><button type="button" class="plus-extra">+ Extra</button><span class="overflow-count"></span><button type="button" class="minus-extra" hidden aria-label="Remove one overflow cart">−</button></div></div>';
 stages.appendChild(stage);
 for(const btn of stage.querySelectorAll('.slot'))btn.addEventListener('click',()=>{let p=Number(btn.dataset.position)-1;if(p>=item.count){item.states[p]=item.states[p]==='extra'?'pending':'extra'}else{const order=['pending','missing','wrong','verified'];item.states[p]=order[(order.indexOf(item.states[p])+1)%4]}paintStage(i)});
 stage.querySelector('.verify').addEventListener('click',()=>{const all=item.states.slice(0,item.count).every(s=>s==='verified');if(!all&&item.states.slice(0,item.count).some(s=>s==='missing'||s==='wrong')&&!confirm('Mark all required carts verified and clear reported issues?'))return;for(let p=0;p<item.count;p++)item.states[p]=all?'pending':'verified';paintStage(i)});
