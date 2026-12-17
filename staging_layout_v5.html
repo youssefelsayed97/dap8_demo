@@ -128,7 +128,7 @@ function shortRoute(route){return String(route??'').replace(/^CA_/i,'')}
 function paintStage(i){
 const item=data[active][i],stage=stages.children[i];if(!stage)return;
 stage.dataset.unknown=String(unknown(item));
-for(const btn of stage.querySelectorAll('.slot')){const p=Number(btn.dataset.position),state=slotState(item,p);btn.dataset.state=state;btn.disabled=false;btn.setAttribute('aria-label',active+(i+1)+' cart '+p+': '+labels[state]);btn.querySelector('span').textContent=p;const routeText=btn.querySelector('.cart-route');routeText.textContent=item.source&&p<=item.count?shortRoute(item.route):'';routeText.hidden=!routeText.textContent;btn.title=labels[state]+(routeText.textContent?' · '+item.route:'');}
+for(const btn of stage.querySelectorAll('.slot')){const p=Number(btn.dataset.position),state=slotState(item,p);btn.dataset.state=state;btn.disabled=false;btn.setAttribute('aria-label',active+(i+1)+' cart '+p+': '+labels[state]);btn.querySelector('span').textContent=p;const routeText=btn.querySelector('.cart-route');routeText.textContent=item.source&&(p<=item.count||state==='extra')?shortRoute(item.route):'';routeText.hidden=!routeText.textContent;btn.title=labels[state]+(routeText.textContent?' · '+item.route:'');}
 const button=stage.querySelector('.verify'),extra=observedExtras(item);
 button.classList.toggle('done',item.count>0&&item.states.slice(0,item.count).every(s=>s==='verified')&&!extra);
 button.classList.toggle('has-extra',extra>0);button.disabled=item.count===0;
