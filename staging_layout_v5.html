@@ -104,10 +104,10 @@ button.slot{height:52px;min-height:52px;padding:2px}
 </style>
 </head>
 <body>
-<header><div class="inner"><h1>Smart Staging Audit</h1><p id="sourceLabel">Interactive prototype · fictional demo data</p></div></header>
-<main><div class="overview"><div><h2>Staging area</h2><p id="areaDescription">Stages A1–A24 · left to right · swipe to view all</p></div><div class="stats"><div class="stat"><b id="required">0</b> Required</div><div class="stat"><b id="verified">0</b> Verified</div><div class="stat"><b id="missing">0</b> Missing</div><div class="stat"><b id="wrong">0</b> Wrong</div><div class="stat"><b id="remaining">0</b> Pending</div><div class="stat"><b id="extra">0</b> Extra</div><div class="stat" id="unlistedStat" hidden><b id="unlisted">0</b> Unlisted</div></div></div>
-<section class="import-panel" aria-label="Import Wave Data"><h2>Import Wave Data</h2><div class="import-actions"><input id="waveFile" type="file" accept=".csv,.xlsx,.xls,.pdf,.html,.htm,text/csv,application/pdf"><label class="import-pick" for="waveFile">Choose file</label><span id="fileName" class="import-note">PDF · Excel · CSV · HTML</span></div><p id="importStatus" role="status" class="import-note">Files are processed in this browser. PDF must contain selectable text.</p><div id="importReview" hidden><div class="import-actions"><label for="waveNumber">Wave</label><input id="waveNumber" type="text" placeholder="Optional" maxlength="24"><button id="applyImport" type="button">Apply to map</button><button id="cancelImport" type="button">Cancel</button></div><p id="importSummary" class="import-note"></p><div class="import-table"><table><thead><tr><th>Route</th><th>Location</th><th>Carts</th><th>Bags</th><th>OVs</th></tr></thead><tbody id="importRows"></tbody></table></div></div></section><nav class="area-picker" id="areaPicker" aria-label="Select staging area"><strong>Area</strong></nav>
-<div class="controls"><small id="auditHint">Demo counts are editable. Tap the stage number to verify all required carts after checking them.</small></div><div class="stages" dir="ltr" id="stages" aria-label="24 staging areas"></div>
+<header><div class="inner"><h1>Smart Staging Audit</h1><p id="sourceLabel">No wave loaded</p></div></header>
+<main><div class="overview"><div><h2>Staging map</h2><p id="areaDescription">Upload a wave file to display its staging locations.</p></div><div class="stats"><div class="stat"><b id="required">0</b> Required</div><div class="stat"><b id="verified">0</b> Verified</div><div class="stat"><b id="missing">0</b> Missing</div><div class="stat"><b id="wrong">0</b> Wrong</div><div class="stat"><b id="remaining">0</b> Pending</div><div class="stat"><b id="extra">0</b> Extra</div><div class="stat" id="unlistedStat" hidden><b id="unlisted">0</b> Unlisted</div></div></div>
+<section class="import-panel" aria-label="Import Wave Data"><h2>Import Wave Data</h2><div class="import-actions"><input id="waveFile" type="file" accept=".csv,.xlsx,.xls,.pdf,.html,.htm,text/csv,application/pdf"><label class="import-pick" for="waveFile">Choose file</label><span id="fileName" class="import-note">PDF · Excel · CSV · HTML</span></div><p id="importStatus" role="status" class="import-note">Files are processed in this browser. PDF must contain selectable text.</p><div id="importReview" hidden><div class="import-actions"><label for="waveNumber">Wave</label><input id="waveNumber" type="text" placeholder="Optional" maxlength="24"><button id="applyImport" type="button">Apply to map</button><button id="cancelImport" type="button">Cancel</button></div><p id="importSummary" class="import-note"></p><div class="import-table"><table><thead><tr><th>Route</th><th>Location</th><th>Carts</th><th>Bags</th><th>OVs</th></tr></thead><tbody id="importRows"></tbody></table></div></div></section><nav class="area-picker" id="areaPicker" aria-label="Imported staging areas" hidden></nav>
+<div class="controls"><small id="auditHint">Choose a file and apply its data to start the audit.</small></div><div class="stages" dir="ltr" id="stages" aria-label="24 staging areas"></div>
 <div style="text-align:center;color:var(--muted);font-size:13px;border-top:1px dashed var(--line);padding:10px 0">Walking aisle</div><div class="legend"><span><i style="background:#2563eb"></i>Pending</span><span><i style="background:#15803d"></i>Verified</span><span><i style="background:#dc2626"></i>Missing</span><span><i style="background:#b45309"></i>Wrong cart</span><span><i style="background:#e2e8f0"></i>Not required</span><span><i style="background:#7c3aed"></i>Extra cart</span><span><i style="background:#475569"></i>Unlisted cart</span></div><p style="font-size:12px;color:var(--muted)">Tap a required cart to cycle: pending → missing → wrong → verified → pending. Tap a gray slot to record an extra cart; tap again to undo. Unlisted locations have no expected count. No automatic detection or data saved after refresh.</p></main><dialog id="stageDetails"><h2 id="detailTitle"></h2><dl id="detailFields"></dl><form method="dialog"><button>Close</button></form></dialog>
 <script>
 const bagIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="14" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M8 10v8M16 10v8"/></svg>';
@@ -115,15 +115,15 @@ const cartIcon = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 5h4l3 
 const stages=document.getElementById('stages');
 const areas=['A','B','C','D','E','G'];
 const picker=document.getElementById('areaPicker');
-const demo=[2,3,2,1,2,3,2,2,3,2,1,2,3,2,2,3,1,2,2,3,2,3,2,2];
-const data=Object.fromEntries(areas.map(a=>[a,demo.map(count=>({count,states:['pending','pending','pending']}))]));
-let active='B', imported=false;
+const emptyArea=()=>Array.from({length:24},()=>({count:0,states:['pending','pending','pending'],source:false}));
+const data=Object.fromEntries(areas.map(a=>[a,emptyArea()]));
+let active=null, imported=false, loadedWave='', loadedAreas=new Set();
 const labels={pending:'Pending',verified:'Verified',missing:'Missing',wrong:'Wrong cart',unused:'Not required',extra:'Extra',unknown:'Unknown',unlisted:'Unlisted'};
 
 function unknown(item){return imported&&!item.source}
 function observedExtras(item){return item.states.slice(item.count).filter(s=>s==='extra').length+(item.overflow||0)}
 function slotState(item,p){if(p<=item.count)return item.states[p-1];if(item.states[p-1]==='extra')return unknown(item)?'unlisted':'extra';return unknown(item)?'unknown':'unused'}
-function stats(){let counts={required:0,verified:0,missing:0,wrong:0,remaining:0,extra:0,unlisted:0};for(const item of data[active]){counts.required+=item.count;for(const state of item.states.slice(0,item.count))counts[state==='pending'?'remaining':state]++;counts[unknown(item)?'unlisted':'extra']+=observedExtras(item)}for(const [k,v] of Object.entries(counts))document.getElementById(k).textContent=v;document.getElementById('unlistedStat').hidden=!counts.unlisted}
+function stats(){let counts={required:0,verified:0,missing:0,wrong:0,remaining:0,extra:0,unlisted:0};for(const item of (data[active]||[])){counts.required+=item.count;for(const state of item.states.slice(0,item.count))counts[state==='pending'?'remaining':state]++;counts[unknown(item)?'unlisted':'extra']+=observedExtras(item)}for(const [k,v] of Object.entries(counts))document.getElementById(k).textContent=v;document.getElementById('unlistedStat').hidden=!counts.unlisted}
 function shortRoute(route){return String(route??'').replace(/^CA_/i,'')}
 function paintStage(i){
 const item=data[active][i],stage=stages.children[i];if(!stage)return;
@@ -141,6 +141,7 @@ meta.querySelector('.ov-line').textContent=item.source?'OV '+item.ovs:'';
 stats();
 }
 function renderArea(area){
+if(!loadedAreas.has(area))return;
 active=area;stages.replaceChildren();document.getElementById('areaDescription').textContent='Stages '+area+'1–'+area+'24 · left to right · swipe to view all';
 stages.setAttribute('aria-label','24 staging locations in area '+area);
 for(const button of picker.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.area===area));
@@ -155,8 +156,12 @@ paintStage(i);
 }
 stages.scrollLeft=0;stats();
 }
-for(const area of areas){const button=document.createElement('button');button.type='button';button.textContent=area;button.dataset.area=area;button.setAttribute('aria-pressed','false');button.addEventListener('click',()=>renderArea(area));picker.appendChild(button)}
-renderArea('B');
+function renderAreaPicker(){
+picker.replaceChildren();
+for(const area of areas.filter(a=>loadedAreas.has(a))){const button=document.createElement('button');button.type='button';button.textContent=area;button.dataset.area=area;button.setAttribute('aria-pressed',String(area===active));button.addEventListener('click',()=>renderArea(area));picker.appendChild(button)}
+picker.hidden=!loadedAreas.size;
+}
+stats();
 
 // Native horizontal touch scrolling, without amplified movement or forced snapping.
 
@@ -256,10 +261,28 @@ el('waveFile').addEventListener('change',async e=>{
 });
 el('cancelImport').onclick=()=>{pendingImport=null;el('importReview').hidden=true;message('Import cancelled. Map unchanged.')};
 el('applyImport').onclick=()=>{
- const p=pendingImport;if(!p||p.errors.length)return;if(!confirm('Apply these '+p.records.length+' rows? Current audit results will be replaced.'))return;
- for(const a of areas)data[a]=Array.from({length:24},()=>({count:0,states:['pending','pending','pending'],source:false}));
+ const p=pendingImport;if(!p||p.errors.length)return;
+ const wave=clean(el('waveNumber').value);
+ const differentWave=imported&&loadedWave&&wave&&loadedWave!==wave;
+ let replaceAll=!!differentWave;
+ if(differentWave){if(!confirm('Start Wave '+wave+'? This replaces the previous wave and its audit results.'))return;}
+ else if(imported&&(!loadedWave||!wave)){
+   if(!confirm('A wave number is missing. Add this file to the current audit? Choose Cancel to start a separate wave instead.')){
+     if(!confirm('Start a new audit and replace the previous wave?'))return;
+     replaceAll=true;
+   }
+ }else if(!imported&&!confirm('Apply these '+p.records.length+' rows?'))return;
+ const overlapping=p.areas.filter(a=>loadedAreas.has(a));
+ if(imported&&!replaceAll&&overlapping.length&&!confirm('Replace the imported data and audit results for '+overlapping.join(', ')+'? Other areas will be preserved.'))return;
+ if(replaceAll){for(const a of areas)data[a]=emptyArea();loadedAreas.clear();loadedWave='';}
+ for(const a of p.areas){data[a]=emptyArea();loadedAreas.add(a);}
  for(const r of p.records)data[r.area][r.stage-1]={count:r.carts,route:r.route,bags:r.bags,ovs:r.ovs,source:true,states:['pending','pending','pending']};
- imported=true;const wave=clean(el('waveNumber').value);el('sourceLabel').textContent=(wave?'Wave '+wave:'Imported wave')+' · '+p.records.length+' locations';el('auditHint').textContent='Tap stage number to verify. Tap an empty slot to report an extra cart.';renderArea(p.areas[0]);message('Imported '+p.records.length+' locations. Unlisted locations are unknown.');pendingImport=null;el('importReview').hidden=true
+ imported=true;loadedWave=wave||loadedWave;
+ const total=[...loadedAreas].reduce((n,a)=>n+data[a].filter(item=>item.source).length,0);
+ el('sourceLabel').textContent=(loadedWave?'Wave '+loadedWave:'Imported wave')+' · '+total+' locations';
+ el('auditHint').textContent='Tap stage number to verify. Tap an empty slot to report an extra cart.';
+ renderAreaPicker();renderArea(p.areas[0]);message('Imported '+p.records.length+' locations. Only imported areas are shown.');pendingImport=null;el('importReview').hidden=true
+
 };
 
 </script>
