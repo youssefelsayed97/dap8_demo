@@ -104,6 +104,18 @@ button.slot{height:52px;min-height:52px;padding:2px}
 /* Isolated experimental driver panel */
 .lab-note{font-size:12px;color:var(--muted);margin:6px 0}.lab-tabs{display:flex;gap:8px;margin-bottom:12px}.lab-tabs button,.lab-btn{font:inherit;font-weight:650;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink);cursor:pointer}.lab-tabs button[aria-pressed=true],.lab-btn.primary{background:var(--teal);color:white}.lab-panel{max-width:680px;margin:0 auto 14px;background:white;border:1px solid var(--line);border-radius:12px;padding:14px}.lab-panel h2{margin:0 0 6px;font-size:19px}.lab-fields{display:grid;gap:10px;margin:12px 0}.lab-fields label{font-size:13px;font-weight:650;display:grid;gap:4px}.lab-fields input,.lab-fields select,.lab-panel select{font:inherit;min-width:0;width:100%;padding:9px;border:1px solid var(--line);border-radius:7px;background:white;color:var(--ink)}.lab-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.lab-result{border:1px solid var(--line);padding:12px;border-radius:9px;margin:12px 0}.lab-result h3{margin:0 0 5px;font-size:17px}.lab-result p{margin:5px 0}.lab-result[data-state=ready]{border-color:#15803d}.lab-result[data-state=hold]{border-color:#dc2626}.lab-result[data-state=wait]{border-color:#b45309}.lab-result[data-state=collected]{border-color:#2563eb}.lab-carts{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.lab-cart{padding:9px;border-radius:6px;color:white;font-weight:650;min-width:65px;text-align:center}.lab-cart[data-state=pending]{background:#2563eb}.lab-cart[data-state=verified]{background:#15803d}.lab-cart[data-state=missing]{background:#dc2626}.lab-cart[data-state=wrong]{background:#b45309}.lab-cart[data-state=extra]{background:#7c3aed}.lab-requests{margin:0 0 12px}.lab-requests summary{cursor:pointer;font-weight:650}.lab-request{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}.lab-request button{font:inherit}.stage.has-driver-request{outline:2px solid #b45309;outline-offset:-2px}.lab-tag{font-size:10px;color:#92400e;font-weight:700;display:block}.lab-scanner{max-width:420px;margin:10px 0}
 .slot[data-state="collected"]{background:#e5e7eb;color:#475569;border:1px dashed #94a3b8;cursor:default}.slot[data-state="collected"] svg{display:none}.slot[data-state="collected"] .cart-route{font-size:9px;overflow-wrap:normal}.stage-title button.verify.all-collected{background:#e5e7eb;color:#475569}.lab-cart[data-state=collected]{background:#e5e7eb;color:#475569}.lab-btn:disabled{opacity:.5;cursor:default}.lab-pickup-count{font-size:18px;font-weight:750}.lab-result[data-state=collected]{border-color:#94a3b8}
+/* Driver single-stage map */
+.lab-stage-map{max-width:300px;margin:12px auto;border:1px solid var(--line);border-radius:9px;padding:8px;background:#fff;text-align:center}
+.lab-stage-map .slots{gap:7px;padding:4px;grid-template-columns:1fr}
+.lab-stage-map .slot{height:76px;min-height:76px;gap:5px;padding:8px;flex-direction:row;justify-content:center}
+.lab-stage-map .slot .cart-route{font-size:13px;overflow-wrap:normal}
+.lab-stage-map .slot[data-state=pending]{background:#e5e7eb;color:#475569;border:1px dashed #94a3b8}
+.lab-stage-map .slot[data-state=unused]{background:#f8fafc;color:#64748b}
+.lab-stage-map .slot:disabled{cursor:default;opacity:1}
+.lab-stage-map .slot[data-state=verified][aria-pressed=true]{outline:3px solid #172b3b;outline-offset:2px}
+.lab-stage-map .stage-title{margin-top:4px;font-weight:750;font-size:17px}
+.lab-stage-counts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.lab-stage-counts span{border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:12px}
 </style>
 </head>
 <body>
@@ -139,7 +151,7 @@ stage.dataset.unknown=String(unknown(item));
 for(const btn of stage.querySelectorAll('.slot')){const p=Number(btn.dataset.position),state=slotState(item,p);btn.dataset.state=state;btn.disabled=state==='collected';btn.setAttribute('aria-label',active+(i+1)+' cart '+p+': '+labels[state]);btn.querySelector('span').textContent=p;const routeText=btn.querySelector('.cart-route');routeText.textContent=state==='collected'?'Collected':item.source&&(p<=item.count||state==='extra')?shortRoute(item.route):'';routeText.hidden=!routeText.textContent;btn.title=labels[state]+(routeText.textContent?' · '+item.route:'');}
 const button=stage.querySelector('.verify'),extra=observedExtras(item);
 button.classList.toggle('done',item.count>0&&item.states.slice(0,item.count).every(s=>s==='verified')&&!extra);
-button.classList.toggle('has-extra',extra>0);button.classList.toggle('all-collected',item.count>0&&collectedCount(item)===item.count);button.disabled=item.count===0||collectedCount(item)>0;
+button.classList.toggle('has-extra',extra>0);button.classList.toggle('all-collected',item.count>0&&collectedCount(item)===item.count);button.disabled=item.count===0||collectedCount(item)===item.count;
 const select=stage.querySelector('select');select.value=item.count;select.disabled=imported;select.hidden=imported;stage.querySelector('.count-label').hidden=imported;
 const meta=stage.querySelector('.stage-meta');meta.hidden=!imported;
 meta.querySelector('.route').textContent=item.source?'':'No data';meta.querySelector('.route').hidden=!!item.source;
@@ -159,7 +171,7 @@ const item=data[area][i],stage=document.createElement('section');stage.className
 stage.innerHTML='<div class="slots">'+[3,2,1].map(p=>'<button type="button" class="slot" data-position="'+p+'">'+cartIcon+'<span></span><strong class="cart-route" hidden></strong></button>').join('')+'</div><div class="stage-title"><button type="button" class="verify">'+area+(i+1)+'</button><small class="count-label">Required carts</small><select aria-label="Required carts for '+area+(i+1)+'">'+[0,1,2,3].map(n=>'<option value="'+n+'">'+n+'</option>').join('')+'</select><div class="stage-meta" hidden><strong class="route"></strong><span class="bag-line"></span><span class="ov-line"></span></div></div>';
 stages.appendChild(stage);
 for(const btn of stage.querySelectorAll('.slot'))btn.addEventListener('click',()=>{let p=Number(btn.dataset.position)-1;if((item.collected||[]).includes(p))return;if(p>=item.count){item.states[p]=item.states[p]==='extra'?'pending':'extra'}else{const order=['pending','missing','wrong','verified'];item.states[p]=order[(order.indexOf(item.states[p])+1)%4]}paintStage(i)});
-stage.querySelector('.verify').addEventListener('click',()=>{if(collectedCount(item))return;const all=item.states.slice(0,item.count).every(s=>s==='verified');if(!all&&item.states.slice(0,item.count).some(s=>s==='missing'||s==='wrong')&&!confirm('Mark all required carts verified and clear reported issues?'))return;for(let p=0;p<item.count;p++)item.states[p]=all?'pending':'verified';paintStage(i)});
+stage.querySelector('.verify').addEventListener('click',()=>{const remaining=item.states.slice(0,item.count).map((_,p)=>p).filter(p=>!(item.collected||[]).includes(p));if(!remaining.length)return;const all=remaining.every(p=>item.states[p]==='verified');if(!all&&remaining.some(p=>item.states[p]==='missing'||item.states[p]==='wrong')&&!confirm('Mark all remaining carts verified and clear reported issues?'))return;for(const p of remaining)item.states[p]=all?'pending':'verified';paintStage(i)});
 stage.querySelector('select').addEventListener('change',e=>{item.count=Number(e.target.value);item.states=['pending','pending','pending'];item.overflow=0;item.collected=[];paintStage(i)});
 paintStage(i);
 }
@@ -328,7 +340,7 @@ el('applyImport').onclick=()=>{
 
 
 const labRequests=new Map();
-let labMatch=null,labScanner=null,labScannerLoad=null;
+let labMatch=null,labScanner=null,labScannerLoad=null,labSelectedCart=null;
 function labKey(wave,area,stage){return wave+'|'+area+'|'+stage}
 function paintLabStage(stage,i){
  const request=labRequests.get(labKey(loadedWave,active,i+1));
@@ -347,19 +359,19 @@ function refreshLabWaves(){
  if(waveAudits.has(previous))select.value=previous;else if(waveAudits.has(loadedWave))select.value=loadedWave;
  if(!waveAudits.size){const o=document.createElement('option');o.value='';o.textContent='No waves imported';select.appendChild(o)}
 }
+function canCollectLabCart(item,i){
+ return !!item?.source&&Number.isInteger(i)&&i>=0&&i<item.count&&slotState(item,i+1)==='verified';
+}
 function labStatus(item){
  if(!item||!item.source)return {state:'hold',text:'No imported data'};
- if(!item.count||observedExtras(item)||item.states.slice(0,item.count).some(s=>s==='missing'||s==='wrong'))return {state:'hold',text:'Hold – review required'};
- if(collectedCount(item)===item.count)return {state:'collected',text:'Collected'};
- if(item.states.slice(0,item.count).every(s=>s==='verified'))return {state:'ready',text:'Ready for pickup – confirm with staff'};
- return {state:'wait',text:'Please wait – audit in progress'};
+ if(item.count>0&&collectedCount(item)===item.count)return {state:'collected',text:'Collected'};
+ if(item.states.slice(0,item.count).some((_,i)=>canCollectLabCart(item,i)))return {state:'ready',text:'Ready carts available'};
+ if(!item.count||observedExtras(item)||item.states.slice(0,item.count).some(s=>s==='missing'||s==='wrong'))return {state:'hold',text:'No ready carts – review required'};
+ return {state:'wait',text:'No ready carts – audit in progress'};
 }
-function collectLabCart(item){
- if(labStatus(item).state!=='ready')return false;
- const collected=item.collected||(item.collected=[]);
- const next=item.states.slice(0,item.count).findIndex((state,i)=>state==='verified'&&!collected.includes(i));
- if(next<0)return false;
- collected.push(next);return true;
+function collectLabCart(item,i){
+ if(!canCollectLabCart(item,i))return false;
+ (item.collected||(item.collected=[])).push(i);return true;
 }
 function undoLabCart(item){if(!collectedCount(item))return false;item.collected.pop();return true}
 function renderLabDriver(){
@@ -372,19 +384,39 @@ function renderLabDriver(){
  const status=labStatus(item);out.dataset.state=status.state;h.textContent=status.text;
  const p=document.createElement('p');p.textContent='Wave '+wave+' · '+loc.area+loc.stage+' · '+shortRoute(item.route);out.appendChild(p);
  const counts=document.createElement('p');counts.textContent=item.count+' carts · '+item.bags+' bags · '+item.ovs+' OVs';out.appendChild(counts);
- const carts=document.createElement('div');carts.className='lab-carts';for(let i=0;i<item.states.length;i++){if(i>=item.count&&item.states[i]!=='extra')continue;const c=document.createElement('span');c.className='lab-cart';c.dataset.state=slotState(item,i+1);c.textContent='Cart '+(i+1)+' · '+labels[c.dataset.state];carts.appendChild(c)}out.appendChild(carts);
+ const map=document.createElement('div');map.className='lab-stage-map';
+ const carts=document.createElement('div');carts.className='slots';
+ const driverLabels={...labels,pending:'Not Checked',verified:'Ready for Pickup',unused:'Empty'};
+ if(!canCollectLabCart(item,labSelectedCart))labSelectedCart=null;
+ const tally={verified:0,pending:0,missing:0,wrong:0,collected:0,unused:0,extra:0};
+ for(let i=2;i>=0;i--){
+  const state=slotState(item,i+1);tally[state]=(tally[state]||0)+1;
+  const c=document.createElement('button');c.type='button';c.className='slot';c.dataset.state=state;
+  c.innerHTML=(state==='unused'||state==='collected'?'':cartIcon)+'<span></span><strong class="cart-route"></strong>';
+  c.querySelector('span').textContent=i+1;c.querySelector('strong').textContent=driverLabels[state]||state;
+  c.disabled=!canCollectLabCart(item,i);c.setAttribute('aria-label','Cart '+(i+1)+': '+(driverLabels[state]||state));
+  if(!c.disabled){c.setAttribute('aria-pressed',String(labSelectedCart===i));c.onclick=()=>{if(audit.data[loc.area][loc.stage-1]!==item||!canCollectLabCart(item,i))return;labSelectedCart=i;renderLabDriver()}}
+  carts.appendChild(c);
+ }
+ const title=document.createElement('div');title.className='stage-title';title.textContent=loc.area+loc.stage;map.append(carts,title);out.appendChild(map);
+ const summary=document.createElement('div');summary.className='lab-stage-counts';
+ for(const [state,label] of [['verified','Ready'],['pending','Not Checked'],['missing','Missing'],['wrong','Wrong'],['collected','Collected'],['unused','Empty'],['extra','Extra']]){const tag=document.createElement('span');tag.textContent=tally[state]+' '+label;summary.appendChild(tag)}
+ out.appendChild(summary);
  const progress=document.createElement('p');progress.className='lab-pickup-count';progress.textContent=collectedCount(item)+' / '+item.count+' Collected · '+(item.count-collectedCount(item))+' remaining';out.appendChild(progress);
  const actions=document.createElement('div');actions.className='lab-actions';
- const collect=document.createElement('button');collect.type='button';collect.className='lab-btn primary';collect.textContent='Collect 1 Cart';collect.disabled=status.state!=='ready';
- collect.onclick=()=>{if(collect.disabled||!labMatch||audit.data[loc.area][loc.stage-1]!==item)return;collect.disabled=true;if(collectLabCart(item)){if(loadedWave===wave&&active===loc.area)paintStage(loc.stage-1);renderLabDriver()}};
- const undo=document.createElement('button');undo.type='button';undo.className='lab-btn';undo.textContent='Undo';undo.disabled=!collectedCount(item);
- undo.onclick=()=>{if(undo.disabled||!labMatch||audit.data[loc.area][loc.stage-1]!==item)return;undo.disabled=true;if(undoLabCart(item)){if(loadedWave===wave&&active===loc.area)paintStage(loc.stage-1);renderLabDriver()}};
- actions.append(collect,undo);out.appendChild(actions);
- const pickupNote=document.createElement('p');pickupNote.className='lab-note';pickupNote.textContent='Tap once after loading each cart. Collection is self-reported, not automatically verified.';out.appendChild(pickupNote);
+ if(canCollectLabCart(item,labSelectedCart)){
+  const selected=labSelectedCart;const collect=document.createElement('button');collect.type='button';collect.className='lab-btn primary';collect.textContent='Collect · Cart '+(selected+1);
+  collect.onclick=()=>{if(collect.disabled||!labMatch||audit.data[loc.area][loc.stage-1]!==item||labSelectedCart!==selected)return;collect.disabled=true;if(collectLabCart(item,selected)){labSelectedCart=null;if(loadedWave===wave&&active===loc.area)paintStage(loc.stage-1)}renderLabDriver()};
+  actions.appendChild(collect);
+ }
+ const undo=document.createElement('button');undo.type='button';undo.className='lab-btn';undo.textContent='Undo';undo.hidden=!collectedCount(item);
+ undo.onclick=()=>{if(undo.disabled||!labMatch||audit.data[loc.area][loc.stage-1]!==item)return;undo.disabled=true;if(undoLabCart(item)){labSelectedCart=null;if(loadedWave===wave&&active===loc.area)paintStage(loc.stage-1);renderLabDriver()}};
+ actions.appendChild(undo);out.appendChild(actions);
+ const pickupNote=document.createElement('p');pickupNote.className='lab-note';pickupNote.textContent='Select a green cart, then tap Collect after loading that cart. Other carts cannot be collected. Collection is self-reported.';out.appendChild(pickupNote);
  const note=document.createElement('p');note.className='lab-note';note.textContent='Counts are from the uploaded sheet; cart audit does not verify individual bags or parcels.';out.appendChild(note);
  labMatch={wave,area:loc.area,stage:loc.stage,route:item.route};help.hidden=false;
 }
-function invalidateLabMatch(){labMatch=null;el('labResult').hidden=true;el('labHelp').hidden=true}
+function invalidateLabMatch(){labSelectedCart=null;labMatch=null;el('labResult').hidden=true;el('labHelp').hidden=true}
 function setLabView(driver){
  el('labDriver').hidden=!driver;el('labAudit').hidden=driver;el('labDriverTab').setAttribute('aria-pressed',String(driver));el('labAuditTab').setAttribute('aria-pressed',String(!driver));
  if(driver){refreshLabWaves();if(!el('labResult').hidden)renderLabDriver()}else{stopLabScan();refreshLabRequests();if(active)renderArea(active)}
@@ -401,7 +433,7 @@ function loadLabScanner(){
 async function stopLabScan(){const scanner=labScanner;labScanner=null;if(scanner){try{await scanner.stop()}catch(e){}try{scanner.clear()}catch(e){}}el('labReader').hidden=true;el('labStop').hidden=true;el('labScan').disabled=false}
 async function startLabScan(){
  el('labScan').disabled=true;el('labScanNote').textContent='Opening camera…';
- try{await loadLabScanner();if(el('labDriver').hidden){el('labScan').disabled=false;return}el('labReader').hidden=false;labScanner=new window.Html5Qrcode('labReader');el('labStop').hidden=false;await labScanner.start({facingMode:'environment'},{fps:8,qrbox:200},raw=>{const loc=parseLabQR(raw);if(!loc){el('labScanNote').textContent='QR format not recognized. Enter the stage manually.';return}el('labStage').value=loc.area+loc.stage;el('labScanNote').textContent='Stage '+loc.area+loc.stage+' scanned.';stopLabScan();renderLabDriver()},()=>{})}catch(e){await stopLabScan();el('labScanNote').textContent='Camera unavailable. Enter the stage manually.'}
+ try{await loadLabScanner();if(el('labDriver').hidden){el('labScan').disabled=false;return}el('labReader').hidden=false;labScanner=new window.Html5Qrcode('labReader');el('labStop').hidden=false;await labScanner.start({facingMode:'environment'},{fps:8,qrbox:200},raw=>{const loc=parseLabQR(raw);if(!loc){el('labScanNote').textContent='QR format not recognized. Enter the stage manually.';return}labSelectedCart=null;el('labStage').value=loc.area+loc.stage;el('labScanNote').textContent='Stage '+loc.area+loc.stage+' scanned.';stopLabScan();renderLabDriver()},()=>{})}catch(e){await stopLabScan();el('labScanNote').textContent='Camera unavailable. Enter the stage manually.'}
 }
 el('labAuditTab').onclick=()=>setLabView(false);el('labDriverTab').onclick=()=>setLabView(true);el('labCheck').onclick=renderLabDriver;el('labScan').onclick=startLabScan;el('labStop').onclick=stopLabScan;
 for(const id of ['labWave','labRoute','labStage'])el(id).addEventListener('input',invalidateLabMatch);
