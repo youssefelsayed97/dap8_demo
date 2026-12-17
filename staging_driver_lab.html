@@ -104,16 +104,13 @@ button.slot{height:52px;min-height:52px;padding:2px}
 /* Isolated experimental driver panel */
 .lab-note{font-size:12px;color:var(--muted);margin:6px 0}.lab-tabs{display:flex;gap:8px;margin-bottom:12px}.lab-tabs button,.lab-btn{font:inherit;font-weight:650;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink);cursor:pointer}.lab-tabs button[aria-pressed=true],.lab-btn.primary{background:var(--teal);color:white}.lab-panel{max-width:680px;margin:0 auto 14px;background:white;border:1px solid var(--line);border-radius:12px;padding:14px}.lab-panel h2{margin:0 0 6px;font-size:19px}.lab-fields{display:grid;gap:10px;margin:12px 0}.lab-fields label{font-size:13px;font-weight:650;display:grid;gap:4px}.lab-fields input,.lab-fields select,.lab-panel select{font:inherit;min-width:0;width:100%;padding:9px;border:1px solid var(--line);border-radius:7px;background:white;color:var(--ink)}.lab-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.lab-result{border:1px solid var(--line);padding:12px;border-radius:9px;margin:12px 0}.lab-result h3{margin:0 0 5px;font-size:17px}.lab-result p{margin:5px 0}.lab-result[data-state=ready]{border-color:#15803d}.lab-result[data-state=hold]{border-color:#dc2626}.lab-result[data-state=wait]{border-color:#b45309}.lab-result[data-state=collected]{border-color:#2563eb}.lab-carts{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.lab-cart{padding:9px;border-radius:6px;color:white;font-weight:650;min-width:65px;text-align:center}.lab-cart[data-state=pending]{background:#2563eb}.lab-cart[data-state=verified]{background:#15803d}.lab-cart[data-state=missing]{background:#dc2626}.lab-cart[data-state=wrong]{background:#b45309}.lab-cart[data-state=extra]{background:#7c3aed}.lab-requests{margin:0 0 12px}.lab-requests summary{cursor:pointer;font-weight:650}.lab-request{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}.lab-request button{font:inherit}.stage.has-driver-request{outline:2px solid #b45309;outline-offset:-2px}.lab-tag{font-size:10px;color:#92400e;font-weight:700;display:block}.lab-scanner{max-width:420px;margin:10px 0}
 .slot[data-state="collected"]{background:#e5e7eb;color:#475569;border:1px dashed #94a3b8;cursor:default}.slot[data-state="collected"] svg{display:none}.slot[data-state="collected"] .cart-route{font-size:9px;overflow-wrap:normal}.stage-title button.verify.all-collected{background:#e5e7eb;color:#475569}.lab-cart[data-state=collected]{background:#e5e7eb;color:#475569}.lab-btn:disabled{opacity:.5;cursor:default}.lab-pickup-count{font-size:18px;font-weight:750}.lab-result[data-state=collected]{border-color:#94a3b8}
-/* Driver single-stage map */
-.lab-stage-map{max-width:300px;margin:12px auto;border:1px solid var(--line);border-radius:9px;padding:8px;background:#fff;text-align:center}
-.lab-stage-map .slots{gap:7px;padding:4px;grid-template-columns:1fr}
-.lab-stage-map .slot{height:76px;min-height:76px;gap:5px;padding:8px;flex-direction:row;justify-content:center}
-.lab-stage-map .slot .cart-route{font-size:13px;overflow-wrap:normal}
-.lab-stage-map .slot[data-state=pending]{background:#e5e7eb;color:#475569;border:1px dashed #94a3b8}
-.lab-stage-map .slot[data-state=unused]{background:#f8fafc;color:#64748b}
+/* Driver: reuse the exact audit stage card, isolated to one column. */
+.lab-stage-map{width:88px;margin:8px auto;text-align:center;direction:ltr}
+@media screen and (max-width:649px){.lab-stage-map{width:calc((100vw - 40px)/5)}}
+@media screen and (max-width:374px){.lab-stage-map{width:calc((100vw - 35px)/4)}}
 .lab-stage-map .slot:disabled{cursor:default;opacity:1}
-.lab-stage-map .slot[data-state=verified][aria-pressed=true]{outline:3px solid #172b3b;outline-offset:2px}
-.lab-stage-map .stage-title{margin-top:4px;font-weight:750;font-size:17px}
+.lab-stage-map .slot[aria-pressed=true]{outline:2px solid #172b3b;outline-offset:1px}
+.lab-stage-map .stage-title .verify:disabled{opacity:1;cursor:default}
 .lab-stage-counts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px 0}
 .lab-stage-counts span{border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:12px}
 /* Compact mobile driver view */
@@ -123,13 +120,6 @@ button.slot{height:52px;min-height:52px;padding:2px}
 #labDriver .lab-actions{gap:6px;margin:7px 0}#labDriver .lab-btn{font-size:12px;padding:7px 10px;min-height:36px;border-radius:6px}
 #labDriver .lab-result{padding:9px;margin:8px 0}#labDriver .lab-result h3{font-size:15px}
 #labDriver .lab-result p{font-size:12px;margin:4px 0}
-#labDriver .lab-stage-map{max-width:180px;padding:4px;margin:7px auto}
-#labDriver .lab-stage-map .slots{gap:4px;padding:3px}
-#labDriver .lab-stage-map button.slot{position:relative;height:39px;min-height:39px;padding:3px 4px;gap:5px;border-radius:5px}
-#labDriver .lab-stage-map .slot svg{width:17px;height:17px}
-#labDriver .lab-stage-map .slot .cart-route{font-size:10px}
-#labDriver .lab-stage-map .slot span{font-size:9px;position:absolute;top:3px;left:4px}
-#labDriver .lab-stage-map .stage-title{font-size:13px;padding:3px;margin-top:2px}
 #labDriver .lab-stage-counts{gap:4px;margin:5px 0}
 #labDriver .lab-stage-counts span{padding:3px 5px;font-size:10px}
 #labDriver .lab-pickup-count{font-size:13px;font-weight:750}
@@ -408,21 +398,29 @@ function renderLabDriver(){
  const status=labStatus(item);out.dataset.state=status.state;h.textContent=status.text;
  const p=document.createElement('p');p.textContent='Wave '+wave+' · '+loc.area+loc.stage+' · '+shortRoute(item.route);out.appendChild(p);
  const counts=document.createElement('p');counts.textContent=item.count+' carts · '+item.bags+' bags · '+item.ovs+' OVs';out.appendChild(counts);
- const map=document.createElement('div');map.className='lab-stage-map';
+ const map=document.createElement('section');map.className='stage lab-stage-map';
  const carts=document.createElement('div');carts.className='slots';
  const driverLabels={...labels,pending:'Not Checked',verified:'Ready for Pickup',unused:'Empty'};
  if(!canCollectLabCart(item,labSelectedCart))labSelectedCart=null;
  const tally={verified:0,pending:0,missing:0,wrong:0,collected:0,unused:0,extra:0};
  for(let i=2;i>=0;i--){
   const state=slotState(item,i+1);tally[state]=(tally[state]||0)+1;
-  const c=document.createElement('button');c.type='button';c.className='slot';c.dataset.state=state;
-  c.innerHTML=(state==='unused'||state==='collected'?'':cartIcon)+'<span></span><strong class="cart-route"></strong>';
-  c.querySelector('span').textContent=i+1;c.querySelector('strong').textContent=state==='collected'&&i>=item.count?'Extra collected':(driverLabels[state]||state);
+  const c=document.createElement('button');c.type='button';c.className='slot';c.dataset.state=state;c.dataset.position=i+1;
+  c.innerHTML=cartIcon+'<span></span><strong class="cart-route" hidden></strong>';
+  c.querySelector('span').textContent=i+1;const routeText=c.querySelector('.cart-route');
+  routeText.textContent=state==='collected'?(i>=item.count?'Extra collected':'Collected'):(i<item.count||state==='extra')?shortRoute(item.route):'';
+  routeText.hidden=!routeText.textContent;c.title=(driverLabels[state]||state)+(routeText.textContent?' · '+shortRoute(item.route):'');
   c.disabled=!canCollectLabCart(item,i);c.setAttribute('aria-label','Cart '+(i+1)+': '+(driverLabels[state]||state));
   if(!c.disabled){c.setAttribute('aria-pressed',String(labSelectedCart===i));c.onclick=()=>{if(audit.data[loc.area][loc.stage-1]!==item||!canCollectLabCart(item,i))return;labSelectedCart=i;renderLabDriver()}}
   carts.appendChild(c);
  }
- const title=document.createElement('div');title.className='stage-title';title.textContent=loc.area+loc.stage;map.append(carts,title);out.appendChild(map);
+ const title=document.createElement('div');title.className='stage-title';
+ const stageButton=document.createElement('button');stageButton.type='button';stageButton.className='verify';stageButton.disabled=true;stageButton.textContent=loc.area+loc.stage;
+ const extra=observedExtras(item);stageButton.classList.toggle('done',item.count>0&&item.states.slice(0,item.count).every(s=>s==='verified')&&!extra);
+ stageButton.classList.toggle('has-extra',extra>0);stageButton.classList.toggle('all-collected',item.count>0&&collectedCount(item)===item.count&&!extra);
+ const meta=document.createElement('div');meta.className='stage-meta';const bagLine=document.createElement('span');bagLine.className='bag-line';bagLine.insertAdjacentHTML('afterbegin',bagIcon);bagLine.append(document.createTextNode(String(item.bags)));bagLine.setAttribute('aria-label',item.bags+' bags');
+ const ovLine=document.createElement('span');ovLine.className='ov-line';ovLine.textContent='OV '+item.ovs;meta.append(bagLine,ovLine);title.append(stageButton,meta);
+ map.append(carts,title);out.appendChild(map);
  const summary=document.createElement('div');summary.className='lab-stage-counts';
  for(const [state,label] of [['verified','Ready'],['pending','Not Checked'],['missing','Missing'],['wrong','Wrong'],['collected','Collected'],['unused','Empty'],['extra','Extra']]){const tag=document.createElement('span');tag.textContent=tally[state]+' '+label;summary.appendChild(tag)}
  out.appendChild(summary);
