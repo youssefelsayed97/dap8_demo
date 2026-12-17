@@ -116,13 +116,34 @@ button.slot{height:52px;min-height:52px;padding:2px}
 .lab-stage-map .stage-title{margin-top:4px;font-weight:750;font-size:17px}
 .lab-stage-counts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px 0}
 .lab-stage-counts span{border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:12px}
+/* Compact mobile driver view */
+#labDriver{padding:10px 12px;max-width:460px}#labDriver h2{font-size:17px}
+#labDriver .lab-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:9px 0}
+#labDriver .lab-fields label{font-size:11px;gap:3px}#labDriver .lab-fields input,#labDriver .lab-fields select{padding:6px;font-size:16px;min-height:36px}
+#labDriver .lab-actions{gap:6px;margin:7px 0}#labDriver .lab-btn{font-size:12px;padding:7px 10px;min-height:36px;border-radius:6px}
+#labDriver .lab-result{padding:9px;margin:8px 0}#labDriver .lab-result h3{font-size:15px}
+#labDriver .lab-result p{font-size:12px;margin:4px 0}
+#labDriver .lab-stage-map{max-width:180px;padding:4px;margin:7px auto}
+#labDriver .lab-stage-map .slots{gap:4px;padding:3px}
+#labDriver .lab-stage-map button.slot{position:relative;height:39px;min-height:39px;padding:3px 4px;gap:5px;border-radius:5px}
+#labDriver .lab-stage-map .slot svg{width:17px;height:17px}
+#labDriver .lab-stage-map .slot .cart-route{font-size:10px}
+#labDriver .lab-stage-map .slot span{font-size:9px;position:absolute;top:3px;left:4px}
+#labDriver .lab-stage-map .stage-title{font-size:13px;padding:3px;margin-top:2px}
+#labDriver .lab-stage-counts{gap:4px;margin:5px 0}
+#labDriver .lab-stage-counts span{padding:3px 5px;font-size:10px}
+#labDriver .lab-pickup-count{font-size:13px;font-weight:750}
+#labDriver .lab-stage-map .slot[data-state=extra][aria-pressed=true]{outline:2px solid #172b3b;outline-offset:1px}
+#labDriver .lab-stage-map .slot[data-state=verified][aria-pressed=true]{outline-width:2px;outline-offset:1px}
+#labDriver .lab-navigation{border-top:1px solid var(--line);padding-top:7px}
+#labDriver .lab-note{font-size:11px}
 </style>
 </head>
 <body>
 <header><div class="inner"><h1>Smart Staging Audit</h1><p id="sourceLabel">No wave loaded</p></div></header>
 <main><p class="lab-note"><strong>EXPERIMENTAL / LOCAL DEMO</strong> · Not connected to dispatch or other devices. Use test data only.</p><nav class="lab-tabs" aria-label="Demo views"><button id="labAuditTab" type="button" aria-pressed="true">Problem Solver</button><button id="labDriverTab" type="button" aria-pressed="false">Driver</button></nav>
-<section id="labDriver" class="lab-panel" hidden><h2>Driver pickup</h2><p class="lab-note">Enter your assigned route and scan or enter your staging location. This demo cannot authorize actual pickup.</p><div class="lab-fields"><label>Wave<select id="labWave"></select></label><label>Route<input id="labRoute" autocomplete="off" placeholder="A161"></label><label>Staging location<input id="labStage" autocomplete="off" placeholder="C1"></label></div><div class="lab-actions"><button type="button" class="lab-btn primary" id="labCheck">Check status</button><button type="button" class="lab-btn" id="labScan">Scan QR</button><button type="button" class="lab-btn" id="labStop" hidden>Stop camera</button></div><p id="labScanNote" role="status" class="lab-note"></p><div id="labReader" class="lab-scanner" hidden></div><section class="lab-result" id="labResult" aria-live="polite" hidden></section><section id="labHelp" hidden><label for="labIssue">Need help?</label><select id="labIssue"><option>Missing cart</option><option>Wrong cart</option><option>Missing bag</option><option>Missing OV</option><option>Other assistance</option></select><div class="lab-actions"><button class="lab-btn" type="button" id="labRequest">Request assistance</button></div><p id="labRequestNote" class="lab-note" role="status"></p></section></section>
-<div id="labAudit"><details class="import-panel lab-requests" id="labRequestPanel"><summary id="labRequestTitle">Driver requests (0)</summary><div id="labRequestList"></div></details><div class="overview"><div><h2>Staging map</h2><p id="areaDescription">Upload a wave file to display its staging locations.</p></div><div class="stats"><div class="stat"><b id="required">0</b> Required</div><div class="stat"><b id="verified">0</b> Verified</div><div class="stat"><b id="collected">0</b> Collected</div><div class="stat"><b id="missing">0</b> Missing</div><div class="stat"><b id="wrong">0</b> Wrong</div><div class="stat"><b id="remaining">0</b> Pending</div><div class="stat"><b id="extra">0</b> Extra</div><div class="stat" id="unlistedStat" hidden><b id="unlisted">0</b> Unlisted</div></div></div>
+<section id="labDriver" class="lab-panel" hidden><h2>Driver pickup</h2><p class="lab-note">Select a wave and enter or scan a stage. Compare the displayed route with the cart label. Demo only; follow staff instructions.</p><div class="lab-fields"><label>Wave<select id="labWave"></select></label><label>Route (optional)<input id="labRoute" autocomplete="off" placeholder="A161"></label><label>Staging location<input id="labStage" autocomplete="off" placeholder="C1"></label></div><div class="lab-actions"><button type="button" class="lab-btn primary" id="labCheck">Check status</button><button type="button" class="lab-btn" id="labScan">Scan QR</button><button type="button" class="lab-btn" id="labStop" hidden>Stop camera</button></div><p id="labScanNote" role="status" class="lab-note"></p><div id="labReader" class="lab-scanner" hidden></div><section class="lab-result" id="labResult" aria-live="polite" hidden></section><section id="labHelp" hidden><label for="labIssue">Need help?</label><select id="labIssue"><option>Missing cart</option><option>Wrong cart</option><option>Missing bag</option><option>Missing OV</option><option>Other assistance</option></select><div class="lab-actions"><button class="lab-btn" type="button" id="labRequest">Request assistance</button></div><p id="labRequestNote" class="lab-note" role="status"></p></section></section>
+<div id="labAudit"><details class="import-panel lab-requests" id="labRequestPanel"><summary id="labRequestTitle">Driver requests (0)</summary><div id="labRequestList"></div></details><div class="overview"><div><h2>Staging map</h2><p id="areaDescription">Upload a wave file to display its staging locations.</p></div><div class="stats"><div class="stat"><b id="required">0</b> Required</div><div class="stat"><b id="verified">0</b> Verified</div><div class="stat"><b id="collected">0</b> Collected</div><div class="stat"><b id="missing">0</b> Missing</div><div class="stat"><b id="wrong">0</b> Wrong</div><div class="stat"><b id="remaining">0</b> Pending</div><div class="stat"><b id="extra">0</b> Extra</div><div class="stat"><b id="extraCollected">0</b> Extra collected</div><div class="stat" id="unlistedStat" hidden><b id="unlisted">0</b> Unlisted</div></div></div>
 <section class="import-panel" aria-label="Import Wave Data"><h2>Import Wave Data</h2><div class="import-actions"><input id="waveFile" type="file" multiple accept=".csv,.xlsx,.xls,.pdf,.html,.htm,text/csv,application/pdf"><label class="import-pick" for="waveFile">Choose files</label><span id="fileName" class="import-note">PDF · Excel · CSV · HTML</span></div><p id="importStatus" role="status" class="import-note">Files are processed in this browser. PDF must contain selectable text.</p><div id="importReview" hidden><div class="import-actions"><span id="waveNumberLabel"><label for="waveNumber">Wave</label> <input id="waveNumber" type="text" placeholder="Enter wave number" maxlength="24"></span><button id="applyImport" type="button">Apply to map</button><button id="cancelImport" type="button">Cancel</button></div><p id="importSummary" class="import-note"></p><div class="import-table"><table><thead><tr><th>Wave</th><th>Route</th><th>Location</th><th>Carts</th><th>Bags</th><th>OVs</th></tr></thead><tbody id="importRows"></tbody></table></div></div></section><nav class="area-picker" id="wavePicker" aria-label="Imported waves" hidden></nav><nav class="area-picker" id="areaPicker" aria-label="Imported staging areas" hidden></nav>
 <div class="controls"><small id="auditHint">Choose one or more files and apply their data to start the audit.</small></div><div class="stages" dir="ltr" id="stages" aria-label="24 staging areas"></div>
 <div style="text-align:center;color:var(--muted);font-size:13px;border-top:1px dashed var(--line);padding:10px 0">Walking aisle</div><div class="legend"><span><i style="background:#2563eb"></i>Pending</span><span><i style="background:#15803d"></i>Verified</span><span><i style="background:#94a3b8"></i>Collected</span><span><i style="background:#dc2626"></i>Missing</span><span><i style="background:#b45309"></i>Wrong cart</span><span><i style="background:#e2e8f0"></i>Not required</span><span><i style="background:#7c3aed"></i>Extra cart</span><span><i style="background:#475569"></i>Unlisted cart</span></div><p style="font-size:12px;color:var(--muted)">Tap a required cart to cycle: pending → missing → wrong → verified → pending. Tap a gray slot to record an extra cart; tap again to undo. Unlisted locations have no expected count. No automatic detection or data saved after refresh.</p></div></main><dialog id="stageDetails"><h2 id="detailTitle"></h2><dl id="detailFields"></dl><form method="dialog"><button>Close</button></form></dialog>
@@ -140,18 +161,19 @@ let active=null, imported=false, loadedWave='', loadedAreas=new Set();
 const labels={collected:'Collected',pending:'Pending',verified:'Verified',missing:'Missing',wrong:'Wrong cart',unused:'Not required',extra:'Extra',unknown:'Unknown',unlisted:'Unlisted'};
 
 function unknown(item){return imported&&!item.source}
-function observedExtras(item){return item.states.slice(item.count).filter(s=>s==='extra').length+(item.overflow||0)}
-function collectedCount(item){return (item.collected||[]).length}
-function slotState(item,p){if(p<=item.count)return (item.collected||[]).includes(p-1)?'collected':item.states[p-1];if(item.states[p-1]==='extra')return unknown(item)?'unlisted':'extra';return unknown(item)?'unknown':'unused'}
-function stats(){let counts={required:0,verified:0,missing:0,wrong:0,remaining:0,extra:0,unlisted:0,collected:0};for(const item of (data[active]||[])){counts.required+=item.count;for(let p=0;p<item.count;p++){const state=slotState(item,p+1);counts[state==='pending'?'remaining':state]++;}counts[unknown(item)?'unlisted':'extra']+=observedExtras(item)}for(const [k,v] of Object.entries(counts))document.getElementById(k).textContent=v;document.getElementById('unlistedStat').hidden=!counts.unlisted}
+function observedExtras(item){return item.states.slice(item.count).filter((s,i)=>s==='extra'&&!(item.collected||[]).includes(i+item.count)).length+(item.overflow||0)}
+function collectedCount(item){return (item.collected||[]).filter(i=>i<item.count).length}
+function extraCollectedCount(item){return (item.collected||[]).filter(i=>i>=item.count).length}
+function slotState(item,p){if((item.collected||[]).includes(p-1))return 'collected';if(p<=item.count)return item.states[p-1];if(item.states[p-1]==='extra')return unknown(item)?'unlisted':'extra';return unknown(item)?'unknown':'unused'}
+function stats(){let counts={required:0,verified:0,missing:0,wrong:0,remaining:0,extra:0,unlisted:0,collected:0,extraCollected:0};for(const item of (data[active]||[])){counts.required+=item.count;counts.extraCollected+=extraCollectedCount(item);for(let p=0;p<item.count;p++){const state=slotState(item,p+1);counts[state==='pending'?'remaining':state]++;}counts[unknown(item)?'unlisted':'extra']+=observedExtras(item)}for(const [k,v] of Object.entries(counts))document.getElementById(k).textContent=v;document.getElementById('unlistedStat').hidden=!counts.unlisted}
 function shortRoute(route){return String(route??'').replace(/^CA_/i,'')}
 function paintStage(i){
 const item=data[active][i],stage=stages.children[i];if(!stage)return;
 stage.dataset.unknown=String(unknown(item));
-for(const btn of stage.querySelectorAll('.slot')){const p=Number(btn.dataset.position),state=slotState(item,p);btn.dataset.state=state;btn.disabled=state==='collected';btn.setAttribute('aria-label',active+(i+1)+' cart '+p+': '+labels[state]);btn.querySelector('span').textContent=p;const routeText=btn.querySelector('.cart-route');routeText.textContent=state==='collected'?'Collected':item.source&&(p<=item.count||state==='extra')?shortRoute(item.route):'';routeText.hidden=!routeText.textContent;btn.title=labels[state]+(routeText.textContent?' · '+item.route:'');}
+for(const btn of stage.querySelectorAll('.slot')){const p=Number(btn.dataset.position),state=slotState(item,p);btn.dataset.state=state;btn.disabled=state==='collected';btn.setAttribute('aria-label',active+(i+1)+' cart '+p+': '+labels[state]);btn.querySelector('span').textContent=p;const routeText=btn.querySelector('.cart-route');routeText.textContent=state==='collected'?(p>item.count?'Extra collected':'Collected'):item.source&&(p<=item.count||state==='extra')?shortRoute(item.route):'';routeText.hidden=!routeText.textContent;btn.title=labels[state]+(routeText.textContent?' · '+item.route:'');}
 const button=stage.querySelector('.verify'),extra=observedExtras(item);
 button.classList.toggle('done',item.count>0&&item.states.slice(0,item.count).every(s=>s==='verified')&&!extra);
-button.classList.toggle('has-extra',extra>0);button.classList.toggle('all-collected',item.count>0&&collectedCount(item)===item.count);button.disabled=item.count===0||collectedCount(item)===item.count;
+button.classList.toggle('has-extra',extra>0);button.classList.toggle('all-collected',item.count>0&&collectedCount(item)===item.count&&!extra);button.disabled=item.count===0||collectedCount(item)===item.count;
 const select=stage.querySelector('select');select.value=item.count;select.disabled=imported;select.hidden=imported;stage.querySelector('.count-label').hidden=imported;
 const meta=stage.querySelector('.stage-meta');meta.hidden=!imported;
 meta.querySelector('.route').textContent=item.source?'':'No data';meta.querySelector('.route').hidden=!!item.source;
@@ -360,12 +382,12 @@ function refreshLabWaves(){
  if(!waveAudits.size){const o=document.createElement('option');o.value='';o.textContent='No waves imported';select.appendChild(o)}
 }
 function canCollectLabCart(item,i){
- return !!item?.source&&Number.isInteger(i)&&i>=0&&i<item.count&&slotState(item,i+1)==='verified';
+ return !!item?.source&&Number.isInteger(i)&&i>=0&&i<item.states.length&&['verified','extra'].includes(slotState(item,i+1));
 }
 function labStatus(item){
  if(!item||!item.source)return {state:'hold',text:'No imported data'};
- if(item.count>0&&collectedCount(item)===item.count)return {state:'collected',text:'Collected'};
- if(item.states.slice(0,item.count).some((_,i)=>canCollectLabCart(item,i)))return {state:'ready',text:'Ready carts available'};
+ if(item.states.some((_,i)=>canCollectLabCart(item,i)))return {state:'ready',text:'Carts available'};
+ if(item.count>0&&collectedCount(item)===item.count&&!observedExtras(item))return {state:'collected',text:'Collected'};
  if(!item.count||observedExtras(item)||item.states.slice(0,item.count).some(s=>s==='missing'||s==='wrong'))return {state:'hold',text:'No ready carts – review required'};
  return {state:'wait',text:'No ready carts – audit in progress'};
 }
@@ -373,12 +395,14 @@ function collectLabCart(item,i){
  if(!canCollectLabCart(item,i))return false;
  (item.collected||(item.collected=[])).push(i);return true;
 }
-function undoLabCart(item){if(!collectedCount(item))return false;item.collected.pop();return true}
+function undoLabCart(item){if(!(item.collected||[]).length)return false;item.collected.pop();return true}
 function renderLabDriver(){
  const out=el('labResult'),help=el('labHelp');out.replaceChildren();out.hidden=false;help.hidden=true;labMatch=null;el('labRequestNote').textContent='';
- const wave=el('labWave').value,loc=canonicalLocation(el('labStage').value),route=canonicalRoute(el('labRoute').value),audit=waveAudits.get(wave);
+ const wave=el('labWave').value,loc=canonicalLocation(el('labStage').value),audit=waveAudits.get(wave);
+ let route=canonicalRoute(el('labRoute').value);
+ if(audit&&loc&&!el('labRoute').value.trim()){const found=audit.data[loc.area][loc.stage-1];if(found.source){el('labRoute').value=shortRoute(found.route);route=canonicalRoute(found.route)}}
  const h=document.createElement('h3');out.appendChild(h);
- if(!audit||!loc||!route){out.dataset.state='hold';h.textContent='Select wave, route and stage';return}
+ if(!audit||!loc||!route){out.dataset.state='hold';h.textContent='Select wave and an imported stage';return}
  const item=audit.data[loc.area][loc.stage-1];
  if(!item.source||shortRoute(item.route)!==shortRoute(route)){out.dataset.state='hold';h.textContent='Route and staging location do not match';return}
  const status=labStatus(item);out.dataset.state=status.state;h.textContent=status.text;
@@ -393,7 +417,7 @@ function renderLabDriver(){
   const state=slotState(item,i+1);tally[state]=(tally[state]||0)+1;
   const c=document.createElement('button');c.type='button';c.className='slot';c.dataset.state=state;
   c.innerHTML=(state==='unused'||state==='collected'?'':cartIcon)+'<span></span><strong class="cart-route"></strong>';
-  c.querySelector('span').textContent=i+1;c.querySelector('strong').textContent=driverLabels[state]||state;
+  c.querySelector('span').textContent=i+1;c.querySelector('strong').textContent=state==='collected'&&i>=item.count?'Extra collected':(driverLabels[state]||state);
   c.disabled=!canCollectLabCart(item,i);c.setAttribute('aria-label','Cart '+(i+1)+': '+(driverLabels[state]||state));
   if(!c.disabled){c.setAttribute('aria-pressed',String(labSelectedCart===i));c.onclick=()=>{if(audit.data[loc.area][loc.stage-1]!==item||!canCollectLabCart(item,i))return;labSelectedCart=i;renderLabDriver()}}
   carts.appendChild(c);
@@ -402,19 +426,27 @@ function renderLabDriver(){
  const summary=document.createElement('div');summary.className='lab-stage-counts';
  for(const [state,label] of [['verified','Ready'],['pending','Not Checked'],['missing','Missing'],['wrong','Wrong'],['collected','Collected'],['unused','Empty'],['extra','Extra']]){const tag=document.createElement('span');tag.textContent=tally[state]+' '+label;summary.appendChild(tag)}
  out.appendChild(summary);
- const progress=document.createElement('p');progress.className='lab-pickup-count';progress.textContent=collectedCount(item)+' / '+item.count+' Collected · '+(item.count-collectedCount(item))+' remaining';out.appendChild(progress);
+ const progress=document.createElement('p');progress.className='lab-pickup-count';progress.textContent=collectedCount(item)+' / '+item.count+' required collected · '+(item.count-collectedCount(item))+' left'+(extraCollectedCount(item)?' · '+extraCollectedCount(item)+' extra collected':'');out.appendChild(progress);
  const actions=document.createElement('div');actions.className='lab-actions';
  if(canCollectLabCart(item,labSelectedCart)){
-  const selected=labSelectedCart;const collect=document.createElement('button');collect.type='button';collect.className='lab-btn primary';collect.textContent='Collect · Cart '+(selected+1);
-  collect.onclick=()=>{if(collect.disabled||!labMatch||audit.data[loc.area][loc.stage-1]!==item||labSelectedCart!==selected)return;collect.disabled=true;if(collectLabCart(item,selected)){labSelectedCart=null;if(loadedWave===wave&&active===loc.area)paintStage(loc.stage-1)}renderLabDriver()};
+  const selected=labSelectedCart;const collect=document.createElement('button');collect.type='button';collect.className='lab-btn primary';collect.textContent=(selected>=item.count?'Collect Extra':'Collect')+' · Cart '+(selected+1);
+  collect.onclick=()=>{if(collect.disabled||!labMatch||audit.data[loc.area][loc.stage-1]!==item||labSelectedCart!==selected)return;if(selected>=item.count&&!confirm('Extra cart: confirm staff approval and that the physical cart label matches route '+shortRoute(item.route)+'. Record pickup?'))return;collect.disabled=true;if(collectLabCart(item,selected)){labSelectedCart=null;if(loadedWave===wave&&active===loc.area)paintStage(loc.stage-1)}renderLabDriver()};
   actions.appendChild(collect);
  }
- const undo=document.createElement('button');undo.type='button';undo.className='lab-btn';undo.textContent='Undo';undo.hidden=!collectedCount(item);
+ const undo=document.createElement('button');undo.type='button';undo.className='lab-btn';undo.textContent='Undo';undo.hidden=!(item.collected||[]).length;
  undo.onclick=()=>{if(undo.disabled||!labMatch||audit.data[loc.area][loc.stage-1]!==item)return;undo.disabled=true;if(undoLabCart(item)){labSelectedCart=null;if(loadedWave===wave&&active===loc.area)paintStage(loc.stage-1);renderLabDriver()}};
  actions.appendChild(undo);out.appendChild(actions);
- const pickupNote=document.createElement('p');pickupNote.className='lab-note';pickupNote.textContent='Select a green cart, then tap Collect after loading that cart. Other carts cannot be collected. Collection is self-reported.';out.appendChild(pickupNote);
+ const pickupNote=document.createElement('p');pickupNote.className='lab-note';pickupNote.textContent='Select a green cart or a purple extra (staff approval required). Tap Collect after loading.';out.appendChild(pickupNote);
  const note=document.createElement('p');note.className='lab-note';note.textContent='Counts are from the uploaded sheet; cart audit does not verify individual bags or parcels.';out.appendChild(note);
  labMatch={wave,area:loc.area,stage:loc.stage,route:item.route};help.hidden=false;
+ const nav=document.createElement('div');nav.className='lab-actions lab-navigation';
+ const scan=document.createElement('button');scan.type='button';scan.className='lab-btn';scan.textContent='Scan Another Stage';scan.onclick=()=>{el('labStage').value='';el('labRoute').value='';invalidateLabMatch();startLabScan();};nav.appendChild(scan);
+ const next=document.createElement('button');next.type='button';next.className='lab-btn';next.textContent='Next Route';
+ const ordered=areas.flatMap(a=>audit.data[a].map((record,i)=>({record,area:a,stage:i+1}))).filter(x=>x.record.source);
+ const index=ordered.findIndex(x=>x.area===loc.area&&x.stage===loc.stage);
+ const target=ordered[index+1];next.disabled=!target;
+ next.onclick=()=>{if(!target)return;invalidateLabMatch();el('labStage').value=target.area+target.stage;el('labRoute').value=shortRoute(target.record.route);renderLabDriver()};
+ nav.appendChild(next);out.appendChild(nav);
 }
 function invalidateLabMatch(){labSelectedCart=null;labMatch=null;el('labResult').hidden=true;el('labHelp').hidden=true}
 function setLabView(driver){
@@ -435,7 +467,7 @@ async function startLabScan(){
  el('labScan').disabled=true;el('labScanNote').textContent='Opening camera…';
  try{await loadLabScanner();if(el('labDriver').hidden){el('labScan').disabled=false;return}el('labReader').hidden=false;labScanner=new window.Html5Qrcode('labReader');el('labStop').hidden=false;await labScanner.start({facingMode:'environment'},{fps:8,qrbox:200},raw=>{const loc=parseLabQR(raw);if(!loc){el('labScanNote').textContent='QR format not recognized. Enter the stage manually.';return}labSelectedCart=null;el('labStage').value=loc.area+loc.stage;el('labScanNote').textContent='Stage '+loc.area+loc.stage+' scanned.';stopLabScan();renderLabDriver()},()=>{})}catch(e){await stopLabScan();el('labScanNote').textContent='Camera unavailable. Enter the stage manually.'}
 }
-el('labAuditTab').onclick=()=>setLabView(false);el('labDriverTab').onclick=()=>setLabView(true);el('labCheck').onclick=renderLabDriver;el('labScan').onclick=startLabScan;el('labStop').onclick=stopLabScan;
+el('labAuditTab').onclick=()=>setLabView(false);el('labDriverTab').onclick=()=>setLabView(true);el('labCheck').onclick=renderLabDriver;el('labScan').onclick=()=>startLabScan();el('labStop').onclick=stopLabScan;
 for(const id of ['labWave','labRoute','labStage'])el(id).addEventListener('input',invalidateLabMatch);
 el('labRequest').onclick=()=>{if(!labMatch)return;const req={...labMatch,issue:el('labIssue').value};labRequests.set(labKey(req.wave,req.area,req.stage),req);el('labRequestNote').textContent='Request recorded in this local demo.';refreshLabRequests()};
 refreshLabRequests();
