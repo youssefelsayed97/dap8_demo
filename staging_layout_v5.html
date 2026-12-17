@@ -106,7 +106,7 @@ button.slot{height:52px;min-height:52px;padding:2px}
 <body>
 <header><div class="inner"><h1>Smart Staging Audit</h1><p id="sourceLabel">No wave loaded</p></div></header>
 <main><div class="overview"><div><h2>Staging map</h2><p id="areaDescription">Upload a wave file to display its staging locations.</p></div><div class="stats"><div class="stat"><b id="required">0</b> Required</div><div class="stat"><b id="verified">0</b> Verified</div><div class="stat"><b id="missing">0</b> Missing</div><div class="stat"><b id="wrong">0</b> Wrong</div><div class="stat"><b id="remaining">0</b> Pending</div><div class="stat"><b id="extra">0</b> Extra</div><div class="stat" id="unlistedStat" hidden><b id="unlisted">0</b> Unlisted</div></div></div>
-<section class="import-panel" aria-label="Import Wave Data"><h2>Import Wave Data</h2><div class="import-actions"><input id="waveFile" type="file" multiple accept=".csv,.xlsx,.xls,.pdf,.html,.htm,text/csv,application/pdf"><label class="import-pick" for="waveFile">Choose files</label><span id="fileName" class="import-note">PDF · Excel · CSV · HTML</span></div><p id="importStatus" role="status" class="import-note">Files are processed in this browser. PDF must contain selectable text.</p><div id="importReview" hidden><div class="import-actions"><label for="waveNumber">Wave</label><input id="waveNumber" type="text" placeholder="Optional" maxlength="24"><button id="applyImport" type="button">Apply to map</button><button id="cancelImport" type="button">Cancel</button></div><p id="importSummary" class="import-note"></p><div class="import-table"><table><thead><tr><th>Route</th><th>Location</th><th>Carts</th><th>Bags</th><th>OVs</th></tr></thead><tbody id="importRows"></tbody></table></div></div></section><nav class="area-picker" id="areaPicker" aria-label="Imported staging areas" hidden></nav>
+<section class="import-panel" aria-label="Import Wave Data"><h2>Import Wave Data</h2><div class="import-actions"><input id="waveFile" type="file" multiple accept=".csv,.xlsx,.xls,.pdf,.html,.htm,text/csv,application/pdf"><label class="import-pick" for="waveFile">Choose files</label><span id="fileName" class="import-note">PDF · Excel · CSV · HTML</span></div><p id="importStatus" role="status" class="import-note">Files are processed in this browser. PDF must contain selectable text.</p><div id="importReview" hidden><div class="import-actions"><span id="waveNumberLabel"><label for="waveNumber">Wave</label> <input id="waveNumber" type="text" placeholder="Enter wave number" maxlength="24"></span><button id="applyImport" type="button">Apply to map</button><button id="cancelImport" type="button">Cancel</button></div><p id="importSummary" class="import-note"></p><div class="import-table"><table><thead><tr><th>Wave</th><th>Route</th><th>Location</th><th>Carts</th><th>Bags</th><th>OVs</th></tr></thead><tbody id="importRows"></tbody></table></div></div></section><nav class="area-picker" id="wavePicker" aria-label="Imported waves" hidden></nav><nav class="area-picker" id="areaPicker" aria-label="Imported staging areas" hidden></nav>
 <div class="controls"><small id="auditHint">Choose one or more files and apply their data to start the audit.</small></div><div class="stages" dir="ltr" id="stages" aria-label="24 staging areas"></div>
 <div style="text-align:center;color:var(--muted);font-size:13px;border-top:1px dashed var(--line);padding:10px 0">Walking aisle</div><div class="legend"><span><i style="background:#2563eb"></i>Pending</span><span><i style="background:#15803d"></i>Verified</span><span><i style="background:#dc2626"></i>Missing</span><span><i style="background:#b45309"></i>Wrong cart</span><span><i style="background:#e2e8f0"></i>Not required</span><span><i style="background:#7c3aed"></i>Extra cart</span><span><i style="background:#475569"></i>Unlisted cart</span></div><p style="font-size:12px;color:var(--muted)">Tap a required cart to cycle: pending → missing → wrong → verified → pending. Tap a gray slot to record an extra cart; tap again to undo. Unlisted locations have no expected count. No automatic detection or data saved after refresh.</p></main><dialog id="stageDetails"><h2 id="detailTitle"></h2><dl id="detailFields"></dl><form method="dialog"><button>Close</button></form></dialog>
 <script>
@@ -116,7 +116,9 @@ const stages=document.getElementById('stages');
 const areas=['A','B','C','D','E','G'];
 const picker=document.getElementById('areaPicker');
 const emptyArea=()=>Array.from({length:24},()=>({count:0,states:['pending','pending','pending'],source:false}));
-const data=Object.fromEntries(areas.map(a=>[a,emptyArea()]));
+const newWaveData=()=>Object.fromEntries(areas.map(a=>[a,emptyArea()]));
+const waveAudits=new Map();
+let data=newWaveData();
 let active=null, imported=false, loadedWave='', loadedAreas=new Set();
 const labels={pending:'Pending',verified:'Verified',missing:'Missing',wrong:'Wrong cart',unused:'Not required',extra:'Extra',unknown:'Unknown',unlisted:'Unlisted'};
 
@@ -142,7 +144,7 @@ stats();
 }
 function renderArea(area){
 if(!loadedAreas.has(area))return;
-active=area;stages.replaceChildren();document.getElementById('areaDescription').textContent='Stages '+area+'1–'+area+'24 · left to right · swipe to view all';
+active=area;if(waveAudits.has(loadedWave))waveAudits.get(loadedWave).active=area;stages.replaceChildren();document.getElementById('areaDescription').textContent='Stages '+area+'1–'+area+'24 · left to right · swipe to view all';
 stages.setAttribute('aria-label','24 staging locations in area '+area);
 for(const button of picker.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.area===area));
 for(let i=0;i<24;i++){
@@ -155,6 +157,19 @@ stage.querySelector('select').addEventListener('change',e=>{item.count=Number(e.
 paintStage(i);
 }
 stages.scrollLeft=0;stats();
+}
+function renderWavePicker(){
+ const nav=document.getElementById('wavePicker');nav.replaceChildren();
+ for(const wave of waveAudits.keys()){const button=document.createElement('button');button.type='button';button.textContent='Wave '+wave;button.setAttribute('aria-pressed',String(wave===loadedWave));button.addEventListener('click',()=>switchWave(wave));nav.appendChild(button)}
+ nav.hidden=!waveAudits.size;
+}
+function switchWave(wave){
+ const audit=waveAudits.get(wave);if(!audit)return;
+ loadedWave=wave;data=audit.data;loadedAreas=audit.areas;active=audit.active||[...loadedAreas][0];imported=true;
+ const total=[...loadedAreas].reduce((n,a)=>n+data[a].filter(item=>item.source).length,0);
+ el('sourceLabel').textContent='Wave '+wave+' · '+total+' locations';
+ el('auditHint').textContent='Tap stage number to verify. Tap an empty slot to report an extra cart.';
+ renderWavePicker();renderAreaPicker();renderArea(active);
 }
 function renderAreaPicker(){
 picker.replaceChildren();
@@ -238,37 +253,40 @@ async function readFile(file){
  }throw Error('Unsupported file type')
 }
 function prepare(result,name){
- if(!result.records.length)throw Error('No complete rows found. Check the header or PDF text layer. Image-only PDFs are not supported.');
- let seen=new Set(),routes=new Set();for(const r of result.records){if(seen.has(r.location))result.errors.push('Duplicate location: '+r.location);seen.add(r.location);if(routes.has(r.route))result.errors.push('Duplicate route: '+r.route);routes.add(r.route)}
- let waves=[...new Set(result.waves)];if(waves.length>1)result.errors.push('Multiple waves detected: '+waves.join(', ')+'. Select files belonging to the same wave.');
- let fromName=name.match(/\bwave[\s_-]*(\d+)/i);return {...result,wave:waves[0]||fromName?.[1]||'',areas:[...new Set(result.records.map(r=>r.area))]}
+ if(!result.records.length)throw Error('No complete rows found. Check the header or PDF text layer.');
+ const seen=new Set(),routes=new Set();
+ for(const r of result.records){if(seen.has(r.location))result.errors.push('Duplicate location: '+r.location);seen.add(r.location);if(routes.has(r.route))result.errors.push('Duplicate route: '+r.route);routes.add(r.route)}
+ return {...result,wave:name,areas:[...new Set(result.records.map(r=>r.area))]};
 }
 function message(text,error=false){el('importStatus').textContent=text;el('importStatus').classList.toggle('import-error',error)}
 function showPreview(p){
  el('importRows').replaceChildren();
- for(const r of [...p.records].sort((a,b)=>a.area.localeCompare(b.area)||a.stage-b.stage)){let tr=document.createElement('tr');for(const v of [r.route,r.location,r.carts,r.bags,r.ovs]){let td=document.createElement('td');td.textContent=v;tr.append(td)}el('importRows').append(tr)}
- let total=p.records.reduce((s,r)=>s+r.carts,0);
- let counts=p.areas.map(a=>a+': '+p.records.filter(r=>r.area===a).length+'/24 locations');
- el('importSummary').textContent=(p.fileCount||1)+' file(s) · '+p.records.length+' rows · '+total+' carts · '+counts.join(' · ')+'. Locations absent from the files remain unknown. Compare with the originals before applying.';
- el('waveNumber').value=p.wave;el('importReview').hidden=false;el('applyImport').disabled=!!p.errors.length;
+ for(const g of p.groups){for(const r of [...g.records].sort((a,b)=>a.area.localeCompare(b.area)||a.stage-b.stage)){let tr=document.createElement('tr');for(const v of [g.wave||'Enter wave',r.route,r.location,r.carts,r.bags,r.ovs]){let td=document.createElement('td');td.textContent=v;tr.append(td)}el('importRows').append(tr)}}
+ const total=p.groups.reduce((s,g)=>s+g.records.reduce((n,r)=>n+r.carts,0),0);
+ el('importSummary').textContent=p.fileCount+' file(s) · '+p.groups.map(g=>g.wave?'Wave '+g.wave:'Unidentified wave').join(' · ')+' · '+p.groups.reduce((s,g)=>s+g.records.length,0)+' rows · '+total+' carts. Compare with originals before applying.';
+ el('waveNumberLabel').hidden=!p.groups.some(g=>!g.wave);el('waveNumber').value='';el('importReview').hidden=false;el('applyImport').disabled=!!p.errors.length;
  if(p.errors.length)message('Import blocked: '+p.errors.slice(0,8).join(' | ')+(p.errors.length>8?' | '+(p.errors.length-8)+' more':''),true);
- else message('Preview ready. Confirm the data is complete and correct before applying.')
+ else message('Preview ready. Each wave will be imported separately.');
 }
 async function readBatch(files){
- const parts=[];
+ const grouped=new Map(),errors=[];
  for(const file of files){
    if(file.size>15*1024*1024)throw Error(file.name+': file too large (15 MB per file).');
-   let part;
-   try{part=await readFile(file)}catch(err){throw Error(file.name+': '+(err.message||'Unable to read file'));}
+   let part;try{part=await readFile(file)}catch(err){throw Error(file.name+': '+(err.message||'Unable to read file'))}
    if(!part.records.length)throw Error(file.name+': no complete rows found.');
    const fromName=file.name.match(/\bwave[\s_-]*(\d+)/i);
    if(fromName)part.waves.push(fromName[1]);
+   const ids=[...new Set(part.waves.map(w=>String(Number(w))))];
+   if(ids.length>1)errors.push(file.name+': conflicting wave numbers ('+ids.join(', ')+'). Use one wave per file.');
+   const wave=ids[0]||'';
+   if(!grouped.has(wave))grouped.set(wave,[]);
    part.errors=part.errors.map(error=>file.name+': '+error);
-   parts.push(part);
+   grouped.get(wave).push(part);
  }
- const p=prepare(mergeResults(parts),'');
- p.fileCount=files.length;
- return p;
+ if((grouped.get('')||[]).length>1)errors.push('Multiple files have no identifiable wave number. Include the wave number in each filename or import those files separately.');
+ const groups=[...grouped].map(([wave,parts])=>prepare(mergeResults(parts),wave));
+ for(const g of groups)errors.push(...g.errors.map(e=>(g.wave?'Wave '+g.wave:'Unknown wave')+': '+e));
+ return {groups,errors,fileCount:files.length};
 }
 el('waveFile').addEventListener('change',async e=>{
  const files=Array.from(e.target.files||[]);if(!files.length)return;
@@ -282,27 +300,23 @@ el('waveFile').addEventListener('change',async e=>{
 el('cancelImport').onclick=()=>{pendingImport=null;el('importReview').hidden=true;message('Import cancelled. Map unchanged.')};
 el('applyImport').onclick=()=>{
  const p=pendingImport;if(!p||p.errors.length)return;
- const wave=clean(el('waveNumber').value);
- const differentWave=imported&&loadedWave&&wave&&loadedWave!==wave;
- let replaceAll=!!differentWave;
- if(differentWave){if(!confirm('Start Wave '+wave+'? This replaces the previous wave and its audit results.'))return;}
- else if(imported&&(!loadedWave||!wave)){
-   if(!confirm('A wave number is missing. Add these files to the current audit? Choose Cancel to start a separate wave instead.')){
-     if(!confirm('Start a new audit and replace the previous wave?'))return;
-     replaceAll=true;
-   }
- }else if(!imported&&!confirm('Apply these '+p.records.length+' rows?'))return;
- const overlapping=p.areas.filter(a=>loadedAreas.has(a));
- if(imported&&!replaceAll&&overlapping.length&&!confirm('Replace the imported data and audit results for '+overlapping.join(', ')+'? Other areas will be preserved.'))return;
- if(replaceAll){for(const a of areas)data[a]=emptyArea();loadedAreas.clear();loadedWave='';}
- for(const a of p.areas){data[a]=emptyArea();loadedAreas.add(a);}
- for(const r of p.records)data[r.area][r.stage-1]={count:r.carts,route:r.route,bags:r.bags,ovs:r.ovs,source:true,states:['pending','pending','pending']};
- imported=true;loadedWave=wave||loadedWave;
- const total=[...loadedAreas].reduce((n,a)=>n+data[a].filter(item=>item.source).length,0);
- el('sourceLabel').textContent=(loadedWave?'Wave '+loadedWave:'Imported wave')+' · '+total+' locations';
- el('auditHint').textContent='Tap stage number to verify. Tap an empty slot to report an extra cart.';
- renderAreaPicker();renderArea(p.areas[0]);message('Imported '+p.records.length+' locations. Only imported areas are shown.');pendingImport=null;el('importReview').hidden=true
-
+ const entered=clean(el('waveNumber').value);
+ if(p.groups.some(g=>!g.wave)&&!/^\d+$/.test(entered)){message('Enter the wave number for the unidentified file.',true);return}
+ const groups=new Map();
+ for(const g of p.groups){const wave=g.wave||String(Number(entered));if(!groups.has(wave))groups.set(wave,[]);groups.get(wave).push(g)}
+ const plan=[...groups].map(([wave,parts])=>prepare(mergeResults(parts),wave));
+ const errors=plan.flatMap(g=>g.errors);if(errors.length){message('Import blocked: '+errors.join(' | '),true);return}
+ const changed=[];
+ const same=(item,r)=>item.source&&item.route===r.route&&item.count===r.carts&&item.bags===r.bags&&item.ovs===r.ovs;
+ for(const g of plan){const audit=waveAudits.get(g.wave);if(!audit)continue;for(const r of g.records){const item=audit.data[r.area][r.stage-1];if(item.source&&!same(item,r))changed.push('Wave '+g.wave+' '+r.location)}}
+ if(changed.length&&!confirm('Replace changed locations and reset their audit results? Other locations and waves will be preserved.\n'+changed.join(', ')))return;
+ for(const g of plan){
+   let audit=waveAudits.get(g.wave);if(!audit){audit={data:newWaveData(),areas:new Set(),active:null};waveAudits.set(g.wave,audit)}
+   for(const r of g.records){audit.areas.add(r.area);const item=audit.data[r.area][r.stage-1];if(!same(item,r))audit.data[r.area][r.stage-1]={count:r.carts,route:r.route,bags:r.bags,ovs:r.ovs,source:true,states:['pending','pending','pending']}}
+ }
+ switchWave(waveAudits.has(loadedWave)?loadedWave:plan[0].wave);
+ message('Imported '+p.fileCount+' file(s). '+waveAudits.size+' wave(s) available. Existing unchanged audit results preserved.');
+ pendingImport=null;el('importReview').hidden=true;
 };
 
 </script>
