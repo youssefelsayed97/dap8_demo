@@ -160,6 +160,7 @@ function observedExtras(item){return item.states.slice(item.count).filter((s,i)=
 function collectedCount(item){return (item.collected||[]).filter(i=>i<item.count).length}
 function extraCollectedCount(item){return (item.collected||[]).filter(i=>i>=item.count).length}
 function slotState(item,p){if((item.collected||[]).includes(p-1))return 'collected';if(p<=item.count)return item.states[p-1];if(item.states[p-1]==='extra')return unknown(item)?'unlisted':'extra';return unknown(item)?'unknown':'unused'}
+let pickerReady=false;
 function stats(){let counts={required:0,verified:0,missing:0,wrong:0,remaining:0,pickingCount:0,waitingCount:0,extra:0,unlisted:0,collected:0,extraCollected:0};for(const item of (data[active]||[])){counts.required+=item.count;counts.extraCollected+=extraCollectedCount(item);for(let p=0;p<item.count;p++){const state=slotState(item,p+1);const c=pickerReady?pickerLinked(item,p):null;counts[c?.status==='picking'?'pickingCount':c?.status==='waiting'?'waitingCount':state==='pending'?'remaining':state]++;}counts[unknown(item)?'unlisted':'extra']+=observedExtras(item)}for(const [k,v] of Object.entries(counts))document.getElementById(k).textContent=v;document.getElementById('unlistedStat').hidden=!counts.unlisted}
 function shortRoute(route){return String(route??'').replace(/^CA_/i,'')}
 function paintStage(i){
@@ -358,7 +359,7 @@ el('applyImport').onclick=()=>{
 };
 
 
-let pickerReady=false;
+
 const labRequests=new Map();
 let labMatch=null,labScanner=null,labScannerLoad=null,labSelectedCart=null;
 function labKey(wave,area,stage){return wave+'|'+area+'|'+stage}
