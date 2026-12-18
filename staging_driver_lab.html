@@ -133,13 +133,18 @@ button.slot{height:52px;min-height:52px;padding:2px}
 #labPicker .pk-stage-label{font-size:11px;font-weight:750;letter-spacing:.07em;color:var(--muted);margin:0}#labPicker .pk-stage{font-size:48px;line-height:1.15;letter-spacing:-1px;margin:5px 0;color:var(--teal)}#labPicker #pkTarget[data-state="hold"] .pk-stage{font-size:32px;color:#b45309}#labPicker #pkCart{font-size:13px;font-weight:650}#labPicker #pkStatus{font-size:14px;font-weight:650}#labPicker #pkTarget{padding:14px 12px}#labPicker [hidden]{display:none!important}
 #pkPanel .pk-row{align-items:center;gap:8px}#pkPanel .pk-row .pk-row-status{font-weight:750;white-space:normal}#pkPanel .pk-row .pk-row-status[data-status="picking"]{color:#2859c5}#pkPanel .pk-row .pk-row-status[data-status="waiting"]{color:#b45309}#pkPanel .pk-row .pk-row-status[data-status="staged"]{color:#15803d}#pkPanel .pk-row .pk-row-status[data-status="collected"]{color:#64748b}#labAudit .slot[data-picker="picking"]{box-shadow:inset 0 0 0 2px #93c5fd}#labAudit .slot[data-picker="picking"]::after{content:"PICKING";position:absolute;bottom:2px;right:3px;font-size:8px;font-weight:800;line-height:1;color:white}#labAudit .slot[data-picker="picking"] svg{width:17px;height:17px}#labAudit .slot[data-picker="picking"] .cart-route{font-size:10px;margin-bottom:5px}#labAudit .pk-tag{font-size:10px;line-height:1.2}
 #labPicker #pkEntry .lab-fields{grid-template-columns:1fr 1.4fr 1fr}#labPicker #pkEntry .lab-fields label{min-width:0}#labPicker #pkEntry .lab-fields input,#labPicker #pkEntry .lab-fields select{width:100%;min-width:0;box-sizing:border-box} @media(max-width:350px){#labPicker #pkEntry .lab-fields{grid-template-columns:1fr 1fr}#labPicker #pkEntry .lab-fields label:last-child{grid-column:1/-1}}#labPicker #pkAlternate{color:#b45309;font-weight:650}#labAudit .slot[data-picker="alternate"]{background:#087e8b!important;color:white!important;border-color:#087e8b!important}#labAudit .pk-actual{color:#087e8b;font-size:10px;font-weight:750;overflow-wrap:anywhere;line-height:1.2}#labAudit .pk-tag{overflow-wrap:anywhere}.pk-position{font-size:22px;font-weight:800;margin:3px 0;color:#087e8b}#labAudit .slot[data-picker="alternate"]:disabled,#labAudit .slot[data-picker="picking"]:disabled{opacity:1} #pkTakeoverCard{border:1px solid #d6a64a;background:#fff9ed;color:#422f14;margin:12px 0;padding:14px;border-radius:12px}#pkTakeoverCard h3{margin:0 0 8px}#pkTakeoverCard p{overflow-wrap:anywhere}#pkTakeoverList .pk-transfer-row{padding:10px 0;border-bottom:1px solid #cbd5e1;overflow-wrap:anywhere}#pkTakeoverList .pk-transfer-row:last-child{border-bottom:0} .slot[data-state="pending"]{background:#fff;color:#64748b;border:1px solid #aebcc7}.slot[data-state="pending"][data-picker="picking"]{background:#2859c5!important;color:#fff!important;border-color:#2859c5!important}.lab-cart[data-state="pending"]{background:#fff;color:#64748b;border:1px solid #aebcc7}</style>
-</head>
+<style>
+#waveChoices label{display:grid;gap:6px;padding:12px;background:#edf7f7;margin:8px 0;border-radius:8px;overflow-wrap:anywhere;font-weight:650}
+#waveChoices select{background:white;border:1px solid #087c80;border-radius:7px;padding:10px;font-size:16px;width:100%;min-width:0;color:#102e3e}
+#waveChoices small{font-weight:400}
+#applyImport:disabled{opacity:.45}
+</style></head>
 <body>
 <header><div class="inner"><h1>Smart Staging Audit</h1><p id="sourceLabel">No wave loaded</p></div></header>
 <main><p class="lab-note"><strong>EXPERIMENTAL / LOCAL DEMO</strong> · Not connected to dispatch or other devices. Use test data only.</p><nav class="lab-tabs" aria-label="Demo views"><button id="labAuditTab" type="button" aria-pressed="true">Problem Solver</button><button id="labDriverTab" type="button" aria-pressed="false">Driver</button><button id="labPickerTab" type="button" aria-pressed="false">Picker</button></nav>
 <section id="labPicker" class="lab-panel" hidden><h2>Picker</h2><p id="pkCurrent" class="lab-note"></p><div id="pkEntry"><div class="lab-fields"><label>Wave<select id="pkWave"></select></label><label>Route number<input id="pkRoute" placeholder="A161" autocomplete="off" autocapitalize="characters"></label><label>Cart number<input id="pkNumber" type="number" min="1" max="99" step="1" inputmode="numeric" placeholder="e.g. 2" autocomplete="off"></label></div></div><div id="pkTarget" hidden class="lab-result"><p class="pk-stage-label">EXPECTED STAGING LOCATION</p><p id="pkStage" class="pk-stage"></p><p id="pkPosition" class="pk-position" hidden></p><p id="pkAlternate" class="lab-note" hidden></p><p id="pkCart" class="lab-note"></p><p id="pkStatus"></p><div class="lab-actions"><button type="button" id="pkWait" class="lab-btn primary" hidden>Cart is waiting</button><button type="button" id="pkChange" class="lab-btn">Change cart</button></div><p id="pkRaw" class="lab-note" style="overflow-wrap:anywhere"></p></div><div id="pkTakeoverCard" class="lab-result" hidden><h3 id="pkTakeoverHeading">Cart already being picked</h3><p id="pkTakeoverDetails"></p><p id="pkTakeoverStatus" class="lab-note" role="status"></p><div class="lab-actions"><button id="pkRequestTakeover" type="button" class="lab-btn primary">Request Takeover</button><button id="pkCancelTakeover" type="button" class="lab-btn">Cancel</button><button id="pkResumeTakeover" type="button" class="lab-btn primary" hidden>Continue Picking</button></div></div><div class="lab-actions"><button id="pkScan" type="button" class="lab-btn primary">Scan Cart</button><button id="pkStop" type="button" class="lab-btn" hidden>Stop camera</button></div><div id="pkReader" class="lab-scanner" hidden></div><p id="pkMessage" class="lab-note" role="status">Choose wave, enter route and cart number, then scan cart card.</p><details class="pk-manual"><summary>Manual input / demo</summary><div class="lab-fields"><label>QR value<input id="pkManual" autocomplete="off" placeholder="Cart ID or ground QR"></label></div><button id="pkSubmit" type="button" class="lab-btn">Simulate scan</button></details></section><section id="labDriver" class="lab-panel" hidden><h2>Driver pickup</h2><p class="lab-note">Choose your wave and enter your route. Scan the stage QR, then the cart barcode. Manual entry simulates scans in this demo.</p><div class="lab-fields"><label>Wave<select id="labWave"></select></label><label>Your route<input id="labRoute" autocomplete="off" placeholder="A161"></label><label>Staging location<input id="labStage" autocomplete="off" placeholder="C1"></label></div><div class="lab-actions"><button type="button" class="lab-btn primary" id="labCheck">Check status</button><button type="button" class="lab-btn" id="labScan">Scan QR</button><button type="button" class="lab-btn" id="labStop" hidden>Stop camera</button></div><p id="labScanNote" role="status" class="lab-note"></p><div id="labReader" class="lab-scanner" hidden></div><section class="lab-result" id="labResult" aria-live="polite" hidden></section><section id="labHelp" hidden><label for="labIssue">Need help?</label><select id="labIssue"><option>Missing cart</option><option>Wrong cart</option><option>Missing bag</option><option>Missing OV</option><option>Other assistance</option></select><div class="lab-actions"><button class="lab-btn" type="button" id="labRequest">Request assistance</button></div><p id="labRequestNote" class="lab-note" role="status"></p></section></section>
 <div id="labAudit"><details class="import-panel lab-requests" id="pkPanel"><summary id="pkPanelTitle">Picker activity · 0 picking</summary><div class="lab-actions"><label>Current staging wave <select id="pkActiveWave"></select></label><button id="pkCloseWave" type="button" class="lab-btn">Close wave</button></div><div class="lab-actions"><label>Release stage for selected audit wave <input id="pkReleaseStage" placeholder="A16"></label><button id="pkRelease" type="button" class="lab-btn">Confirm empty / release</button></div><p id="pkReleaseNote" class="lab-note"></p><div id="pkList"></div></details><details class="import-panel lab-requests" id="pkTakeoverPanel"><summary id="pkTakeoverTitle">Takeover requests (0)</summary><div id="pkTakeoverList"></div></details><details class="import-panel lab-requests" id="labRequestPanel"><summary id="labRequestTitle">Driver requests (0)</summary><div id="labRequestList"></div></details><div class="overview"><div><h2>Staging map</h2><p id="areaDescription">Upload a wave file to display its staging locations.</p></div><div class="stats"><div class="stat"><b id="required">0</b> Required</div><div class="stat"><b id="staged">0</b> Staged</div><div class="stat"><b id="verified">0</b> Verified</div><div class="stat"><b id="collected">0</b> Collected</div><div class="stat"><b id="missing">0</b> Missing</div><div class="stat"><b id="wrong">0</b> Wrong</div><div class="stat"><b id="remaining">0</b> Not started</div><div class="stat"><b id="pickingCount">0</b> Pending / Picking</div><div class="stat"><b id="waitingCount">0</b> Waiting</div><div class="stat"><b id="extra">0</b> Extra</div><div class="stat"><b id="extraCollected">0</b> Extra collected</div><div class="stat" id="unlistedStat" hidden><b id="unlisted">0</b> Unlisted</div></div></div>
-<section class="import-panel" aria-label="Import Wave Data"><h2>Import Wave Data</h2><div class="import-actions"><input id="waveFile" type="file" multiple accept=".csv,.xlsx,.xls,.pdf,.html,.htm,text/csv,application/pdf"><label class="import-pick" for="waveFile">Choose files</label><span id="fileName" class="import-note">PDF · Excel · CSV · HTML</span></div><p id="importStatus" role="status" class="import-note">Files are processed in this browser. PDF must contain selectable text.</p><div id="importReview" hidden><div class="import-actions"><span id="waveNumberLabel"><label for="waveNumber">Wave</label> <input id="waveNumber" type="text" placeholder="Enter wave number" maxlength="24"></span><button id="applyImport" type="button">Apply to map</button><button id="cancelImport" type="button">Cancel</button></div><p id="importSummary" class="import-note"></p><div class="import-table"><table><thead><tr><th>Wave</th><th>Route</th><th>Location</th><th>Carts</th><th>Bags</th><th>OVs</th></tr></thead><tbody id="importRows"></tbody></table></div></div></section><nav class="area-picker" id="wavePicker" aria-label="Imported waves" hidden></nav><nav class="area-picker" id="areaPicker" aria-label="Imported staging areas" hidden></nav>
+<section class="import-panel" aria-label="Import Wave Data"><h2>Import Wave Data</h2><div class="import-actions"><input id="waveFile" type="file" multiple accept=".csv,.xlsx,.xls,.pdf,.html,.htm,text/csv,application/pdf"><label class="import-pick" for="waveFile">Choose files</label><span id="fileName" class="import-note">PDF · Excel · CSV · HTML</span></div><p id="importStatus" role="status" class="import-note">Files are processed in this browser. PDF must contain selectable text.</p><div id="importReview" hidden><div id="waveChoices"></div><div class="import-actions"><button id="applyImport" type="button">Apply to map</button><button id="cancelImport" type="button">Cancel</button></div><p id="importSummary" class="import-note"></p><div class="import-table"><table><thead><tr><th>Wave</th><th>Route</th><th>Location</th><th>Carts</th><th>Bags</th><th>OVs</th></tr></thead><tbody id="importRows"></tbody></table></div></div></section><nav class="area-picker" id="wavePicker" aria-label="Imported waves" hidden></nav><nav class="area-picker" id="areaPicker" aria-label="Imported staging areas" hidden></nav>
 <style>
 #guide{background:#102e3e;color:white;border-radius:14px;padding:14px;margin:12px 0;font-size:14px}
 #guide [hidden]{display:none!important}#guide .line{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
@@ -325,33 +330,49 @@ function prepare(result,name){
  return {...result,wave:name,areas:[...new Set(result.records.map(r=>r.area))]};
 }
 function message(text,error=false){el('importStatus').textContent=text;el('importStatus').classList.toggle('import-error',error)}
+function arrivalFor(wave){
+ if(!/^[1-8]$/.test(wave))return '';
+ const minutes=10*60+20*Number(wave);
+ return [Math.floor(minutes/60),minutes%60].map(n=>String(n).padStart(2,'0')).join(':');
+}
 function showPreview(p){
+ const box=el('waveChoices');box.replaceChildren();
+ for(const g of p.groups){
+  const label=document.createElement('label'),select=document.createElement('select');
+  const name=document.createElement('small');name.textContent=g.fileName+(g.hint?' · Detected Wave '+g.hint:'');
+  label.append('Which wave is this file for?',name,select);box.append(label);
+  for(let i=0;i<=8;i++){
+   const opt=document.createElement('option');opt.value=i?String(i):'';
+   opt.textContent=i?'Wave '+i+' · '+arrivalFor(i):'Choose wave…';select.append(opt);
+  }
+  select.onchange=()=>{g.wave=select.value;updatePreview(p)};
+ }
+ el('importReview').hidden=false;updatePreview(p);
+ box.scrollIntoView({block:'nearest'});
+}
+function updatePreview(p){
  el('importRows').replaceChildren();
  for(const g of p.groups){for(const r of [...g.records].sort((a,b)=>a.area.localeCompare(b.area)||a.stage-b.stage)){let tr=document.createElement('tr');for(const v of [g.wave||'Enter wave',r.route,r.location,r.carts,r.bags,r.ovs]){let td=document.createElement('td');td.textContent=v;tr.append(td)}el('importRows').append(tr)}}
  const total=p.groups.reduce((s,g)=>s+g.records.reduce((n,r)=>n+r.carts,0),0);
  el('importSummary').textContent=p.fileCount+' file(s) · '+p.groups.map(g=>g.wave?'Wave '+g.wave:'Unidentified wave').join(' · ')+' · '+p.groups.reduce((s,g)=>s+g.records.length,0)+' rows · '+total+' carts. Compare with originals before applying.';
- el('waveNumberLabel').hidden=!p.groups.some(g=>!g.wave);el('waveNumber').value='';el('importReview').hidden=false;el('applyImport').disabled=!!p.errors.length;
+ const incomplete=p.groups.some(g=>!arrivalFor(g.wave));
+ el('applyImport').disabled=!!p.errors.length||incomplete;
  if(p.errors.length)message('Import blocked: '+p.errors.slice(0,8).join(' | ')+(p.errors.length>8?' | '+(p.errors.length-8)+' more':''),true);
- else message('Preview ready. Each wave will be imported separately.');
+ else message(incomplete?'Choose a wave for each file to continue.':'Check your wave and arrival time, then apply to map.');
 }
 async function readBatch(files){
- const grouped=new Map(),errors=[];
+ const groups=[],errors=[];
  for(const file of files){
    if(file.size>15*1024*1024)throw Error(file.name+': file too large (15 MB per file).');
    let part;try{part=await readFile(file)}catch(err){throw Error(file.name+': '+(err.message||'Unable to read file'))}
    if(!part.records.length)throw Error(file.name+': no complete rows found.');
-   const fromName=file.name.match(/\bwave[\s_-]*(\d+)/i);
-   if(fromName)part.waves.push(fromName[1]);
    const ids=[...new Set(part.waves.map(w=>String(Number(w))))];
-   if(ids.length>1)errors.push(file.name+': conflicting wave numbers ('+ids.join(', ')+'). Use one wave per file.');
-   const wave=ids[0]||'';
-   if(!grouped.has(wave))grouped.set(wave,[]);
-   part.errors=part.errors.map(error=>file.name+': '+error);
-   grouped.get(wave).push(part);
+   if(ids.length>1)errors.push(file.name+': multiple waves inside one file. Use one wave per file.');
+   const hint=ids[0]||file.name.match(/wave[\s_-]*(\d+)/i)?.[1];
+   const group=prepare(part,'');
+   groups.push({...group,fileName:file.name,hint:arrivalFor(hint)?hint:''});
+   errors.push(...group.errors.map(error=>file.name+': '+error));
  }
- if((grouped.get('')||[]).length>1)errors.push('Multiple files have no identifiable wave number. Include the wave number in each filename or import those files separately.');
- const groups=[...grouped].map(([wave,parts])=>prepare(mergeResults(parts),wave));
- for(const g of groups)errors.push(...g.errors.map(e=>(g.wave?'Wave '+g.wave:'Unknown wave')+': '+e));
  return {groups,errors,fileCount:files.length};
 }
 el('waveFile').addEventListener('change',async e=>{
@@ -366,10 +387,9 @@ el('waveFile').addEventListener('change',async e=>{
 el('cancelImport').onclick=()=>{pendingImport=null;el('importReview').hidden=true;message('Import cancelled. Map unchanged.')};
 el('applyImport').onclick=()=>{
  const p=pendingImport;if(!p||p.errors.length)return;
- const entered=clean(el('waveNumber').value);
- if(p.groups.some(g=>!g.wave)&&!/^\d+$/.test(entered)){message('Enter the wave number for the unidentified file.',true);return}
+ if(p.groups.some(g=>!arrivalFor(g.wave))){message('Choose a wave for each file.',true);return}
  const groups=new Map();
- for(const g of p.groups){const wave=g.wave||String(Number(entered));if(!groups.has(wave))groups.set(wave,[]);groups.get(wave).push(g)}
+ for(const g of p.groups){const wave=g.wave;if(!groups.has(wave))groups.set(wave,[]);groups.get(wave).push(g)}
  const plan=[...groups].map(([wave,parts])=>prepare(mergeResults(parts),wave));
  const errors=plan.flatMap(g=>g.errors);if(errors.length){message('Import blocked: '+errors.join(' | '),true);return}
  const changed=[];
@@ -381,7 +401,7 @@ el('applyImport').onclick=()=>{
    let audit=waveAudits.get(g.wave);if(!audit){audit={data:newWaveData(),areas:new Set(),active:null};waveAudits.set(g.wave,audit)}
    for(const r of g.records){audit.areas.add(r.area);const item=audit.data[r.area][r.stage-1];if(!same(item,r))audit.data[r.area][r.stage-1]={count:r.carts,route:r.route,bags:r.bags,ovs:r.ovs,source:true,states:['pending','pending','pending']}}
  }
- switchWave(waveAudits.has(loadedWave)?loadedWave:plan[0].wave);
+ switchWave(plan[0].wave);
  message('Imported '+p.fileCount+' file(s). '+waveAudits.size+' wave(s) available. Existing unchanged audit results preserved.');
  pendingImport=null;el('importReview').hidden=true;
 };
@@ -589,8 +609,7 @@ el('pkRelease').onclick=()=>{const loc=canonicalLocation(el('pkReleaseStage').va
 const auditPlans=new Map();
 function plan(){
  if(!auditPlans.has(loadedWave)){
-  const minutes=10*60+20+20*(Number(loadedWave)-1);
-  auditPlans.set(loadedWave,{arrival:/^[1-8]$/.test(loadedWave)?String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0'):'',dir:1,start:Date.now(),samples:0,last:null,skip:null});
+  auditPlans.set(loadedWave,{arrival:arrivalFor(loadedWave),dir:1,start:Date.now(),samples:0,last:null,skip:null});
  }
  return auditPlans.get(loadedWave);
 }
@@ -635,7 +654,8 @@ function updateGuide(){
  el('direction').value=p.dir;
  const deadline=new Date();if(p.arrival)deadline.setHours(...p.arrival.split(':').map(Number),0,0);
  const sec=Math.ceil((deadline-Date.now())/1000);
- el('clock').textContent=!p.arrival?'':sec<=0?'Due':Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+ el('clock').textContent=!p.arrival?'':sec<=0?'Due':[Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(n=>String(n).padStart(2,'0')).join(':');
+ el('clock').setAttribute('aria-label','Time left until arrival in hours, minutes and seconds');
  el('clock').style.color=sec<=300&&n?'#ffcd79':'white';
  el('pace').textContent=n&&p.arrival&&sec>0?Math.floor(sec/n)+' sec / location':'';
  const slow=p.samples>=2&&n*(Date.now()-p.start)/1000/p.samples>sec;
