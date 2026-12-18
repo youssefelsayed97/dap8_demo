@@ -146,7 +146,7 @@ button.slot{height:52px;min-height:52px;padding:2px}
 </style></head>
 <body>
 <header><div class="inner"><h1>Smart Staging Audit</h1><p id="sourceLabel">No wave loaded</p></div></header>
-<main><p class="lab-note"><strong>LOCAL ONLY</strong> · Not connected to dispatch or other devices. Use test data only.</p><div id="waitNotice" role="status" hidden></div><nav class="lab-tabs" aria-label="Views"><button id="labAuditTab" type="button" aria-pressed="true">Problem Solver</button><button id="labDriverTab" type="button" aria-pressed="false">Driver</button><button id="labPickerTab" type="button" aria-pressed="false">Picker</button></nav>
+<div class="inner" style="padding:10px 14px"><button type="button" class="lab-btn" id="shareDemo">Start shared demo</button> <strong id="roomStatus" role="status">Local only</strong><div id="roomHint" class="lab-note">Use test data only. Local changes disappear on refresh.</div></div><main><div id="waitNotice" role="status" hidden></div><nav class="lab-tabs" aria-label="Views"><button id="labAuditTab" type="button" aria-pressed="true">Problem Solver</button><button id="labDriverTab" type="button" aria-pressed="false">Driver</button><button id="labPickerTab" type="button" aria-pressed="false">Picker</button></nav>
 <section id="labPicker" class="lab-panel" hidden><h2>Picker</h2><p id="pkCurrent" class="lab-note"></p><div id="pkEntry"><div class="lab-fields"><label>Wave<select id="pkWave"></select></label><label>Route number<input id="pkRoute" placeholder="A161" autocomplete="off" autocapitalize="characters"></label><label>Cart number<input id="pkNumber" type="number" min="1" max="99" step="1" inputmode="numeric" placeholder="e.g. 2" autocomplete="off"></label></div></div><div id="pkTarget" hidden class="lab-result"><p class="pk-stage-label">EXPECTED STAGING LOCATION</p><p id="pkStage" class="pk-stage"></p><p id="pkPosition" class="pk-position" hidden></p><p id="pkAlternate" class="lab-note" hidden></p><p id="pkCart" class="lab-note"></p><p id="pkStatus"></p><div class="lab-actions"><button type="button" id="pkWait" class="lab-btn primary" hidden>Cart is waiting</button><button type="button" id="pkChange" class="lab-btn">Change cart</button></div><p id="pkRaw" class="lab-note" style="overflow-wrap:anywhere"></p></div><div id="pkTakeoverCard" class="lab-result" hidden><h3 id="pkTakeoverHeading">Cart already being picked</h3><p id="pkTakeoverDetails"></p><p id="pkTakeoverStatus" class="lab-note" role="status"></p><div class="lab-actions"><button id="pkRequestTakeover" type="button" class="lab-btn primary">Request Takeover</button><button id="pkCancelTakeover" type="button" class="lab-btn">Cancel</button><button id="pkResumeTakeover" type="button" class="lab-btn primary" hidden>Continue Picking</button></div></div><div class="lab-actions"><button id="pkScan" type="button" class="lab-btn primary">Scan Cart</button><button id="pkStop" type="button" class="lab-btn" hidden>Stop camera</button></div><div id="pkReader" class="lab-scanner" hidden></div><p id="pkMessage" class="lab-note" role="status">Choose wave, enter route and cart number, then scan cart card.</p><details class="pk-manual"><summary>Manual input</summary><div class="lab-fields"><label>QR value<input id="pkManual" autocomplete="off" placeholder="Cart ID or ground QR"></label></div><button id="pkSubmit" type="button" class="lab-btn">Simulate scan</button></details></section><section id="labDriver" class="lab-panel" hidden><h2>Driver pickup</h2><p class="lab-note">Choose your wave and enter your route. Tap Find carts to see where each cart is parked. Scan the stage and cart to collect.</p><div class="lab-fields"><label>Wave<select id="labWave"></select></label><label>Your route<input id="labRoute" autocomplete="off" placeholder="A161"></label><label>Staging location<input id="labStage" autocomplete="off" placeholder="C1"></label></div><div class="lab-actions"><button type="button" class="lab-btn primary" id="findCarts">Find carts</button><button type="button" class="lab-btn" id="labCheck">Check status</button><button type="button" class="lab-btn" id="labScan">Scan QR</button><button type="button" class="lab-btn" id="labStop" hidden>Stop camera</button></div><p id="labScanNote" role="status" class="lab-note"></p><div id="labReader" class="lab-scanner" hidden></div><section class="lab-result" id="labResult" aria-live="polite" hidden></section><section id="labHelp" hidden><label for="labIssue">Need help?</label><select id="labIssue"><option>Missing cart</option><option>Wrong cart</option><option>Missing bag</option><option>Missing OV</option><option>Other assistance</option></select><div class="lab-actions"><button class="lab-btn" type="button" id="labRequest">Request assistance</button></div><p id="labRequestNote" class="lab-note" role="status"></p></section></section>
 <div id="labAudit"><details class="import-panel lab-requests" id="pkPanel"><summary id="pkPanelTitle">Picker activity · 0 picking</summary><div class="lab-actions"><label>Driver pickup <select id="pkActiveWave"></select></label><button id="pkCloseWave" type="button" class="lab-btn">Close wave</button></div><div class="lab-actions"><label>Release stage for selected audit wave <input id="pkReleaseStage" placeholder="A16"></label><button id="pkRelease" type="button" class="lab-btn">Confirm empty / release</button></div><p id="pkReleaseNote" class="lab-note"></p><div id="pkList"></div></details><details class="import-panel lab-requests" id="pkTakeoverPanel"><summary id="pkTakeoverTitle">Takeover requests (0)</summary><div id="pkTakeoverList"></div></details><details class="import-panel lab-requests" id="labRequestPanel"><summary id="labRequestTitle">Driver requests (0)</summary><div id="labRequestList"></div></details><div class="overview"><div><h2>Staging map</h2><p id="areaDescription">Upload a wave file to display its staging locations.</p></div><div class="stats"><div class="stat"><b id="required">0</b> Required</div><div class="stat"><b id="staged">0</b> Staged</div><div class="stat"><b id="verified">0</b> Verified</div><div class="stat"><b id="collected">0</b> Collected</div><div class="stat"><b id="missing">0</b> Missing</div><div class="stat"><b id="wrong">0</b> Wrong</div><div class="stat"><b id="remaining">0</b> Not started</div><div class="stat"><b id="pickingCount">0</b> Picking</div><div class="stat"><b id="waitingCount">0</b> Waiting</div><div class="stat"><b id="extra">0</b> Extra</div><div class="stat"><b id="extraCollected">0</b> Extra collected</div><div class="stat" id="unlistedStat" hidden><b id="unlisted">0</b> Unlisted</div></div></div>
 <section class="import-panel" aria-label="Import Wave Data"><h2>Import Wave Data</h2><div class="import-actions"><input id="waveFile" type="file" multiple accept=".csv,.xlsx,.xls,.pdf,.html,.htm,text/csv,application/pdf"><label class="import-pick" for="waveFile">Choose files</label><span id="fileName" class="import-note">PDF · Excel · CSV · HTML</span></div><p id="importStatus" role="status" class="import-note">Files are processed in this browser. PDF must contain selectable text.</p><div id="importReview" hidden><div id="waveChoices"></div><div class="import-actions"><button id="applyImport" type="button">Apply to map</button><button id="cancelImport" type="button">Cancel</button></div><p id="importSummary" class="import-note"></p><div class="import-table"><table><thead><tr><th>Wave</th><th>Route</th><th>Location</th><th>Carts</th><th>Bags</th><th>OVs</th></tr></thead><tbody id="importRows"></tbody></table></div></div></section><nav class="area-picker" id="wavePicker" aria-label="Imported waves" hidden></nav><nav class="area-picker" id="areaPicker" aria-label="Imported staging areas" hidden></nav>
@@ -182,7 +182,7 @@ button.slot{height:52px;min-height:52px;padding:2px}
 <div class="line"><strong id="schedule"></strong><span id="pace"></span></div>
 </section>
 <div class="controls"><small id="auditHint">Choose one or more files and apply their data to start the audit.</small></div><div class="stages" dir="ltr" id="stages" aria-label="24 staging areas"></div>
-<div style="text-align:center;color:var(--muted);font-size:13px;border-top:1px dashed var(--line);padding:10px 0">Walking aisle</div><div class="legend"><span><i style="background:#fff;border:1px solid #94a3b8"></i>Not started</span><span><i style="background:#ffda58"></i>Picking</span><span><i style="background:#dbeafe"></i>Staged · needs checking</span><span><i style="background:#15803d"></i>Verified</span><span><i style="background:#94a3b8"></i>Collected</span><span><i style="background:#dc2626"></i>Missing</span><span><i style="background:#b45309"></i>Wrong cart</span><span><i style="background:#e2e8f0"></i>Not required</span><span><i style="background:#7c3aed"></i>Extra cart</span><span><i style="background:#475569"></i>Unlisted cart</span></div><p style="font-size:12px;color:var(--muted)">Imported data shows expected carts only. Yellow means picking is in progress. Light blue means parked and awaiting a check. Problem Solver may manually audit physical carts. Tap a gray slot to record an extra cart; tap again to undo. Unlisted locations have no expected count. No automatic detection or data saved after refresh.</p></div></main><dialog id="stageDetails"><h2 id="detailTitle"></h2><dl id="detailFields"></dl><form method="dialog"><button>Close</button></form></dialog>
+<div style="text-align:center;color:var(--muted);font-size:13px;border-top:1px dashed var(--line);padding:10px 0">Walking aisle</div><div class="legend"><span><i style="background:#fff;border:1px solid #94a3b8"></i>Not started</span><span><i style="background:#ffda58"></i>Picking</span><span><i style="background:#dbeafe"></i>Staged · needs checking</span><span><i style="background:#15803d"></i>Verified</span><span><i style="background:#94a3b8"></i>Collected</span><span><i style="background:#dc2626"></i>Missing</span><span><i style="background:#b45309"></i>Wrong cart</span><span><i style="background:#e2e8f0"></i>Not required</span><span><i style="background:#7c3aed"></i>Extra cart</span><span><i style="background:#475569"></i>Unlisted cart</span></div><p style="font-size:12px;color:var(--muted)">Imported data shows expected carts only. Yellow means picking is in progress. Light blue means parked and awaiting a check. Problem Solver may manually audit physical carts. Tap a gray slot to record an extra cart; tap again to undo. Unlisted locations have no expected count. No automatic detection.</p></div></main><dialog id="stageDetails"><h2 id="detailTitle"></h2><dl id="detailFields"></dl><form method="dialog"><button>Close</button></form></dialog>
 <script>
 const bagIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="14" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M8 10v8M16 10v8"/></svg>';
 const cartIcon = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 5h4l3 16h15l3-12H9M12 13h15M13 17h13"/><circle cx="13" cy="26" r="2"/><circle cx="25" cy="26" r="2"/></svg>';
@@ -576,7 +576,7 @@ async function startLabScan(cardInput=null){
 }
 el('labAuditTab').onclick=()=>setLabView(false);el('labDriverTab').onclick=()=>setLabView(true);el('labCheck').onclick=renderLabDriver;el('labScan').onclick=()=>startLabScan();el('labStop').onclick=stopLabScan;
 for(const id of ['labWave','labRoute','labStage'])el(id).addEventListener('input',invalidateLabMatch);
-el('labRequest').onclick=()=>{if(!labMatch)return;const req={...labMatch,issue:el('labIssue').value};labRequests.set(labKey(req.wave,req.area,req.stage),req);el('labRequestNote').textContent='Request recorded on this device.';refreshLabRequests()};
+el('labRequest').onclick=()=>{if(!labMatch)return;const req={...labMatch,issue:el('labIssue').value};labRequests.set(labKey(req.wave,req.area,req.stage),req);el('labRequestNote').textContent='Request recorded.';refreshLabRequests()};
 refreshLabRequests();
 
 // Shared picker registry; all three views reference the original waveAudit records.
@@ -812,5 +812,85 @@ setInterval(()=>{
 },1000);
 pickerReady=true;refreshPicker();
 </script>
-</body>
+<script>
+;(()=>{
+const note=el('roomStatus'),button=el('shareDemo'),main=document.querySelector('main');
+const token=location.hash.slice(1).match(/^room=([0-9a-f]{64})$/)?.[1];
+async function rpc(token,seen,payload=null,opening=false){
+ const r=await fetch('https://tffchadbrkzlcfbzicll.supabase.co/rest/v1/rpc/staging_demo_sync',{method:'POST',headers:{apikey:'sb_publishable_OZ2yCpA6KgvUZC4rEy4fPg_zVJwE53H','Content-Type':'application/json'},body:JSON.stringify({token,seen,payload,opening}),signal:AbortSignal.timeout(12000)});
+ const v=await r.json();if(!r.ok||!Number.isInteger(v.rev))throw Error(v.message||'Sync failed');return v
+}
+window.addEventListener('hashchange',()=>location.reload())
+if(!token){
+ button.onclick=async()=>{
+ if(!confirm('Start an empty shared demo? Local work will not transfer. Anyone with the link can edit all roles for 24 hours. Use fictional data only.'))return;
+ button.disabled=true;
+ try{
+ const id=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
+ await rpc(id,-1,null,true);location.hash='room='+id
+ }catch(e){button.disabled=false;note.textContent='Local only · '+e.message}
+ };return
+}
+button.textContent='Copy demo link';
+button.onclick=async()=>{try{await navigator.clipboard.writeText(location.href);button.textContent='Link copied'}catch{prompt('Copy demo link',location.href)}};
+el('roomHint').textContent='Test data only. Anyone with the link can edit all roles. Changes sync every few seconds.';
+main.inert=true;
+note.textContent='Connecting to shared demo…';
+let rev=-1,last='',busy=false,until='',warning=false;
+const pack=()=>JSON.stringify({
+ waves:[...waveAudits].map(([w,a])=>[w,{data:a.data,areas:[...a.areas]}]),
+ carts:[...pkCarts],requests:[...labRequests],released:[...pkReleased],transfers:[...pkTakeovers],waitSeq,pkTakeoverSeq,override:pkManualWave?pkActive:null
+});
+function apply(s){
+ if(!s.waves)return;
+ const selected=pkSelected?.id,scroll=stages.scrollLeft,request=pkTakeoverView?.request?.id;
+ const refill=(map,rows)=>{map.clear();for(const [k,v] of rows)map.set(k,v)};
+ const old=new Map(waveAudits);
+ refill(waveAudits,s.waves.map(([w,a])=>[w,{...a,areas:new Set(a.areas),active:old.get(w)?.active}]));
+ refill(pkCarts,s.carts);refill(labRequests,s.requests);refill(pkTakeovers,s.transfers);
+ pkReleased.clear();for(const code of s.released)pkReleased.add(code);
+ waitSeq=s.waitSeq;pkTakeoverSeq=s.pkTakeoverSeq;
+ pkManualWave=s.override!==null;if(pkManualWave)pkActive=s.override;else syncPickupWave();
+ if(pkTakeoverView){pkTakeoverView.request=pkTakeovers.get(request);pkTakeoverView.old=pkCarts.get(pkTakeoverView.old.id)||pkTakeoverView.old;pkRenderTransfer()}
+ pkSelected=pkCarts.get(selected)||null;
+ if(selected&&(!pkSelected||!['waiting','picking'].includes(pkSelected.status)))pkFinish('Cart updated on another device. Check its current status.');
+ if(waveAudits.size)switchWave(waveAudits.has(loadedWave)?loadedWave:waveAudits.keys().next().value);
+ else {refreshPicker();refreshLabRequests()}
+ stages.scrollLeft=scroll;refreshLabWaves();
+ if(!el('labResult').hidden)renderLabDriver();
+ if(el('stageDetails').open)el('stageDetails').close()
+}
+async function tick(){
+ if(busy)return;
+ busy=true;
+ const state=pack(),write=rev>=0&&last!==state;
+ if(write){main.inert=true;note.textContent='Saving · Wait before moving a cart'}
+ try{
+ const v=await rpc(token,rev,write?JSON.parse(state):null);
+ if(!write&&rev>=0&&state!==pack())return;
+ if(v.state){
+  apply(v.state);
+  if(write){
+   warning=true;
+   stopPickerScan();stopLabScan();
+   if(pkSelected)pkFinish('Scan again to confirm your assignment.');
+   if(!waveAudits.size){location.reload();return}
+   alert('Another device updated the floor. Your change was not saved. Check the refreshed map and repeat your last action before moving any cart.')
+  }
+ }
+ rev=v.rev;last=pack();until=new Date(v.expires).toLocaleString('en-GB');
+ if(v.saved)warning=false;
+ note.textContent=warning?'Conflict · Repeat your last action':'Shared demo · Synced #'+rev+' · Ends '+until;
+ main.inert=false
+ }catch(e){main.inert=true;note.textContent='Paused · '+e.message+' · Do not move carts. Retrying…'}
+ finally{busy=false}
+}
+tick();setInterval(()=>{if(!document.hidden)tick()},3000);
+setInterval(()=>{if(!busy&&rev>=0&&!document.hidden&&pack()!==last)tick()},450);
+for(const event of ['click','change','keyup'])document.addEventListener(event,()=>queueMicrotask(()=>{if(!busy&&rev>=0&&pack()!==last)tick()}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+window.addEventListener('beforeunload',e=>{if(rev>=0&&pack()!==last){e.preventDefault();e.returnValue=''}})
+})();
+
+</script></body>
 </html>
