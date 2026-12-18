@@ -490,7 +490,7 @@ function renderLabDriver(){
  }
  out.dataset.state=status.state;h.textContent=status.state==='ready'&&!item.states.some((_,i)=>canHere(i))?'No ready carts at this stage':status.text;
  const p=document.createElement('p');p.textContent='Wave '+wave+' · '+loc.area+loc.stage+' · '+shortRoute(item.route);out.appendChild(p);
- const counts=document.createElement('p');counts.textContent=item.count+' carts · '+item.bags+' bags · '+item.ovs+' OVs';out.appendChild(counts);if(pickerReady){const moved=[...pkCarts.values()].filter(c=>c.wave===wave&&c.route===shortRoute(item.route)&&c.status==='staged'&&c.actual!==originalCode);if(moved.length){const note=document.createElement('p');note.className='lab-note';note.textContent='Actual cart locations';out.append(note);showCartLocations(out,wave,home)}}
+ const counts=document.createElement('p');counts.textContent=item.count+' carts · '+item.bags+' bags · '+item.ovs+' OVs';out.appendChild(counts);if(pickerReady){const moved=[...pkCarts.values()].filter(c=>c.wave===wave&&c.route===shortRoute(item.route)&&c.status==='staged'&&(c.actual!==originalCode||c.actualSlot));if(moved.length){const note=document.createElement('p');note.className='lab-note';note.textContent='Actual cart locations';out.append(note);showCartLocations(out,wave,home)}}
  const map=document.createElement('section');map.className='stage lab-stage-map';
  const carts=document.createElement('div');carts.className='slots';
  const driverLabels={...labels,pending:'Not started',verified:'Ready for Pickup',unused:'Empty'};
@@ -599,62 +599,79 @@ function pkTaken(code,pos,c){
  }
  return false;
 }
+// A route plan is not physical occupancy. Check reservations and parked carts
+// across waves, then account for manual checks that have no physical cart record.
+function pkSlotFree(c,area,stage,pos){
+ const code=area+stage;
+ if(!areas.includes(area)||!Number.isInteger(stage)||stage<1||stage>24||![1,2,3].includes(pos)||pkTaken(code,pos,c))return false;
+ for(const audit of waveAudits.values()){
+  const item=audit.data[area][stage-1];
+  if(item.overflow)return false;
+  const state=slotState(item,pos);
+  if(['wrong','missing','unlisted'].includes(state))return false;
+  if(['verified','extra','staged'].includes(state)){
+   const linked=pickerLinked(item,pos-1);
+   // A redirected cart's check is stored on its planned route.
+   if(!linked||linked.status!=='staged'||!linked.actual)return false;
+  }
+ }
+ return true;
+}
 function pkAvailable(loc,c){
  if(!loc)return {ok:false,why:'Import the route first.'};
  if(pkReleased.has(pkKey(loc.wave,loc.area,loc.stage)))return {ok:false,why:'Stage already released. Ask Problem Solver.'};
- const pos=c.number,code=loc.area+loc.stage;
- if(pos>3)return {ok:false,why:'Invalid position. Ask Problem Solver.'};
- const blocked={ok:false,wait:true,why:code+' position '+pos+' is occupied or reserved.'};
- if(pkTaken(code,pos,c))return blocked;
- for(const [w,audit] of waveAudits){
-  const item=audit.data[loc.area][loc.stage-1],state=slotState(item,pos);
-  if(item.overflow)return blocked;
-  if(w===loc.wave)continue;
-  if(['verified','staged','wrong','extra','unlisted','missing'].includes(state))return blocked;
-  if(Number(w)<Number(loc.wave)&&item.source&&!pkReleased.has(pkKey(w,loc.area,loc.stage))&&state!=='collected')return blocked;
- }
- return {ok:true,why:'Position available'};
+ if(c.number>3)return {ok:false,why:'Invalid position. Ask Problem Solver.'};
+ return pkSlotFree(c,loc.area,loc.stage,c.number)?{ok:true,why:'Position available'}:{ok:false,wait:true,why:'Position unavailable.'};
 }
 function pkPendingAt(code,except=null){return [...pkCarts.values()].filter(x=>{if(x===except||!['picking','waiting'].includes(x.status))return false;const home=pkLink(x);return x.target?x.target===code:!!home&&home.area+home.stage===code})}
 const pkWaitingArea={A:'G',G:'G',B:'E',E:'E',C:'D',D:'D'};
-function pkWaitingSlots(c,a,n){
- const code=a+n,home=pkLink(c);
- if(!home||pkWaitingArea[home.area]!==a||home.area+home.stage===code)return [];
- return [3,2,1].filter(pos=>{
-  if(pkTaken(code,pos,c))return false;
-  for(const [w,audit] of waveAudits){
-   const item=audit.data[a][n-1],state=slotState(item,pos);
-   if(item.overflow)return false;
-   if(item.source&&item.count&&!pkReleased.has(pkKey(w,a,n))&&state!=='collected')return false;
-   if(['verified','extra','unlisted','missing','wrong','staged'].includes(state))return false;
-  }
-  return true;
- });
+function pkFloorAreas(base){
+ const floor=new Set([base.area,pkWaitingArea[base.area]]);
+ for(const audit of waveAudits.values())for(const area of audit.areas)floor.add(area);
+ return [...floor].filter(a=>areas.includes(a));
 }
-function pkAltSafe(c,a,n,slot){const slots=pkWaitingSlots(c,a,n);return slot?slots.includes(slot):slots.length>0}
+function pkAltSafe(c,area,stage,slot){
+ const base=pkLink(c);
+ return !!base&&pkFloorAreas(base).includes(area)&&pkSlotFree(c,area,stage,slot);
+}
 function pkChoose(c){
- const base=pkLink(c),a=pkAvailable(base,c);
- if(!base||c.pos==null)return {ok:false,why:base?'Check cart number.':a.why};
+ const base=pkLink(c),home=pkAvailable(base,c);
+ if(!base||c.pos==null)return {ok:false,why:base?'Check cart number.':home.why};
+ if(!home.ok&&!home.wait)return home;
  const code=base.area+base.stage;
- if(a.ok)return {ok:true,area:base.area,stage:base.stage,code,slot:null,alternate:false};
- if(!a.wait)return a;
- const area=pkWaitingArea[base.area];
- if(pkNext(c)){
-  const nearby=new Set();
-  for(const other of pkCarts.values()){
-   if(other===c||other.wave!==c.wave||other.route!==c.route)continue;
-   const dest=other.actual||other.target;
-   if(dest?.startsWith(area))nearby.add(Number(dest.slice(1)));
+ if(home.ok)return {ok:true,area:base.area,stage:base.stage,code,slot:null,alternate:false};
+ const nearby=new Set();
+ for(const x of pkCarts.values()){
+  if(x!==c&&x.wave===c.wave&&x.route===c.route&&['staged','picking'].includes(x.status)){
+   const dest=x.actual||x.target;
+   if(dest)nearby.add(dest);
   }
+ }
+ function find(area,stage){
+  const dest=area+stage;
+  for(const slot of [3,2,1]){
+   if(pkSlotFree(c,area,stage,slot))return {ok:true,area,stage,code:dest,slot,alternate:true};
+  }
+ }
+ // Keep a valid reservation while scanning, including a different slot at home.
+ if(c.targetSlot&&c.target){
+  const area=c.target[0],stage=Number(c.target.slice(1));
+  if(pkAltSafe(c,area,stage,c.targetSlot))return {ok:true,area,stage,code:c.target,slot:c.targetSlot,alternate:true};
+ }
+ const same=find(base.area,base.stage);
+ if(same)return same;
+ const backup=pkWaitingArea[base.area],floor=pkFloorAreas(base);
+ for(const area of [backup,...floor.filter(a=>a!==backup)]){
   const order=Array.from({length:24},(_,i)=>24-i);
-  if(c.targetSlot&&c.target?.startsWith(area))order.unshift(Number(c.target.slice(1)));
-  else if(nearby.size){
-   const distance=n=>Math.min(...Array.from(nearby,k=>Math.abs(k-n)));
+  const related=[...nearby].filter(d=>d[0]===area).map(d=>Number(d.slice(1)));
+  if(related.length){
+   const distance=n=>Math.min(...related.map(k=>Math.abs(k-n)));
    order.sort((x,y)=>distance(x)-distance(y));
   }
   for(const stage of order){
-   const slots=pkWaitingSlots(c,area,stage);
-   if(slots.length)return {ok:true,area,stage,code:area+stage,slot:c.target===area+stage&&slots.includes(c.targetSlot)?c.targetSlot:slots[0],alternate:true};
+   if(area+stage===code)continue;
+   const pick=find(area,stage);
+   if(pick)return pick;
   }
  }
  return {ok:false,wait:true,why:'No free position. We’ll notify you here when one opens.'};
@@ -681,18 +698,18 @@ function refreshWaiting(){
 function pkDest(code,slot){return code+(slot?' · Position '+slot:'')}
 function pkAllocate(c,loc){if(!loc)return false;const i=c.number-1;if([...pkCarts.values()].some(x=>x!==c&&x.wave===c.wave&&x.route===c.route&&x.number===c.number))return false;if(slotState(loc.item,i+1)==='collected')return false;if(i<3&&['verified','extra'].includes(loc.item.states[i]))loc.item.states[i]='pending';c.pos=i;c.extra=i>=loc.item.count;return true}
 function pkRegister(id,w,route,number){id=clean(id);const q=canonicalRoute(route);if(!id||id.length>512||!q||!w||!pkValidNumber(number))return {ok:false,why:'Choose wave, enter route and cart number (1–99) first.'};if(pkCarts.has(id))return {ok:false,why:'Card already registered.'};const n=Number(number),rr=shortRoute(q);const conflict=[...pkCarts.values()].find(x=>x.wave===w&&x.route===rr&&x.number===n);if(conflict)return {ok:false,conflict:conflict.status==='picking'?conflict:null,why:'Cart '+n+' already '+(conflict.status==='picking'?'being picked.':conflict.status+'.')};const c={id,wave:w,route:rr,status:'picking',pos:null,number:n,extra:false,actual:null};const loc=pkLink(c);if(loc&&pkReleased.has(pkKey(w,loc.area,loc.stage)))return {ok:false,why:'Stage already released.'};if(loc&&!pkAllocate(c,loc))return {ok:false,why:'Cart '+n+' already marked verified or collected. Ask Problem Solver.'};pkCarts.set(id,c);return {ok:true,c}}
-function pkStageCart(c,loc,approved=false){if(!c||pkCarts.get(c.id)!==c||!['picking','waiting'].includes(c.status))return {ok:false,why:'Cart not eligible.'};const base=pkLink(c);if(!base)return {ok:false,why:'Route not imported. Mark waiting.'};if(c.pos==null&&!pkAllocate(c,base))return {ok:false,why:'Cart '+c.number+' already marked verified or collected.'};const code=loc?loc.area+loc.stage:null,expected=c.target||(c.status==='picking'?pkAssign(c).code:null);if(!expected)return {ok:false,why:'No assigned position yet.'};if(code!==expected)return {ok:false,why:'Wrong stage. Scan '+(expected||'assigned stage')+'.'};const alternate=code!==base.area+base.stage;if(alternate?(!pkNext(c)||!c.targetSlot||!pkAltSafe(c,loc.area,loc.stage,c.targetSlot)):!pkAvailable(base,c).ok)return {ok:false,why:'Selected stage is no longer available. Check updated destination.'};if(alternate&&!approved)return {ok:false,approval:true,why:'Confirm alternate stage is physically clear and approved.'};c.notified=false;c.status='staged';c.actual=code;c.actualSlot=alternate?c.targetSlot:null;c.target=null;c.targetSlot=null;c.lastActual=code;c.lastActualSlot=c.actualSlot;if(c.pos<3)base.item.states[c.pos]=c.extra?'extra':'staged';return {ok:true,why:'Staged at '+pkDest(code,c.actualSlot)+(alternate?' · WAITING STAGE':'')+(pkNext(c)?' · NEXT WAVE':'')}}
+function pkStageCart(c,loc,approved=false){if(!c||pkCarts.get(c.id)!==c||!['picking','waiting'].includes(c.status))return {ok:false,why:'Cart not eligible.'};const base=pkLink(c);if(!base)return {ok:false,why:'Route not imported. Mark waiting.'};if(c.pos==null&&!pkAllocate(c,base))return {ok:false,why:'Cart '+c.number+' already marked verified or collected.'};const code=loc?loc.area+loc.stage:null,expected=c.target||(c.status==='picking'?pkAssign(c).code:null);if(!expected)return {ok:false,why:'No assigned position yet.'};if(code!==expected)return {ok:false,why:'Wrong stage. Scan '+(expected||'assigned stage')+'.'};const alternate=code!==base.area+base.stage||!!c.targetSlot;if(alternate?(!c.targetSlot||!pkAltSafe(c,loc.area,loc.stage,c.targetSlot)):!pkAvailable(base,c).ok)return {ok:false,why:'Selected stage is no longer available. Check updated destination.'};if(alternate&&!approved)return {ok:false,approval:true,why:'Confirm alternate stage is physically clear and approved.'};c.notified=false;c.status='staged';c.actual=code;c.actualSlot=alternate?c.targetSlot:null;c.target=null;c.targetSlot=null;c.lastActual=code;c.lastActualSlot=c.actualSlot;if(c.pos<3)base.item.states[c.pos]=c.extra?'extra':'staged';return {ok:true,why:'Staged at '+pkDest(code,c.actualSlot)+(alternate?' · Alternate position':'')+(pkNext(c)?' · NEXT WAVE':'')}}
 function pkRequestTransfer(old,newId){newId=clean(newId);if(!old||pkCarts.get(old.id)!==old||old.status!=='picking'||!newId||newId.length>512||newId===old.id||pkCarts.has(newId))return {ok:false,why:'Pick or new card is no longer available.'};const pending=[...pkTakeovers.values()].find(t=>t.status==='pending'&&(t.oldId===old.id||t.newId===newId));if(pending)return pending.oldId===old.id&&pending.newId===newId?{ok:true,request:pending}:{ok:false,why:'A takeover is already pending for this pick or card.'};const t={id:++pkTakeoverSeq,oldId:old.id,newId,wave:old.wave,route:old.route,number:old.number,status:'pending',createdAt:Date.now()};pkTakeovers.set(t.id,t);return {ok:true,request:t}}
 function pkDecideTransfer(t,approve){if(!t||t.status!=='pending')return {ok:false,why:'Request is no longer pending.'};if(!approve){t.status='rejected';return {ok:true}}const old=pkCarts.get(t.oldId);if(!old||old.status!=='picking'||old.wave!==t.wave||old.route!==t.route||old.number!==t.number||pkCarts.has(t.newId)){t.status='rejected';t.reason='Pick or new card changed before approval.';return {ok:false,why:t.reason}}const c={...old,id:t.newId};pkCarts.delete(t.oldId);pkCarts.set(c.id,c);t.status='approved';t.approvedAt=Date.now();return {ok:true,c}}
-function pkWaitCart(c){if(!c||!['picking','waiting'].includes(c.status))return false;const a=pkAvailable(pkLink(c),c);if(a.ok&&c.wave===pkActive)return false;c.status='waiting';c.actual=null;c.target=null;c.targetSlot=null;return true}
+function pkWaitCart(c){if(!c||!['picking','waiting'].includes(c.status))return false;return !!pkAssign(c).wait}
 function pickerCanCollect(item,i){const c=pickerLinked(item,i);return !c||(c.status==='staged'&&!pkNext(c))}
 function pkDriverAt(item,i,code){const c=pickerLinked(item,i);if(c)return c.status==='staged'&&c.actual===code&&!pkNext(c);const home=[...waveAudits.values()].flatMap(x=>areas.flatMap(a=>x.data[a].map((it,j)=>({it,code:a+(j+1)})))).find(x=>x.it===item);return home?.code===code}
-function pickerCanUndo(item,i){const c=pickerLinked(item,i);if(!c)return true;const loc=pkLink(c);if(!loc||pkReleased.has(pkKey(c.wave,loc.area,loc.stage)))return false;const code=c.lastActual||loc.area+loc.stage;return code===loc.area+loc.stage?pkAvailable(loc,c).ok:pkAltSafe(c,code[0],Number(code.slice(1)),c.lastActualSlot)}
+function pickerCanUndo(item,i){const c=pickerLinked(item,i);if(!c)return true;const loc=pkLink(c);if(!loc||pkReleased.has(pkKey(c.wave,loc.area,loc.stage)))return false;const code=c.lastActual||loc.area+loc.stage;return !c.lastActualSlot&&code===loc.area+loc.stage?pkAvailable(loc,c).ok:pkAltSafe(c,code[0],Number(code.slice(1)),c.lastActualSlot)}
 function pickerCollect(item,i,done){const c=pickerLinked(item,i);if(c){c.status=done?'collected':'staged';const loc=pkLink(c);if(done){c.lastActual=c.actual;c.lastActualSlot=c.actualSlot;c.actual=null;c.actualSlot=null}else{c.actual=c.lastActual||loc.area+loc.stage;c.actualSlot=c.lastActualSlot||null}refreshPicker()}}
 function pickerManualAllowed(item,i){const c=pickerLinked(item,i);return !c||c.status==='staged'}
 function pickerHasLocationChange(label){return [...pkCarts.values()].some(c=>{const loc=pkLink(c);return loc&&label==='Wave '+loc.wave+' STG-'+loc.area+'.'+loc.stage})}
-function decoratePickerSlot(btn,item,i){const c=pickerLinked(item,i);let state=c?.status==='staged'&&c.actual!==pkLink(c)?.area+pkLink(c)?.stage?'alternate':c?.status==='staged'&&pkNext(c)?'next':c?.status==='waiting'?'waiting':c?.status==='picking'?'picking':'';btn.dataset.picker=state;if(state){const label=state==='alternate'?'Staged at '+c.actual:state==='next'?'Next wave':state==='waiting'?'Waiting':'Picking';btn.title='Cart '+pkCartNumber(c)+' · '+label+' · '+c.route;btn.setAttribute('aria-label','Cart '+pkCartNumber(c)+' · '+c.route+' · '+label);const txt=btn.querySelector('.cart-route');if(txt){txt.hidden=false;txt.textContent=c.route}}}
-function paintPickerStage(stage,i){const item=data[active][i];for(const btn of stage.querySelectorAll('.slot'))decoratePickerSlot(btn,item,+btn.dataset.position-1);let tag=stage.querySelector('.pk-tag');if(!tag){tag=document.createElement('small');tag.className='pk-tag';stage.querySelector('.stage-title').append(tag)}const related=[...pkCarts.values()].filter(c=>pkLink(c)?.item===item),messages=[];if(related.some(c=>c.status==='staged'&&pkNext(c)))messages.push('NEXT WAVE');for(const c of related.filter(c=>c.status==='staged'&&c.actual!==active+(i+1)))messages.push('Cart '+c.number+' → '+pkDest(c.actual,c.actualSlot));for(const c of related.filter(c=>c.status==='picking'&&c.target&&c.target!==active+(i+1)))messages.push('Cart '+c.number+' target '+pkDest(c.target,c.targetSlot));if(related.some(c=>c.status==='waiting'))messages.push('Waiting');if(pkReleased.has(pkKey(loadedWave,active,i+1)))messages.push('Released');tag.textContent=messages.join(' · ');tag.hidden=!messages.length;let actual=stage.querySelector('.pk-actual');if(!actual){actual=document.createElement('small');actual.className='pk-actual';stage.querySelector('.stage-title').append(actual)}const code=active+(i+1),incoming=[...pkCarts.values()].filter(c=>(c.status==='staged'&&c.actual===code&&c.actualSlot)||(['picking','waiting'].includes(c.status)&&c.target===code&&c.targetSlot));for(const c of incoming){const pos=c.status==='staged'?c.actualSlot:c.targetSlot,btn=stage.querySelector('.slot[data-position="'+pos+'"]');if(!btn)continue;btn.dataset.picker=c.status==='staged'?'alternate':c.status==='waiting'?'waiting':'picking';btn.disabled=true;btn.title='Position '+pos+' · Wave '+c.wave+' · '+c.route+' Cart '+c.number+' · '+(c.status==='staged'?'Staged':'Reserved / picking');btn.setAttribute('aria-label',btn.title);const txt=btn.querySelector('.cart-route');txt.hidden=false;txt.textContent='W'+c.wave+' '+c.route+' #'+c.number}actual.textContent=incoming.sort((a,b)=>(b.actualSlot||b.targetSlot)-(a.actualSlot||a.targetSlot)).map(c=>'P'+(c.actualSlot||c.targetSlot)+' W'+c.wave+' '+c.route+' #'+c.number+' · '+(c.status==='staged'?'STAGED':'RESERVED')).join(' / ');actual.hidden=!incoming.length}
+function decoratePickerSlot(btn,item,i){const c=pickerLinked(item,i);let state=c?.status==='staged'&&(c.actual!==pkLink(c)?.area+pkLink(c)?.stage||c.actualSlot)?'alternate':c?.status==='staged'&&pkNext(c)?'next':c?.status==='waiting'?'waiting':c?.status==='picking'?'picking':'';btn.dataset.picker=state;if(state){const label=state==='alternate'?'Staged at '+c.actual:state==='next'?'Next wave':state==='waiting'?'Waiting':'Picking';btn.title='Cart '+pkCartNumber(c)+' · '+label+' · '+c.route;btn.setAttribute('aria-label','Cart '+pkCartNumber(c)+' · '+c.route+' · '+label);const txt=btn.querySelector('.cart-route');if(txt){txt.hidden=false;txt.textContent=c.route}}}
+function paintPickerStage(stage,i){const item=data[active][i];for(const btn of stage.querySelectorAll('.slot'))decoratePickerSlot(btn,item,+btn.dataset.position-1);let tag=stage.querySelector('.pk-tag');if(!tag){tag=document.createElement('small');tag.className='pk-tag';stage.querySelector('.stage-title').append(tag)}const related=[...pkCarts.values()].filter(c=>pkLink(c)?.item===item),messages=[];if(related.some(c=>c.status==='staged'&&pkNext(c)))messages.push('NEXT WAVE');for(const c of related.filter(c=>c.status==='staged'&&(c.actual!==active+(i+1)||c.actualSlot)))messages.push('Cart '+c.number+' → '+pkDest(c.actual,c.actualSlot));for(const c of related.filter(c=>c.status==='picking'&&c.target&&(c.target!==active+(i+1)||c.targetSlot)))messages.push('Cart '+c.number+' target '+pkDest(c.target,c.targetSlot));if(related.some(c=>c.status==='waiting'))messages.push('Waiting');if(pkReleased.has(pkKey(loadedWave,active,i+1)))messages.push('Released');tag.textContent=messages.join(' · ');tag.hidden=!messages.length;let actual=stage.querySelector('.pk-actual');if(!actual){actual=document.createElement('small');actual.className='pk-actual';stage.querySelector('.stage-title').append(actual)}const code=active+(i+1),incoming=[...pkCarts.values()].filter(c=>(c.status==='staged'&&c.actual===code&&c.actualSlot)||(['picking','waiting'].includes(c.status)&&c.target===code&&c.targetSlot));for(const c of incoming){const pos=c.status==='staged'?c.actualSlot:c.targetSlot,btn=stage.querySelector('.slot[data-position="'+pos+'"]');if(!btn)continue;btn.dataset.picker=c.status==='staged'?'alternate':c.status==='waiting'?'waiting':'picking';btn.disabled=true;btn.title='Position '+pos+' · Wave '+c.wave+' · '+c.route+' Cart '+c.number+' · '+(c.status==='staged'?'Staged':'Reserved / picking');btn.setAttribute('aria-label',btn.title);const txt=btn.querySelector('.cart-route');txt.hidden=false;txt.textContent='W'+c.wave+' '+c.route+' #'+c.number}actual.textContent=incoming.sort((a,b)=>(b.actualSlot||b.targetSlot)-(a.actualSlot||a.targetSlot)).map(c=>'P'+(c.actualSlot||c.targetSlot)+' W'+c.wave+' '+c.route+' #'+c.number+' · '+(c.status==='staged'?'STAGED':'RESERVED')).join(' / ');actual.hidden=!incoming.length}
 
 function refreshPicker(){if(!pickerReady)return;for(const c of pkCarts.values()){const loc=pkLink(c);if(loc&&c.pos==null)pkAllocate(c,loc)}for(const [id,values,current] of [['pkWave',pkWaveList(),el('pkWave').value],['pkActiveWave',['',...pkWaveList()],pkActive]]){const select=el(id);select.replaceChildren();for(const w of values){const o=document.createElement('option');o.value=w;o.textContent=w?'Wave '+w:'No active wave';select.append(o)}if(values.includes(current))select.value=current}
  refreshWaiting();if(pkSelected&&!pkTakeoverView)pkShow(pkSelected);
@@ -709,9 +726,9 @@ el('pkResumeTakeover').onclick=()=>{const t=pkTakeoverView?.request,c=t&&pkCarts
 function pkMessage(msg,bad=false){el('pkMessage').textContent=msg;el('pkMessage').style.color=bad?'#a12727':'';if(bad)pkBeep(false)}
 function pkBeep(ok){try{if(!pkAudio||pkAudio.state!=='running')return;const o=pkAudio.createOscillator(),g=pkAudio.createGain();o.frequency.value=ok?880:240;g.gain.value=.08;o.connect(g);g.connect(pkAudio.destination);o.start();o.stop(pkAudio.currentTime+(ok?.12:.3))}catch(e){}}
 function pkUnlock(){try{pkAudio=pkAudio||new (window.AudioContext||window.webkitAudioContext)();pkAudio.resume().catch(()=>{})}catch(e){}}
-function pkShow(c){pkSelected=c;el('pkScan').textContent='Scan Stage';const loc=pkLink(c),pick=pkAssign(c);const position=pick.ok?(pick.slot||c.number):null;el('pkEntry').hidden=true;el('pkTarget').hidden=false;el('pkCart').textContent='Wave '+c.wave+' · Route '+c.route+' · Cart '+pkCartNumber(c)+(c.extra?' · EXTRA':'');el('pkStage').textContent=pick.ok?pick.code:pick.wait?'Waiting':'Check route';el('pkPosition').hidden=!position;el('pkPosition').textContent=position?'Position '+position:'';el('pkTarget').dataset.state=pick.ok?'ready':pick.wait?'wait':'hold';el('pkAlternate').hidden=!pick.alternate;el('pkAlternate').textContent=pick.alternate?'Assigned '+loc.area+loc.stage+' unavailable. Use this position only if clear and approved.':'';el('pkStatus').textContent=pick.ok?'Scan ground QR after parking'+(pkNext(c)?' · NEXT WAVE':''):pick.why;el('pkWait').hidden=true;el('pkScan').disabled=!pick.ok;if(pick.wait)pkMessage('Waiting for a free position…');else if(c.notified)pkMessage('Position available. Confirm it is clear before parking.')}
+function pkShow(c){pkSelected=c;el('pkScan').textContent='Scan Stage';const loc=pkLink(c),pick=pkAssign(c);const position=pick.ok?(pick.slot||c.number):null;el('pkEntry').hidden=true;el('pkTarget').hidden=false;el('pkCart').textContent='Wave '+c.wave+' · Route '+c.route+' · Cart '+pkCartNumber(c)+(c.extra?' · EXTRA':'');el('pkStage').textContent=pick.ok?pick.code:pick.wait?'Waiting':'Check route';el('pkPosition').hidden=!position;el('pkPosition').textContent=position?'Position '+position:'';el('pkTarget').dataset.state=pick.ok?'ready':pick.wait?'wait':'hold';el('pkAlternate').hidden=!pick.alternate;el('pkAlternate').textContent=pick.alternate?'Assigned '+loc.area+loc.stage+ ' · Position '+c.number+' unavailable. Confirm the new position is clear.':'';el('pkStatus').textContent=pick.ok?'Scan ground QR after parking'+(pkNext(c)?' · NEXT WAVE':''):pick.why;el('pkWait').hidden=true;el('pkScan').disabled=!pick.ok;if(pick.wait)pkMessage('Waiting for a free position…');else if(c.notified)pkMessage('Position available. Confirm it is clear before parking.')}
 function pkFinish(msg){stopPickerScan();pkTakeoverView=null;pkSelected=null;pkRenderTransfer();el('pkScan').disabled=false;el('pkScan').textContent='Scan Cart';el('pkEntry').hidden=false;el('pkTarget').hidden=true;el('pkRoute').value='';el('pkNumber').value='';el('pkManual').value='';el('pkRaw').textContent='';pkMessage(msg);refreshPicker();if(active)renderArea(active);pkBeep(true)}
-function pkScanValue(raw){raw=clean(raw);if(!raw||pkTakeoverView)return;const now=performance.now(),same=raw===pkLast.raw&&now-pkLast.time<650;pkLast={raw,time:now};if(same)return;if(pkSelected){if(raw===pkSelected.id)return;if(pkCarts.has(raw)){pkMessage('Finish selected cart or tap Change cart.',true);return}const loc=parseLabQR(raw);el('pkRaw').textContent='Ground QR received: '+raw.slice(0,512);let result=pkStageCart(pkSelected,loc);if(result.approval){if(!confirm('Confirm '+pkDest(pkSelected.target,pkSelected.targetSlot)+' is physically clear and staff approve this alternate staging location.')){pkMessage('Alternate not confirmed. Use Waiting if needed.');return}result=pkStageCart(pkSelected,loc,true)}if(!result.ok){pkMessage(result.why,true);pkShow(pkSelected);return}pkFinish(result.why+' · Ready for next cart.');return}
+function pkScanValue(raw){raw=clean(raw);if(!raw||pkTakeoverView)return;const now=performance.now(),same=raw===pkLast.raw&&now-pkLast.time<650;pkLast={raw,time:now};if(same)return;if(pkSelected){if(raw===pkSelected.id)return;if(pkCarts.has(raw)){pkMessage('Finish selected cart or tap Change cart.',true);return}const loc=parseLabQR(raw);el('pkRaw').textContent='Ground QR received: '+raw.slice(0,512);let result=pkStageCart(pkSelected,loc);if(result.approval){if(!confirm('Confirm '+pkDest(pkSelected.target,pkSelected.targetSlot)+' is physically clear and staff approve this alternate staging location.')){pkMessage('Alternate not confirmed. Check the assigned position before parking.');return}result=pkStageCart(pkSelected,loc,true)}if(!result.ok){pkMessage(result.why,true);pkShow(pkSelected);return}pkFinish(result.why+' · Ready for next cart.');return}
  const existing=pkCarts.get(raw);if(existing){if(['picking','waiting'].includes(existing.status)){pkShow(existing);stopPickerScan();pkMessage(existing.target?'Cart recognized. Tap Scan Stage after parking.':'Waiting for a free position…')}return}if(parseLabQR(raw))return;const result=pkRegister(raw,el('pkWave').value,el('pkRoute').value,el('pkNumber').value);if(!result.ok){if(result.conflict){pkOpenTransfer(result.conflict,raw);pkMessage(result.why,true);return}pkMessage(result.why,true);return}pkShow(result.c);stopPickerScan();pkMessage(result.c.target?'Cart registered. Go to '+result.c.target+' and tap Scan Stage after parking.':'Cart registered. Mark waiting if not parked.');refreshPicker();if(active)renderArea(active);pkBeep(true)}
 async function stopPickerScan(){++pkScanEpoch;const old=pkScanner;pkScanner=null;el('pkReader').hidden=true;el('pkStop').hidden=true;if(old){const previous=pkStopping;pkStopping=(async()=>{if(previous)await previous;try{await old.startPromise}catch(e){}try{await old.instance.stop()}catch(e){}try{old.instance.clear()}catch(e){}})();const current=pkStopping;await current;if(pkStopping===current)pkStopping=null}if(!pkScanner)el('pkScan').disabled=!!pkSelected&&!pkSelected.target}
 async function startPickerScan(){pkUnlock();if(pkScanner||pkStopping||pkTakeoverView)return;if(!pkSelected&&(!canonicalRoute(el('pkRoute').value)||!pkValidNumber(el('pkNumber').value))){pkMessage('Choose wave, enter route and cart number first.',true);return}if(pkSelected){pkShow(pkSelected);if(!pkSelected.target){pkMessage('Waiting for a free position…',true);return}}const epoch=++pkScanEpoch;el('pkScan').disabled=true;pkLast={raw:'',time:0};try{await loadLabScanner();if(epoch!==pkScanEpoch||el('labPicker').hidden){if(epoch===pkScanEpoch)el('pkScan').disabled=false;return}el('pkReader').hidden=false;el('pkStop').hidden=false;const instance=new window.Html5Qrcode('pkReader');const session={instance,startPromise:null};pkScanner=session;const phase=pkSelected?'stage':'cart';session.startPromise=instance.start({facingMode:'environment'},{fps:12,qrbox:220},raw=>{if(pkScanner!==session||epoch!==pkScanEpoch)return;pkScanValue(raw)},()=>{});await session.startPromise;if(pkScanner===session)pkMessage(phase==='stage'?'Scan ground QR.':'Scan cart card.')}catch(e){if(epoch===pkScanEpoch){await stopPickerScan();pkMessage('Camera unavailable. Use manual input.',true)}}}
@@ -770,4 +787,3 @@ pickerReady=true;refreshPicker();
 </script>
 </body>
 </html>
-
