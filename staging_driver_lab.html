@@ -165,9 +165,8 @@ button.slot{height:52px;min-height:52px;padding:2px}
 <p id="risk"></p>
 <div class="line"><button id="jump"></button><span id="pace"></span></div>
 <p id="todo"></p>
-<details><summary id="schedule"></summary><div class="line"><label>Arrival <input type="time" id="arrival"></label>
-<select id="direction"><option value="1">1 → 24</option><option value="-1">24 → 1</option></select></div>
-Today's local time per wave. Pace is estimated from completed checks.</details>
+<div class="line"><strong id="schedule"></strong>
+<label>Audit direction <select id="direction"><option value="1">1 → 24</option><option value="-1">24 → 1</option></select></label></div>
 </div></section>
 <div class="controls"><small id="auditHint">Choose one or more files and apply their data to start the audit.</small></div><div class="stages" dir="ltr" id="stages" aria-label="24 staging areas"></div>
 <div style="text-align:center;color:var(--muted);font-size:13px;border-top:1px dashed var(--line);padding:10px 0">Walking aisle</div><div class="legend"><span><i style="background:#fff;border:1px solid #94a3b8"></i>Not started</span><span><i style="background:#2563eb"></i>Picking</span><span><i style="background:#ffbe55"></i>Staged · needs audit</span><span><i style="background:#15803d"></i>Verified</span><span><i style="background:#94a3b8"></i>Collected</span><span><i style="background:#dc2626"></i>Missing</span><span><i style="background:#b45309"></i>Wrong cart</span><span><i style="background:#e2e8f0"></i>Not required</span><span><i style="background:#7c3aed"></i>Extra cart</span><span><i style="background:#475569"></i>Unlisted cart</span></div><p style="font-size:12px;color:var(--muted)">Imported data shows expected carts only. Blue means the cart was scanned and picking started. Problem Solver may manually audit physical carts. Tap a gray slot to record an extra cart; tap again to undo. Unlisted locations have no expected count. No automatic detection or data saved after refresh.</p></div></main><dialog id="stageDetails"><h2 id="detailTitle"></h2><dl id="detailFields"></dl><form method="dialog"><button>Close</button></form></dialog>
@@ -590,7 +589,7 @@ el('pkRelease').onclick=()=>{const loc=canonicalLocation(el('pkReleaseStage').va
 const auditPlans=new Map();
 function plan(){
  if(!auditPlans.has(loadedWave)){
-  const minutes=620+20*(Number(loadedWave)-1);
+  const minutes=10*60+20+20*(Number(loadedWave)-1);
   auditPlans.set(loadedWave,{arrival:/^[1-8]$/.test(loadedWave)?String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0'):'',dir:1,start:Date.now(),samples:0,last:null,skip:null});
  }
  return auditPlans.get(loadedWave);
@@ -632,8 +631,7 @@ function updateGuide(){
  el('jump').hidden=!next;el('jump').textContent=next?'Go to '+next.code+' →':'';
  el('jump').onclick=()=>{if(!next)return;renderArea(next.a);const node=stages.children[next.i];node.classList.add('focusAudit');node.scrollIntoView({block:'center',inline:'center',behavior:'smooth'})};
  el('todo').textContent=n?left.slice(0,12).map(x=>x.code).join(' · ')+(n>12?' +'+(n-12):''):'All locations checked';
- el('schedule').textContent='Arrival '+(p.arrival||'unset')+' · '+(p.dir===1?'1 → 24':'24 → 1')+' · Edit';
- if(document.activeElement!==el('arrival'))el('arrival').value=p.arrival;
+ el('schedule').textContent=p.arrival?'Arrival '+p.arrival+' · Local time':'No scheduled arrival';
  el('direction').value=p.dir;
  const deadline=new Date();if(p.arrival)deadline.setHours(...p.arrival.split(':').map(Number),0,0);
  const sec=Math.ceil((deadline-Date.now())/1000);
@@ -643,7 +641,6 @@ function updateGuide(){
  const slow=p.samples>=2&&n*(Date.now()-p.start)/1000/p.samples>sec;
  el('risk').textContent=!n||!p.arrival?'':sec<=0?'Arrival time reached · Alert supervisor':slow?'At current pace, request help':sec<=300?'Drivers due within 5 minutes':'';
 }
-el('arrival').onchange=e=>{plan().arrival=e.target.value;updateGuide()};
 el('direction').onchange=e=>{Object.assign(plan(),{dir:+e.target.value,last:null,skip:null});updateGuide()};
 setInterval(()=>{if(!el('labAudit').hidden)updateGuide()},1000);
 el('tryDemo').onclick=()=>{
@@ -657,7 +654,6 @@ el('tryDemo').onclick=()=>{
   pkStageCart(result.c,loc);
  }
  switchWave('1');
- const t=new Date(Date.now()+300000);plan().arrival=t.toTimeString().slice(0,5);
  el('auditHint').textContent='Try A1 then A3. For pickup use route A102, stage A2 and card CART-A2. G2 uses G102 and CART-G2.';
  updateGuide();el('guide').scrollIntoView();
 };
