@@ -10,13 +10,14 @@
 #hit .choice{padding:4px 18px 18px}#info{font-size:17px;font-weight:700}
 #hit #yes{background:#007846;border-color:#007846}
 @media(max-height:460px){#hit h2::before{display:none}#hit h2{padding:10px}}
+#msg{padding:12px;background:#edf3ff;margin:8px 0;border-radius:10px;font-weight:650}#msg.good{background:#d7f9ec}#live{color:#acfbea;padding:8px}#stage video{display:block;object-fit:contain;background:#081624}#stage video:not([hidden])~button{padding:10px}#test{text-align:center;margin:15px auto}#test p{margin:10px 0}
 </style>
 <header><div><svg width="37" height="37" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M2 8V3h5m10 0h5v5M2 16v5h5m10 0h5v-5M6 8v8m4-8v8m3-8v8m4-8v8"/></svg>Missing Items Finder</div><button id="reset">↺ Reset</button></header>
-<section class="stats" id="stats"></section>
+<section id="test" hidden><h2>Test package</h2><p>Scan this QR from another device.</p><svg style="width:min(90%,310px)" viewBox="0 0 29 29" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM16 4h1v1h-1zM18 4h1v1h-1zM19 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM23 4h1v1h-1zM24 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM14 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM15 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM16 7h1v1h-1zM18 7h1v1h-1zM20 7h1v1h-1zM21 7h1v1h-1zM22 7h1v1h-1zM24 7h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM15 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM21 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM15 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM24 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM21 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM7 12h1v1h-1zM10 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM21 12h1v1h-1zM23 12h1v1h-1zM24 12h1v1h-1zM4 13h1v1h-1zM5 13h1v1h-1zM7 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM18 13h1v1h-1zM20 13h1v1h-1zM21 13h1v1h-1zM24 13h1v1h-1zM5 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM15 14h1v1h-1zM17 14h1v1h-1zM21 14h1v1h-1zM22 14h1v1h-1zM6 15h1v1h-1zM8 15h1v1h-1zM11 15h1v1h-1zM14 15h1v1h-1zM15 15h1v1h-1zM17 15h1v1h-1zM18 15h1v1h-1zM24 15h1v1h-1zM4 16h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM14 16h1v1h-1zM16 16h1v1h-1zM19 16h1v1h-1zM20 16h1v1h-1zM22 16h1v1h-1zM23 16h1v1h-1zM12 17h1v1h-1zM17 17h1v1h-1zM18 17h1v1h-1zM19 17h1v1h-1zM21 17h1v1h-1zM23 17h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM19 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM4 19h1v1h-1zM10 19h1v1h-1zM15 19h1v1h-1zM16 19h1v1h-1zM19 19h1v1h-1zM21 19h1v1h-1zM22 19h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM8 20h1v1h-1zM10 20h1v1h-1zM15 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM21 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM7 21h1v1h-1zM8 21h1v1h-1zM10 21h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM16 21h1v1h-1zM19 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM8 22h1v1h-1zM10 22h1v1h-1zM14 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM4 23h1v1h-1zM10 23h1v1h-1zM13 23h1v1h-1zM15 23h1v1h-1zM18 23h1v1h-1zM19 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM13 24h1v1h-1zM14 24h1v1h-1zM17 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1z"/></svg><h3>AT9000011013</h3><p>Expected result · Missing Item Found</p><a href="#">Back to scanner</a></section><section class="stats" id="stats"></section>
 <main><section><div class="row"><h2 id="title"></h2><span id="state" class="tag"></span></div>
 <p id="bag" style="margin-top:5px;overflow-wrap:anywhere"></p>
 <nav><button id="cam" class="on">Camera Scan</button><button id="hid">Finger Scanner</button></nav>
-<div id="stage"><video id="vid" muted playsinline hidden></video><button id="start"><svg width="104" height="62" viewBox="0 0 104 62" fill="none" stroke="white" stroke-width="2.5"><path stroke="#79b8ff" d="M2 18V3h16m68 0h16v15M2 44v15h16m68 0h16V44"/><path d="M22 15v31m5-31v31m8-31v31m4-31v31m10-31v31m7-31v31m4-31v31m7-31v31m10-31v31m5-31v31"/><path stroke-width="5" d="M31 15v31m13-31v31m28-31v31"/><path stroke="#36f0bd" d="M10 31h84"/></svg><span id="cameraText">Open camera</span></button></div>
+<div id="stage"><div id="live" hidden></div><video id="vid" muted playsinline hidden></video><button id="start"><svg width="104" height="62" viewBox="0 0 104 62" fill="none" stroke="white" stroke-width="2.5"><path stroke="#79b8ff" d="M2 18V3h16m68 0h16v15M2 44v15h16m68 0h16V44"/><path d="M22 15v31m5-31v31m8-31v31m4-31v31m10-31v31m7-31v31m4-31v31m7-31v31m10-31v31m5-31v31"/><path stroke-width="5" d="M31 15v31m13-31v31m28-31v31"/><path stroke="#36f0bd" d="M10 31h84"/></svg><span id="cameraText">Open camera</span></button></div>
 <div id="msg" role="status"></div>
 <form id="entry"><input id="code" autocomplete="off" autocapitalize="characters" aria-label="Scan or enter code" required><button class="blue">Scan</button></form>
 <div id="actions" class="row"><button id="pause">Pause</button><button class="blue" id="finish">Finish Bag</button></div>
@@ -25,7 +26,7 @@
 <div class="search"><svg width="18" height="18" stroke="#607795" stroke-width="2" fill="none"><circle cx="7" cy="7" r="6"/><path d="M12 12l5 5"/></svg><input id="lookup" type="search" autocomplete="off" placeholder="Tracking ID or last 4 digits" aria-label="Live search"></div>
 <div id="results" aria-live="polite"></div></section>
 <section><h3>Bag history</h3><div id="history"></div></section></div></main>
-<footer id="note">Personal demo · Sample data · Saved in this browser</footer>
+<p style="text-align:center"><a href="#test">Show test QR code</a></p><footer id="note">Personal demo · Sample data · Saved in this browser</footer>
 <dialog id="hit" aria-labelledby="foundTitle" aria-describedby="info"><h2 id="foundTitle">Missing Item Found!</h2><div class="choice"><p id="info"></p><small>Move the label away. Scanning resumes after your choice.</small><button class="blue wide" id="yes">Confirm Found</button><button class="wide" id="no">Keep Missing</button></div></dialog>
 <script>
 /* ZXing JS 0.21.3
@@ -279,10 +280,11 @@ nuclear facility.
 </script>
 <script>
 const $=id=>document.getElementById(id), ids=['AT9000011013','AT9000021013',...Array.from({length:78},(_,i)=>'AT'+(9200002000+i*137))], key='personalFinder_v1'
-const empty=()=>({bags:[],active:null,found:{}})
+const empty=()=>({bags:[],active:null,found:{},loose:[]})
 let d=empty(),finger=false,reader,session=0,pending='',show=false,audio
 try{d=JSON.parse(localStorage.getItem(key))||empty()}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(d))}catch{$('note').textContent='Temporary session · Storage unavailable'}}
+d.loose??=[]
 const current=()=>d.bags.find(b=>b.id===d.active)
 function message(t,good=false){$('msg').textContent=t;$('msg').className=good?'good':''}
 function results(){
@@ -297,13 +299,13 @@ box.append(row)}
 if(!box.children.length)box.textContent='Not in List'
 }
 function render(){
-save();let b=current(),f=Object.keys(d.found).length,n=new Set(d.bags.flatMap(x=>x.items)).size
+save();let b=current(),f=Object.keys(d.found).length,n=new Set([...d.loose,...d.bags.flatMap(x=>x.items)]).size
 $('stats').innerHTML=['Total IDs','Found','Remaining','Packages Scanned','Bags Scanned'].map((l,i)=>'<div><small>'+l+'</small><b>'+[ids.length,f,ids.length-f,n,d.bags.length][i]+'</b></div>').join('')
-$('title').textContent=b?'Scan Packages':'Scan Bag'
+$('title').textContent=b?'Scan Packages':'Scan Bag or Package'
 $('state').textContent=b?'In Progress':'Ready';$('state').className=b?'tag':'tag ok'
-$('bag').textContent=b?b.id+' · '+b.items.length+' scanned':'Start with the barcode on the bag.'
+$('bag').textContent=b?b.id+' · '+b.items.length+' scanned':'Scan a bag first to record its location, or check a package directly.'
 $('actions').hidden=$('match').hidden=!b;$('sample').textContent=b?'Try non-match':'Try demo bag'
-$('code').placeholder=b?'Full AT tracking ID':'Scan or enter bag ID'
+$('code').placeholder=b?'Full AT tracking ID':'Bag ID or full AT number'
 $('history').replaceChildren()
 for(let x of [...d.bags].reverse()){
 let r=document.createElement('div');r.className='line';r.innerHTML='<div><b></b><br><small>'+x.items.length+' scanned · '+(x.done?'Checked':'In Progress')+'</small></div>'
@@ -330,26 +332,28 @@ function scan(raw){
 if($('hit').open)return
 let id=raw.trim().toUpperCase(),b=current();$('code').value=''
 if(finger)$('code').focus()
-if(!b){
+if(!b&&!/AT\d{10}/.test(id)){
+if(/^\d{4}$/.test(id))return message('Only four digits read. Scan the full AT label or use Check Item Status.')
+if(/^STG.*_\d+_V$/.test(id)||/^https?:/i.test(id))return message('Wrong label. Aim at the square beside the AT number.')
 if(!/^[A-Z0-9][A-Z0-9 ._:/-]{1,63}$/.test(id)||/^AT\d+/.test(id))return message('Scan a valid bag ID first.')
 let x=d.bags.find(y=>y.id===id)
 if(x?.done)return message('Already Checked · '+id)
 if(!x)d.bags.push({id,items:[],done:false})
 d.active=id;message(x?'Resumed · Scan the next package.':'Bag opened · Center the Data Matrix next to the AT number.',true)
 }else{
-let matches=id.match(/\bAT\d{10}\b/g)
+let matches=id.match(/AT\d{10}(?!\d)/g)
 if(matches?.length!==1)return message('Expected AT + 10 digits. Try the tracking label.')
 id=matches[0]
 if(d.found[id])return message('Already Found · '+d.found[id].bag)
 let old=d.bags.find(x=>x.items.includes(id))
-if(!old)b.items.push(id)
+if(!old){let items=b?b.items:d.loose;if(!items.includes(id))items.push(id)}
 if(ids.includes(id)){
-pending=id;$('info').textContent=id+' · Bag '+b.id;$('hit').showModal();announceMatch()
+pending=id;$('info').textContent=id+(b?' · Bag '+b.id:' · No bag selected');$('hit').showModal();announceMatch()
 try{let a=sound(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);g.gain.value=.14;o.frequency.value=880;o.frequency.setValueAtTime(1250,a.currentTime+.14);o.start();o.stop(a.currentTime+.34)}catch{}
-}else message(old?'Already Scanned · '+old.id:'No match · '+id)
+}else message(old?'Already Scanned · '+old.id:'No match · '+id+' is not on the 80-item test list.')
 }render()
 }
-function resolve(ok){if(ok)d.found[pending]={bag:d.active,t:Date.now()};$('hit').close();$('stage').classList.remove('matched');message((ok?'Found · ':'Still Missing · ')+pending,ok);pending='';render();resumeCamera();if(finger)$('code').focus()}
+function resolve(ok){if(ok)d.found[pending]={bag:d.active||'No bag selected',t:Date.now()};$('hit').close();$('stage').classList.remove('matched');message((ok?'Found · ':'Still Missing · ')+pending,ok);pending='';render();resumeCamera();if(finger)$('code').focus()}
 $('yes').onclick=()=>resolve(true);$('no').onclick=()=>resolve(false);$('hit').oncancel=e=>{e.preventDefault();resolve(false)}
 $('entry').onsubmit=e=>{e.preventDefault();scan($('code').value)}
 $('code').onkeydown=e=>{if(e.key==='Tab'&&finger&&e.target.value){e.preventDefault();scan(e.target.value)}}
@@ -357,40 +361,47 @@ $('lookup').oninput=results;$('all').onclick=()=>{show=!show&&!$('lookup').value
 $('sample').onclick=()=>scan(current()?'AT'+(8000000000+d.bags.flatMap(x=>x.items).length):'BAG-'+(101+d.bags.length))
 $('match').onclick=()=>scan(ids.find(x=>!d.found[x])||ids[0])
 let loop,stream,held='',misses=0
-function stop(){session++;clearTimeout(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;reader=null;held='';misses=0;$('vid').hidden=true;$('cameraText').textContent='Open camera';$('start').querySelector('svg').hidden=false}
+function stop(){$('live').hidden=true;session++;clearTimeout(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;reader=null;held='';misses=0;$('vid').hidden=true;$('cameraText').textContent='Open camera';$('start').querySelector('svg').hidden=false}
 function leave(done){stop();current().done=done;message(d.active+(done?' · Checked':' · Paused'),true);d.active=null;$('code').value='';render();if(finger)$('code').focus()}
 $('pause').onclick=()=>leave(false);$('finish').onclick=()=>leave(true)
 function mode(v){stop();finger=v;$('stage').hidden=v;$('cam').className=v?'':'on';$('hid').className=v?'on':'';$('code').value='';message(v?'Pair as a keyboard. Focus the field and scan with Enter or Tab.':'Use the camera or enter a code below.');if(v)$('code').focus()}
 $('cam').onclick=()=>mode(false);$('hid').onclick=()=>mode(true)
 const frame=document.createElement('canvas'),video=$('vid')
 const ctx=frame.getContext('2d',{willReadFrequently:true})
+
 function readFrame(){
  const w=video.videoWidth,h=video.videoHeight
  if(!w||!h)return ''
  const size=Math.round(Math.min(w,h)*.72)
- for(let [width,height] of current()?[[size,size],[w,h]]:[[w,h]]){
+ let other=''
+ for(let [width,height] of [[size,size],[w,h]]){
   const scale=Math.min(1,1080/Math.max(width,height))
   frame.width=Math.round(width*scale);frame.height=Math.round(height*scale)
   ctx.drawImage(video,(w-width)/2,(h-height)/2,width,height,0,0,frame.width,frame.height)
-  let decoder=current()?reader.dm:reader.any
-  try{
-   let bitmap=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(frame)))
-   let value=decoder.decode(bitmap).getText().trim().toUpperCase()
-   if(!current()||/\bAT\d{10}\b/.test(value))return value
-  }catch{}finally{decoder.reset()}
+  const source=new ZXing.HTMLCanvasElementLuminanceSource(frame)
+  const bitmap=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(source))
+  for(const decoder of (current()?[reader.dm,reader.qr]:[reader.dm,reader.qr,reader.any])){
+   try{
+    const value=decoder.decode(bitmap).getText().trim().toUpperCase()
+    if(/AT[0-9]{10}(?![0-9])/.test(value))return value
+    if(!other)other=value
+   }catch(error){if(error instanceof TypeError)throw error}finally{decoder.reset()}
+  }
  }
- return ''
+ return other
 }
 function poll(s){
  if(s!==session||!reader||!stream)return
  try{
   if(document.hidden||$('hit').open||document.activeElement===$('lookup'))return
-  if(video.readyState<2||video.paused)return
+  if(video.readyState<2||video.paused){$('live').textContent='Camera paused · Tap the preview to resume';return}
   let v=readFrame()
-  if(!v){if(++misses>=4)held='';return}
+  if(!v){if(++misses>=4)held='';if(misses>=10)$('live').textContent='No code read yet · Center one code and hold steady';return}
+  $('live').textContent='Code read · Move to the next label'
   misses=0
   if(v===held)return
   held=v
+  if(current()&&!/AT[0-9]{10}/.test(v)){message('Code read, but no tracking ID. Aim at the square beside the AT number.');return}
   scan(v)
  }catch(e){message('Scan interrupted. Move the code into view and try again.')}
  finally{if(s===session)loop=setTimeout(()=>poll(s),170)}
@@ -406,7 +417,7 @@ $('start').onclick=async()=>{
  if(reader){stop();message('Camera stopped.');return}
  sound();let s=++session
  try{
-  reader={dm:new ZXing.DataMatrixReader(),any:new ZXing.MultiFormatReader()}
+  reader={qr:new ZXing.QRCodeReader(),dm:new ZXing.DataMatrixReader(),any:new ZXing.MultiFormatReader()}
   $('cameraText').textContent='Stop camera';$('start').querySelector('svg').hidden=true
   let media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})
   if(s!==session){media.getTracks().forEach(t=>t.stop());return}
@@ -414,10 +425,14 @@ $('start').onclick=async()=>{
   media.getVideoTracks()[0].onended=()=>{if(s===session){stop();message('Camera disconnected. Tap Open camera to reconnect.')}}
   await video.play()
   if(s!==session)return
-  message(current()?'Center the Data Matrix next to the AT number.':'Scan the bag first or enter its ID below.')
+  $('live').hidden=false;$('live').textContent='Scanning · QR and Data Matrix'
+  message('Center the square beside the AT number. Only the 80 test IDs trigger a match.')
   resumeCamera()
  }catch(e){if(s===session){stop();message('Camera unavailable. Allow camera access or use the scanner field.')}}
 }
 $('reset').onclick=()=>{if(confirm('Clear all scans and restore the 80 demo items?')){stop();d=empty();show=false;$('lookup').value='';mode(false);render()}}
+video.onclick=resumeCamera
+function showTest(){if(location.hash==='#test'){stop();$('test').hidden=false;$('test').scrollIntoView()}else $('test').hidden=true}
+window.onhashchange=showTest;showTest()
 window.onpagehide=stop;document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeCamera()});mode(false);render()
 </script></html>
