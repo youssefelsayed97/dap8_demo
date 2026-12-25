@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id)
 const empty=()=>({bags:[],active:null,found:{},loose:[]})
 let d=empty(),finger=false,reader,session=0,pending='',audio
 const endpoint='https://umsfagilzqldwlzczswz.supabase.co',publicKey='sb_publishable_mYh67QTWUkeQyI2wmpKqRA_mYhBtqFW'
-let ids=[],counts={batch:0,revision:-1,total:0,found:0},online=false,checking=false,saving=false,adminKey='',editRevision=-1,queryId=0,searchTimer
+let ids=[],counts={batch:0,revision:-1,total:0,found:0},online=false,checking=false,saving=false,adminKey='',editRevision=-1
 async function api(op,args={}){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000)
  try{
@@ -59,20 +59,6 @@ async function lookupToken(id){
 
 const current=()=>d.bags.find(b=>b.id===d.active)
 function message(t,good=false){$('msg').textContent=t;$('msg').className=good?'good':''}
-function results(){
- const q=$('lookup').value.trim().toUpperCase(),box=$('results'),request=++queryId
- clearTimeout(searchTimer)
- if(!q){box.textContent='Search by full tracking ID or last four digits.';return}
- if(!/^AT\d+$/.test(q)&&!/^\d{4}$/.test(q)){box.textContent='Enter an AT number or the last four digits.';return}
- box.textContent='Checking…'
- searchTimer=setTimeout(async()=>{
-  try{
-   const data=await api('lookup',{token:q.startsWith('AT')?await lookupToken(q):q})
-   if(request!==queryId)return
-   box.textContent=!data.matches?'Not on missing list':data.matches===1?(data.confirmed?'Already Found':'Still Missing'):data.matches+' matches · '+(data.matches-data.confirmed)+' still missing. Scan the full ID.'
-  }catch{if(request===queryId)box.textContent='Could not check. Try again.'}
- },300)
-}
 function render(){
  $('note').textContent='Shared list · Package and bag scan totals are for this device only.'
  $('connection').textContent=!online?(counts.revision<0?'Connecting to the shared list…':'Disconnected · Showing last known counts'):(counts.total?(counts.total-counts.found)+' missing · '+counts.found+' found':'0 missing · Waiting for supervisor')
@@ -94,7 +80,6 @@ r.querySelector('b').textContent=x.id
 if(!b){let btn=document.createElement('button');btn.className='light';btn.textContent=x.done?'Scan again':'Resume';btn.onclick=()=>scan(x.id);r.append(btn)}
 $('history').append(r)}
 if(!d.bags.length)$('history').innerHTML='<p style="margin-top:10px"><small>Scanned bags will appear here.</small></p>'
-results()
 }
 function sound(){
  try{
@@ -189,7 +174,7 @@ if(finger)$('code').focus()
 const matches=trackingIDs(id)
 if(!b&&!matches.length){
 if(/^AT(?:$|[^A-Z])/.test(id))return message('Scan the full AT number, including its digits.')
-if(/^\d{4}$/.test(id))return message('Only four digits read. Scan the full AT label or use Check Item Status.')
+if(/^\d{4}$/.test(id))return message('Only four digits read. Scan the full AT label or search in View tracking list.')
 if(/^STG.*_\d+_V$/.test(id)||/^https?:/i.test(id))return message('Wrong label. Aim at the square beside the AT number.')
 if(!/^[A-Z0-9][A-Z0-9 ._:/-]{1,63}$/.test(id))return message('Scan a valid bag ID first.')
 let x=d.bags.find(y=>y.id===id)
@@ -237,7 +222,6 @@ async function resolve(ok){
 $('yes').onclick=()=>resolve(true);$('no').onclick=()=>resolve(false);$('hit').oncancel=e=>{e.preventDefault();resolve(false)}
 $('entry').onsubmit=e=>{e.preventDefault();scan($('code').value)}
 $('code').onkeydown=e=>{if(e.key==='Tab'&&finger&&e.target.value){e.preventDefault();scan(e.target.value)}}
-$('lookup').oninput=results;$('all').onclick=()=>{$('lookup').value='';results()}
 let loop,stream,held='',misses=0,missingSince=0
 let retryAt=0,stalledSince=0,lastVideoTime=-1,restarts=0
 function stop(keepPreview=false){cameraTools.stop();wideDisabled=false;releaseWide();clearRed();$('retry').hidden=true;retryAt=stalledSince=0;lastVideoTime=-1;$('live').hidden=true;session++;clearTimeout(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;reader=null;held='';misses=0;missingSince=0;if(keepPreview===true){$('vid').hidden=false;$('live').hidden=false;$('live').textContent='Restarting camera…';$('retry').hidden=false;return}$('vid').hidden=true;$('cameraText').textContent='Open camera';$('start').querySelector('svg').hidden=false}
@@ -407,7 +391,6 @@ function restartCamera(auto=false){
  $('start').onclick()
 }
 $('retry').onclick=()=>restartCamera()
-$('lookup').onblur=resumeCamera
 $('start').onclick=async()=>{
  if(reader){stop();message('Camera stopped.');return}
  sound();let s=++session
@@ -431,7 +414,7 @@ $('start').onclick=async()=>{
   resumeCamera()
  }catch(e){if(s===session){stop();message('Camera unavailable. Allow camera access or use the scanner field.')}}
 }
-$('reset').onclick=()=>{if(confirm('Clear only your local scan history? Shared results will stay unchanged.')){stop();d=empty();$('lookup').value='';mode(false);render()}}
+$('reset').onclick=()=>{if(confirm('Clear only your local scan history? Shared results will stay unchanged.')){stop();d=empty();mode(false);render()}}
 video.onclick=resumeCamera;video.onplaying=()=>{stalledSince=0}
 
 window.onpagehide=()=>{stop();supervisorRoute()};document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeCamera()});mode(false);render()
