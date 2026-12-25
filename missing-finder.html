@@ -354,22 +354,26 @@ function announceMatch(){
   voice.speak(alert)
  }catch{}
 }
+function trackingIDs(value){
+ return value.toUpperCase().match(/AT[0-9]+/g)||[]
+}
 function scan(raw){
 if($('hit').open)return
 clearRed()
 let id=raw.trim().toUpperCase(),b=current();$('code').value=''
 if(finger)$('code').focus()
-if(!b&&!/AT\d{10}/.test(id)){
+const matches=trackingIDs(id)
+if(!b&&!matches.length){
+if(/^AT(?:$|[^A-Z])/.test(id))return message('Scan the full AT number, including its digits.')
 if(/^\d{4}$/.test(id))return message('Only four digits read. Scan the full AT label or use Check Item Status.')
 if(/^STG.*_\d+_V$/.test(id)||/^https?:/i.test(id))return message('Wrong label. Aim at the square beside the AT number.')
-if(!/^[A-Z0-9][A-Z0-9 ._:/-]{1,63}$/.test(id)||/^AT\d+/.test(id))return message('Scan a valid bag ID first.')
+if(!/^[A-Z0-9][A-Z0-9 ._:/-]{1,63}$/.test(id))return message('Scan a valid bag ID first.')
 let x=d.bags.find(y=>y.id===id)
 if(x?.done)return message('Already Checked · '+id)
 if(!x)d.bags.push({id,items:[],done:false})
 d.active=id;message(x?'Resumed · Scan the next package.':'Bag opened · Keep the full tracking label in view.',true)
 }else{
-let matches=id.match(/AT\d{10}(?!\d)/g)
-if(matches?.length!==1)return message('Expected AT + 10 digits. Try the tracking label.')
+if(matches?.length!==1)return message('Show one tracking code beginning with AT followed by digits.')
 id=matches[0]
 if(d.found[id])return message('Already Found · '+d.found[id].bag)
 let old=d.bags.find(x=>x.items.includes(id))
@@ -423,7 +427,7 @@ function legacyFrame(){
   for(const decoder of (current()?[reader.dm,reader.qr]:[reader.dm,reader.qr,reader.any])){
    try{
     const value=decoder.decode(bitmap).getText().trim().toUpperCase()
-    if(/AT[0-9]{10}(?![0-9])/.test(value))return value
+    if(trackingIDs(value).length)return value
     if(!other)other=value
    }catch(error){if(error instanceof TypeError)console.warn('Decoder skipped a frame',error)}finally{decoder.reset()}
   }
@@ -470,7 +474,7 @@ function wideFrame(){
  })
 }
 function pickLabel(codes){
- const tracking=[...new Set(codes.flatMap(v=>v.match(/AT[0-9]{10}(?![0-9])/g)||[]))]
+ const tracking=[...new Set(codes.flatMap(trackingIDs))]
  if(tracking.length>1)return null
  if(tracking.length)return tracking[0]
  return codes.find(v=>!/^STG.*_\d+_V$/.test(v))||codes[0]||''
@@ -496,7 +500,7 @@ async function poll(s){
   let v=codes===null?legacyFrame():pickLabel(codes)
   if(v===null){$('live').textContent='Multiple packages · Show one tracking label at a time';held='';return}
   if(!v){if(++misses>=3)held='';if(misses>=12)$('live').textContent='Scanning · Keep the whole code visible and hold steady';return}
-  if(!/AT[0-9]{10}(?![0-9])/.test(v)&&(!$('redAlert').hidden||/^STG.*_\d+_V$/.test(v))){
+  if(!trackingIDs(v).length&&((current()&&!$('redAlert').hidden)||/^STG.*_\d+_V$/.test(v))){
    if($('redAlert').hidden)$('live').textContent='Side label · Aim at the code beside AT'
    return
   }
@@ -504,7 +508,7 @@ async function poll(s){
   if(v===held)return
   $('live').textContent='Code read · Move to the next label'
   held=v
-  if(current()&&!/AT[0-9]{10}/.test(v)){clearRed();message('Code read, but no tracking ID. Aim at the square beside the AT number.');return}
+  if(current()&&!trackingIDs(v).length){clearRed();message('Code read, but no tracking ID. Aim at the square beside the AT number.');return}
   scan(v)
  }catch(e){message('Scan interrupted. Move the code into view and try again.')}
  finally{if(s===session)loop=setTimeout(()=>poll(s),wideWorker?95:170)}
