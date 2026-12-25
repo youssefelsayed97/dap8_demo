@@ -240,7 +240,7 @@ $('code').onkeydown=e=>{if(e.key==='Tab'&&finger&&e.target.value){e.preventDefau
 $('lookup').oninput=results;$('all').onclick=()=>{$('lookup').value='';results()}
 let loop,stream,held='',misses=0
 let retryAt=0,stalledSince=0,lastVideoTime=-1,restarts=0
-function stop(keepPreview=false){releaseWide();clearRed();$('retry').hidden=true;retryAt=stalledSince=0;lastVideoTime=-1;$('live').hidden=true;session++;clearTimeout(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;reader=null;held='';misses=0;if(keepPreview===true){$('vid').hidden=false;$('live').hidden=false;$('live').textContent='Restarting camera…';$('retry').hidden=false;return}$('vid').hidden=true;$('cameraText').textContent='Open camera';$('start').querySelector('svg').hidden=false}
+function stop(keepPreview=false){cameraTools.stop();wideDisabled=false;releaseWide();clearRed();$('retry').hidden=true;retryAt=stalledSince=0;lastVideoTime=-1;$('live').hidden=true;session++;clearTimeout(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;reader=null;held='';misses=0;if(keepPreview===true){$('vid').hidden=false;$('live').hidden=false;$('live').textContent='Restarting camera…';$('retry').hidden=false;return}$('vid').hidden=true;$('cameraText').textContent='Open camera';$('start').querySelector('svg').hidden=false}
 function leave(done){if(!done)stop();else clearRed();current().done=done;message(d.active+(done?' · Checked':' · Paused'),true);d.active=null;$('code').value='';render();if(finger)$('code').focus()}
 $('pause').onclick=()=>leave(false);$('finish').onclick=()=>leave(true)
 function mode(v){stop();finger=v;$('stage').hidden=v;$('cam').className=v?'':'on';$('hid').className=v?'on':'';$('code').value='';message(v?'Pair as a keyboard. Focus the field and scan with Enter or Tab.':'Use the camera or enter a code below.');if(v)$('code').focus()}
@@ -290,7 +290,7 @@ function releaseWide(){
 }
 function wideFrame(){
  if(!window.Worker||!window.DecompressionStream||wideDisabled)return Promise.resolve(null)
- if(wideBusy)return Promise.resolve([])
+ if(wideBusy)return Promise.resolve({codes:[],hits:[]})
  return new Promise(resolve=>{
   let timer,finished=false
   const finish=value=>{
@@ -304,9 +304,9 @@ function wideFrame(){
   }
   try{
    wideBusy=true;wideCancel=()=>finish([])
-   if(!wideWorker)wideWorker=new Worker('./missing-reader-v6.js')
+   if(!wideWorker)wideWorker=new Worker('./camera-reader.js')
    wideWorker.onerror=fail
-   wideWorker.onmessage=({data})=>Array.isArray(data.codes)?finish(data.codes):fail()
+   wideWorker.onmessage=({data})=>Array.isArray(data.codes)?finish(data):fail()
    const [ox,oy,sw,sh]=visibleFrame()
    const scale=Math.min(1,1600/Math.max(sw,sh))
    const w=Math.round(sw*scale),h=Math.round(sh*scale)
@@ -315,6 +315,7 @@ function wideFrame(){
    const c=wideCanvas.getContext('2d',{willReadFrequently:true})
    c.drawImage(video,ox,oy,sw,sh,0,0,w,h)
    const image=c.getImageData(0,0,w,h)
+   if(cameraTools.blurred(image)){finish({blurred:true});return}
    timer=setTimeout(fail,4500)
    wideWorker.postMessage({image,bag:!current()},[image.data.buffer])
   }catch{fail()}
@@ -329,7 +330,7 @@ function pickLabel(codes){
 async function poll(s){
  if(s!==session||!reader||!stream)return
  try{
-  if(document.hidden||checking||$('hit').open){stalledSince=0;return}
+  if(document.hidden||cameraTools.paused||checking||$('hit').open){stalledSince=0;return}
   const now=Date.now()
   if(video.paused||video.readyState<2||video.currentTime===lastVideoTime){
    if(!stalledSince)stalledSince=now
@@ -342,9 +343,15 @@ async function poll(s){
   }
   stalledSince=0;lastVideoTime=video.currentTime;restarts=0
   const activeBag=d.active
-  const codes=await wideFrame()
-  if(s!==session||document.hidden||$('hit').open||d.active!==activeBag)return
-  let v=codes===null?legacyFrame():pickLabel(codes)
+  const result=await wideFrame()
+  if(s!==session||cameraTools.paused||checking||document.hidden||$('hit').open||d.active!==activeBag)return
+  if(result?.blurred){
+   if(!held)$('live').textContent='Hold steady · Image moving'
+   return
+  }
+  let v=result===null?legacyFrame():pickLabel(result.codes)
+  const hit=v&&result?.hits.find(h=>h.text===v||trackingIDs(h.text).includes(v))
+  if(v||v===null||misses>=2)cameraTools.paint(hit?.points)
   if(v===null){if(cameraRed)clearRed();$('live').textContent='Multiple packages · Show one tracking label at a time';held='';return}
   // Briefly tolerate motion blur without re-counting the same label.
   if(!v || (held && trackingIDs(held).length && !trackingIDs(v).length && (current() || /^STG.*_\d+_V$/.test(v)))){
@@ -353,7 +360,7 @@ async function poll(s){
     if(cameraRed)clearRed()
     if(misses===3)$('live').textContent='Scanning · Ready for next package'
    }
-   if(misses>=12)$('live').textContent='Scanning · Keep the whole code visible and hold steady'
+   if(misses>=12)$('live').textContent='No code yet · Try Read AT for a damaged label'
    return
   }
   if(!trackingIDs(v).length&&((current()&&redTimer)||/^STG.*_\d+_V$/.test(v))){
@@ -401,7 +408,7 @@ $('start').onclick=async()=>{
   await video.play()
   if(s!==session)return
   const track=media.getVideoTracks()[0]
-  try{if(track.getCapabilities?.().focusMode?.includes('continuous'))track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{})}catch{}
+  cameraTools.start(track)
   $('live').hidden=false;$('live').textContent='Scanning · QR and Data Matrix'
   message('Show the whole code anywhere in view. Checking the active list.')
   resumeCamera()
