@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Missing Items Finder | Search simulation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#142942;font:15px system-ui,sans-serif}main,header{max-width:1060px;margin:auto;padding:20px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-weight:770;font-size:19px;letter-spacing:-.6px}header span{background:#194fea;color:white;border-radius:10px;padding:8px;margin-right:8px}button,select,input{font:inherit;border:1px solid #d5dfe9;background:white;color:inherit;padding:12px;border-radius:11px;cursor:pointer;font-weight:650}button:hover{filter:brightness(.95)}button:disabled{opacity:.5}small,.label{font-size:12px;color:#586d84;font-weight:580}.label{letter-spacing:1.3px;font-size:11px;text-transform:uppercase}main{padding-top:4px}section{background:white;border:1px solid #dce4ec;border-radius:20px;padding:20px;box-shadow:0 3px 6px #19344a05}h2,h3,p{margin:0}h2{font-size:22px;letter-spacing:-.6px}h3{font-size:16px}.stats{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0;gap:10px}.stats div{padding-left:12%;border-left:1px solid #dae2eb}.stats div:first-child{padding:0;border:0}strong{font-size:32px;display:block;font-variant-numeric:tabular-nums}.grid{display:grid;grid-template-columns:1.65fr 1fr;gap:16px;align-items:start}.blue{color:#184de5}.green{color:#087756}.primary{background:#194fea;border-color:#194fea;color:white}nav>*{flex:1}nav{margin-top:12px}svg{display:block;width:100%;margin:16px 0 0;background:#112945;border-radius:15px 15px 0 0}#result{background:#eaf1ff;padding:14px;min-height:91px;border-radius:0 0 14px 14px}p{font-size:14px;line-height:1.5;margin-top:5px}#result.hit{background:#cef8e5;color:#075b42}#result.warn{background:#fff0c8;color:#704912}.worker{padding:15px 0;border-bottom:1px solid #e6edf4;display:flex;align-items:center;gap:12px}.avatar{background:#eaf1ff;color:#174ae0;border-radius:13px;width:40px;height:40px;display:grid;place-items:center;font-weight:bold}.worker div:last-child{flex:1}.track{height:5px;background:#e6edf4;border-radius:8px;margin-top:8px;overflow:hidden}.track div{background:#2456e5;height:100%}#feed p{border-left:3px solid #57c8ad;padding-left:9px;margin:12px 0;font-size:13px}dialog{border:none;border-radius:18px;width:min(420px,95vw);color:inherit}dialog::backdrop{background:#10203988}#list{max-height:52vh;overflow:auto}input{width:100%;margin:12px 0}#list div{padding:10px 0;border-top:1px solid #eee;font:14px monospace}#parcel{animation:move .68s ease-out}#beam{animation:sweep .75s ease forwards}@keyframes move{from{transform:translate(-220px,12px) scale(.8);opacity:0}}@keyframes sweep{from{transform:translateY(-42px)}to{transform:translateY(50px);opacity:0}}@media(max-width:740px){main,header{padding:12px}.grid{grid-template-columns:1fr}section{padding:14px}header{font-size:16px}strong{font-size:25px}button,select{font-size:14px;padding:11px 9px}.stats small{font-size:11px}h2{font-size:19px}.stats{margin-top:8px}}@media(prefers-reduced-motion:reduce){*{animation:none!important}#beam{display:none}}
+</style>
+<header><div><span>⌖</span>Missing Items Finder</div><button id="restart">↺ Reset</button></header>
+<main><div class="row"><div class="label">DAP8 &nbsp; / &nbsp; Team simulation</div><small>Guest access · Demo</small></div>
+<section class="stats" id="stats"></section>
+<form class="row" id="lookup" style="margin-bottom:14px"><input aria-label="Search demo tracking ID or bag" id="term" placeholder="Tracking ID, last 4 digits or bag" style="margin:0;min-width:0;font-size:16px" autocomplete="off"><button class="primary">Search</button></form>
+<div class="grid"><section><div class="row"><div><div class="label">Guest station</div><h2 id="bag"></h2></div><select aria-label="Simulated scanner" id="mode"><option>Finger scanner</option><option>Camera</option></select></div>
+<svg viewBox="0 0 530 245" role="img" aria-label="Simulated parcel being scanned beside an open warehouse bag">
+<defs><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#1b3856"/></pattern><pattern id="bars" width="13" height="15" patternUnits="userSpaceOnUse"><path stroke="#112945" stroke-width="4" d="M2 0V15M9 0V15"/><path stroke="#112945" d="M6 0V15"/></pattern></defs>
+<path fill="url(#grid)" d="M0 0H530V245H0Z"/><g font-family="system-ui" font-size="15" fill="#bdd5fa"><text x="23" y="29" id="counter"></text><text x="505" y="29" text-anchor="end" id="device"></text></g>
+<ellipse cx="130" cy="210" rx="104" ry="12" fill="#081e36"/><path fill="#086761" stroke="#33d7bf" stroke-width="4" d="M30 101L73 63H219L191 103Z"/><g id="inside"></g>
+<path fill="#0b827c" d="M30 101H191V211H38Z"/><path fill="#09605f" d="M191 101L220 63V177L191 211Z"/><path stroke="#40d5c0" stroke-width="6" fill="none" d="M30 101H191L220 63"/><path stroke="#16354a" stroke-width="12" fill="none" d="M61 105V211M161 105V211M79 107Q110 164 143 107"/><rect x="73" y="151" width="77" height="34" rx="5" fill="#f3faff"/><text id="tag" x="111" y="174" text-anchor="middle" font-weight="bold"></text>
+<path stroke="#9ebedc" stroke-width="3" fill="none" d="M235 137H278M267 126L278 137L267 148"/>
+<g id="scan"></g></svg>
+<div id="result" aria-live="polite"></div><nav id="controls"></nav>
+<div class="row" style="margin-top:14px"><small>Simulated scans · No device needed</small><select id="speed" aria-label="Playback speed"><option value="2400">1×</option><option value="1200">2×</option><option value="600">4×</option></select></div></section>
+<section><div class="row"><h3>Team search</h3><button class="blue" id="view">Search list</button></div><p>Each associate checks a different bag against the same 80 IDs.</p><div id="workers"></div><h3 style="margin-top:20px">Activity</h3><div id="feed"></div><small>One-device simulation. Confirmations and team updates are simulated.</small></section></div></main>
+<dialog id="modal"><div class="row"><h3>Shared missing list</h3><button id="closeList">Close</button></div><input id="query" placeholder="Search ID, bag or status"><div id="list"></div></dialog>
+<script>
+const $=id=>document.getElementById(id), bags=[['A17.1C','A18.2B','A19.1C'],['B12.2D','B13.1A','B14.2C'],['C08.3A','C09.1B','C10.2A']], names=['You','Guest 2','Guest 3'];
+let items,n,round,run,timer,logs,pending,last,done;
+function reset(){
+clearTimeout(timer);$('term').value='';n=round=0;run=done=false;pending=last=null;
+items=Array.from({length:80},(_,i)=>({id:'AT'+(9000001013+i*127),bag:['B17.1C','A17.1C','C08.3A','A18.2B','G12.1A','B13.1A','D21.3B','C10.2A','A19.1C'][i]||'ABCDEFG'[i%7]+(1+i%24)+'.'+(1+i%4)+'ABCD'[i%4],by:''}));
+logs=['Session started. All three stations received 80 tracking IDs.'];render('Ready to search','Search immediately or press Play demo. No registration required.')}
+function log(s){logs.unshift(s)}
+function confirmItem(k,w){if(items[k].by)return;items[k].by=names[w];log(names[w]+' confirmed ••••'+items[k].id.slice(-4)+' in '+bags[w][round]+' → '+items[k].bag+'. List updated for everyone.')}
+function tick(){
+clearTimeout(timer);if(done||pending!==null)return;
+n++;let i=round*3;if(n===2)confirmItem(i+1,1);if(n===8)confirmItem(i+2,2);
+let id=n===4?items[i].id:n===1?'AT800000'+items[i].id.slice(-4):'AT'+(7000005000+round*80+n);
+last=id;let k=items.findIndex(x=>x.id===id);
+if(k>=0&&!items[k].by){pending=k;log('You scanned '+id+'. Waiting for confirmation.');render('Exact match · '+id,'Found in '+bags[0][round]+' → Expected in '+items[k].bag+'. Simulate the official scan to confirm.','hit')}
+else if(n===12){log('Checked '+bags.map(a=>a[round]).join(', ')+'.');if(round===2){done=true;run=false;let f=items.filter(x=>x.by).length;render('Search complete · 9 bags checked','108 packages scanned. '+f+' confirmed and '+(80-f)+' still missing. View the list or replay the demo.');return}
+render('Bag checked · 12 of 12','Yellow mark added. Next bag is '+bags[0][round+1]+'.','warn')}
+else if(n===1)render('No match · Same last four digits','Both IDs end in '+id.slice(-4)+', but the full tracking IDs differ. Return this parcel to the bag.','warn')
+else render('No match · Return to bag','The full tracking ID is not on the missing list. Continue scanning.');
+schedule()}
+function schedule(){clearTimeout(timer);if(run&&!done)timer=setTimeout(advance,Number($('speed').value)*(pending!==null?2:1))}
+function advance(){if(pending!==null){resolve(true);return}if(n===12){round++;n=0}tick()}
+function resolve(ok){clearTimeout(timer);if(ok)confirmItem(pending,0);else log('Confirmation skipped. Item stays on the list.');pending=null;render(ok?'Confirmed · Team updated':'Skipped · Still missing',ok?'The simulated official scan is complete. All three counters now agree.':'Continue with the next parcel.',ok?'hit':'warn');schedule()}
+function buttons(){let a=$('controls');a.replaceChildren();function add(t,f,c=''){let b=document.createElement('button');b.textContent=t;b.onclick=f;b.className=c;a.append(b)}
+if(done){add('Replay simulation',()=>{reset();toggle()},'primary');return}
+if(pending!==null){add('Confirm scan',()=>resolve(true),'primary');add('Skip',()=>resolve(false));if(run)add('Pause',toggle)}
+else{add(run?'Ⅱ  Pause':n?'▶  Resume':'▶  Play demo',toggle,'primary');add(n===12?'Next bag':'Scan next',advance)}}
+function toggle(){run=!run;buttons();if(!run)clearTimeout(timer);else if(!n)tick();else schedule()}
+function render(title,detail,cls=''){
+let f=items.filter(x=>x.by).length,b=bags[0][round];
+$('stats').innerHTML=['Total IDs','Found','Remaining','Scanned'].map((s,i)=>'<div><small>'+s+'</small><strong class="'+['','green','blue',''][i]+'">'+[80,f,80-f,(12*round+n)*3][i]+'</strong></div>').join('');
+$('bag').textContent='Bag '+b;$('tag').textContent=b;$('counter').textContent=n+' / 12 scanned';$('device').textContent=$('mode').value;
+$('inside').innerHTML=Array.from({length:12-n},(_,i)=>'<rect x="'+(59+i%6*23)+'" y="'+(69+Math.floor(i/6)*16)+'" width="21" height="30" fill="#e1ac70" stroke="#986332"/>').join('');
+let col=cls==='hit'?'#65f8ae':'#70dafe';
+$('scan').innerHTML='<g id="parcel"><path fill="#b17a44" d="M312 86L342 59H493L465 86Z"/><path fill="#9d683e" d="M465 86L493 59V171L465 199Z"/><path fill="#e5ac70" d="M312 86H465V199H312Z"/><path fill="#f3cf92" d="M375 86L405 59H433L403 86V199H375Z"/><rect x="321" y="111" width="135" height="65" rx="3" fill="white"/><rect x="334" y="121" width="109" height="24" fill="url(#bars)"/><text x="389" y="165" text-anchor="middle" font-family="monospace" font-size="16">'+(last||'READY')+'</text></g><path fill="none" stroke="'+col+'" stroke-width="4" d="M320 49H300V69M481 49H505V69M300 190V211H320M481 211H505V190"/>'+(last?'<path id="beam" d="M299 138H508" stroke="'+col+'" stroke-width="4"/>':'');
+$('result').className=cls;$('result').innerHTML='<h3>'+title+'</h3><p>'+detail+'</p>';
+$('workers').innerHTML=names.map((s,i)=>'<div class="worker"><span class="avatar">'+s[0]+'</span><div><div class="row"><b>'+s+' · '+bags[i][round]+'</b><small>'+(80-f)+' left</small></div><small>'+(n===12?'🟡 Checked':n+' / 12 scanned')+' · '+items.filter(x=>x.by===s).length+' found</small><div class="track"><div style="width:'+n/12*100+'%"></div></div></div></div>').join('');
+$('feed').innerHTML=logs.slice(0,4).map(s=>'<p>'+s+'</p>').join('');buttons()}
+function list(){let q=$('query').value.trim().toLowerCase();$('list').innerHTML=items.map(x=>x.id+' · '+x.bag+' · '+(x.by?'Found by '+x.by:'Missing')).filter(s=>s.toLowerCase().includes(q)).map(s=>'<div>'+s+'</div>').join('')||'No results'}
+$('restart').onclick=reset;$('mode').onchange=()=>{$('device').textContent=$('mode').value;document.querySelector('svg').style.background=$('mode').selectedIndex?'#163e40':'#112945'};$('speed').onchange=schedule;$('lookup').onsubmit=e=>{e.preventDefault();openSearch($('term').value)};function openSearch(value){if(run)toggle();$('query').value=value;list();$('modal').showModal()};$('view').onclick=()=>openSearch('');$('closeList').onclick=()=>$('modal').close();$('query').oninput=list;reset()
+</script></html>
