@@ -1,6 +1,6 @@
 const cameraTools=(()=>{
  const el=id=>document.getElementById(id)
- let activeReader=null,track,focus=false,flash=false,epoch=0,previous,skips=0,reading=false,aiming=false
+ let activeReader=null,track,focus=false,flash=false,epoch=0,reading=false,aiming=false
  const view=el('lens'),dialog=el('readDialog')
  function showTorch(){
   el('torch').textContent=flash?'Light on':'Light off'
@@ -29,24 +29,6 @@ const cameraTools=(()=>{
   }catch{if(t===track)message('Light unavailable. Try brighter surroundings.')}
   finally{if(t===track)el('torch').disabled=false}
  }
- // Skip at most two frames during motion if strong fine edges are also absent.
- function blurred(image){
-  const {width:w,height:h,data}=image
-  const sample=new Uint8Array(48*36)
-  let changed=0,sharp=0,soft=0,i=0
-  if(w<64||h<48)return false
-  for(let y=0;y<36;y++)for(let x=0;x<48;x++){
-   const k=4*(Math.floor(y*(h-5)/36)*w+Math.floor(x*(w-5)/48))+1
-   const v=sample[i]=data[k]
-   if(previous&&Math.abs(v-previous[i])>22)changed++
-   if(Math.max(Math.abs(v-data[k+4]),Math.abs(v-data[k+4*w]))>32)sharp++
-   if(Math.max(Math.abs(v-data[k+16]),Math.abs(v-data[k+16*w]))>36)soft++
-   i++
-  }
-  previous=sample
-  if(changed>80&&soft>18&&sharp<soft*.2&&skips<2){skips++;return true}
-  skips=0;return false
- }
  function aim(on){
   aiming=on
   el('guide').hidden=!on;el('cancelAim').hidden=!on
@@ -62,7 +44,7 @@ const cameraTools=(()=>{
   aim(false);if(track)resumeCamera()
  }
  function stop(){
-  track=null;previous=null;skips=0;cancel()
+  track=null;cancel()
   el('tools').hidden=true
  }
  el('cancelAim').onclick=cancel
@@ -111,5 +93,5 @@ const cameraTools=(()=>{
   }catch{if(id===epoch){epoch++;status.textContent='Could not read one AT number. Enter it below or retake.'}}
   finally{clearTimeout(timeout);if(worker&&activeReader===worker){activeReader=null;worker.terminate()}}
  }
- return {start,stop,blurred,get paused(){return aiming||reading}}
+ return {start,stop,get paused(){return aiming||reading}}
 })()

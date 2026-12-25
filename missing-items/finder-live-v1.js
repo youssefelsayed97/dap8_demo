@@ -290,7 +290,7 @@ function releaseWide(){
 }
 function wideFrame(){
  if(!window.Worker||!window.DecompressionStream||wideDisabled)return Promise.resolve(null)
- if(wideBusy)return Promise.resolve({codes:[],hits:[]})
+ if(wideBusy)return Promise.resolve([])
  return new Promise(resolve=>{
   let timer,finished=false
   const finish=value=>{
@@ -304,9 +304,9 @@ function wideFrame(){
   }
   try{
    wideBusy=true;wideCancel=()=>finish([])
-   if(!wideWorker)wideWorker=new Worker('./camera-reader.js')
+   if(!wideWorker)wideWorker=new Worker('./missing-reader-v6.js')
    wideWorker.onerror=fail
-   wideWorker.onmessage=({data})=>Array.isArray(data.codes)?finish(data):fail()
+   wideWorker.onmessage=({data})=>Array.isArray(data.codes)?finish(data.codes):fail()
    const [ox,oy,sw,sh]=visibleFrame()
    const scale=Math.min(1,1600/Math.max(sw,sh))
    const w=Math.round(sw*scale),h=Math.round(sh*scale)
@@ -315,7 +315,6 @@ function wideFrame(){
    const c=wideCanvas.getContext('2d',{willReadFrequently:true})
    c.drawImage(video,ox,oy,sw,sh,0,0,w,h)
    const image=c.getImageData(0,0,w,h)
-   if(cameraTools.blurred(image)){finish({blurred:true});return}
    timer=setTimeout(fail,4500)
    wideWorker.postMessage({image,bag:!current()},[image.data.buffer])
   }catch{fail()}
@@ -345,13 +344,9 @@ async function poll(s){
   const activeBag=d.active
   const result=await wideFrame()
   if(s!==session||cameraTools.paused||checking||document.hidden||$('hit').open||d.active!==activeBag)return
-  if(result?.blurred){
-   if(!held)$('live').textContent='Hold steady · Image moving'
-   return
-  }
-  let v=result===null?legacyFrame():pickLabel(result.codes)
+  let v=result===null?legacyFrame():pickLabel(result)
   if(v===null){if(cameraRed)clearRed();$('live').textContent='Multiple packages · Show one tracking label at a time';held='';return}
-  // Briefly tolerate motion blur without re-counting the same label.
+  // Keep the current label through brief gaps to prevent duplicate scans.
   if(!v || (held && trackingIDs(held).length && !trackingIDs(v).length && (current() || /^STG.*_\d+_V$/.test(v)))){
    if(++misses>=3){
     held=''
