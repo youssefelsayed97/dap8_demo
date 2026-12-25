@@ -11,6 +11,7 @@
 #hit #yes{background:#007846;border-color:#007846}
 @media(max-height:460px){#hit h2::before{display:none}#hit h2{padding:10px}}
 #msg{padding:12px;background:#edf3ff;margin:8px 0;border-radius:10px;font-weight:650}#msg.good{background:#d7f9ec}#live{color:#acfbea;padding:8px}#stage video{display:block;object-fit:cover;object-position:center;background:#081624}#stage video:not([hidden])~button{padding:10px}#stage video:not([hidden])~button svg{display:none}#test{text-align:center;margin:15px auto}#test p{margin:10px 0}
+#stage.miss:not(.matched){outline:4px solid #df414b}
 #msg.miss{background:#fff1f1;color:#963c44;box-shadow:inset 3px 0 #d68187;padding:10px 12px;font-size:14px;font-weight:600;line-height:1.45}
 #live{height:3.6rem;line-height:1.15;display:grid;place-items:center}
 #retry{width:100%;margin-top:8px;color:#1746ac}
@@ -346,11 +347,13 @@ let redTimer
 function clearRed(){
  clearTimeout(redTimer)
  redTimer=null
+ $('stage').classList.remove('miss')
  $('msg').classList.remove('miss')
 }
 function noMatch(id,old){
  message('Not on missing list · '+id+(old?' · Scanned in '+old.id:''))
  $('msg').className='miss'
+ $('stage').classList.add('miss')
  redTimer=setTimeout(()=>{
   clearRed()
   if(stream)$('live').textContent='Scanning · Ready for next package'
