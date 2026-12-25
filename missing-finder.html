@@ -359,7 +359,7 @@ if(!/^[A-Z0-9][A-Z0-9 ._:/-]{1,63}$/.test(id)||/^AT\d+/.test(id))return message(
 let x=d.bags.find(y=>y.id===id)
 if(x?.done)return message('Already Checked · '+id)
 if(!x)d.bags.push({id,items:[],done:false})
-d.active=id;message(x?'Resumed · Scan the next package.':'Bag opened · Center the Data Matrix next to the AT number.',true)
+d.active=id;message(x?'Resumed · Scan the next package.':'Bag opened · Keep the full tracking label in view.',true)
 }else{
 let matches=id.match(/AT\d{10}(?!\d)/g)
 if(matches?.length!==1)return message('Expected AT + 10 digits. Try the tracking label.')
@@ -382,25 +382,27 @@ $('sample').onclick=()=>scan(current()?'AT'+(8000000000+d.bags.flatMap(x=>x.item
 $('match').onclick=()=>scan(ids.find(x=>!d.found[x])||ids[0])
 let loop,stream,held='',misses=0
 let retryAt=0,stalledSince=0,lastVideoTime=-1,restarts=0
-function stop(){clearRed();$('retry').hidden=true;retryAt=stalledSince=0;lastVideoTime=-1;$('live').hidden=true;session++;clearTimeout(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;reader=null;held='';misses=0;$('vid').hidden=true;$('cameraText').textContent='Open camera';$('start').querySelector('svg').hidden=false}
+function stop(){releaseWide();clearRed();$('retry').hidden=true;retryAt=stalledSince=0;lastVideoTime=-1;$('live').hidden=true;session++;clearTimeout(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;reader=null;held='';misses=0;$('vid').hidden=true;$('cameraText').textContent='Open camera';$('start').querySelector('svg').hidden=false}
 function leave(done){if(!done)stop();else clearRed();current().done=done;message(d.active+(done?' · Checked':' · Paused'),true);d.active=null;$('code').value='';render();if(finger)$('code').focus()}
 $('pause').onclick=()=>leave(false);$('finish').onclick=()=>leave(true)
 function mode(v){stop();finger=v;$('stage').hidden=v;$('cam').className=v?'':'on';$('hid').className=v?'on':'';$('code').value='';message(v?'Pair as a keyboard. Focus the field and scan with Enter or Tab.':'Use the camera or enter a code below.');if(v)$('code').focus()}
 $('cam').onclick=()=>mode(false);$('hid').onclick=()=>mode(true)
 const video=$('vid'),frames=[document.createElement('canvas'),document.createElement('canvas')]
 
-function readFrame(){
+let tileIndex=0
+function legacyFrame(){
  const w=video.videoWidth,h=video.videoHeight
  if(!w||!h)return ''
  const size=Math.round(Math.min(w,h)*.72)
  let other=''
- for(let [width,height] of [[size,size],[w,h]]){
+ const [cx,cy]=[[.5,.5],[.15,.15],[.85,.85],[.85,.15],[.15,.85],[.5,.15],[.5,.85],[.15,.5],[.85,.5]][tileIndex++%9]
+ for(let [width,height,x,y] of [[size,size,.5,.5],[w,h,.5,.5],[size,size,cx,cy]]){
   const scale=Math.min(1,1080/Math.max(width,height))
   const frame=frames[width===size?0:1],ctx=frame.getContext('2d',{willReadFrequently:true})
   const fw=Math.round(width*scale),fh=Math.round(height*scale)
   if(frame.width!==fw)frame.width=fw
   if(frame.height!==fh)frame.height=fh
-  ctx.drawImage(video,(w-width)/2,(h-height)/2,width,height,0,0,frame.width,frame.height)
+  ctx.drawImage(video,Math.round(Math.max(0,Math.min(w-width,w*x-width/2))),Math.round(Math.max(0,Math.min(h-height,h*y-height/2))),width,height,0,0,frame.width,frame.height)
   const source=new ZXing.HTMLCanvasElementLuminanceSource(frame)
   const bitmap=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(source))
   for(const decoder of (current()?[reader.dm,reader.qr]:[reader.dm,reader.qr,reader.any])){
@@ -413,7 +415,51 @@ function readFrame(){
  }
  return other
 }
-function poll(s){
+let wideWorker=null,wideDisabled=false,wideBusy=false,wideCancel=null
+const wideCanvas=document.createElement('canvas')
+function releaseWide(){
+ wideCancel?.()
+ wideWorker?.terminate()
+ wideWorker=null
+}
+function wideFrame(){
+ if(!window.Worker||!window.DecompressionStream||wideDisabled)return Promise.resolve(null)
+ if(wideBusy)return Promise.resolve([])
+ return new Promise(resolve=>{
+  let timer,finished=false
+  const finish=value=>{
+   if(finished)return
+   finished=true;clearTimeout(timer);wideBusy=false;wideCancel=null
+   resolve(value)
+  }
+  const fail=()=>{
+   if(finished)return
+   wideDisabled=true;finish(null);releaseWide()
+  }
+  try{
+   wideBusy=true;wideCancel=()=>finish([])
+   if(!wideWorker)wideWorker=new Worker('./missing-reader-v6.js')
+   wideWorker.onerror=fail
+   wideWorker.onmessage=({data})=>Array.isArray(data.codes)?finish(data.codes):fail()
+   const scale=Math.min(1,1600/Math.max(video.videoWidth,video.videoHeight))
+   const w=Math.round(video.videoWidth*scale),h=Math.round(video.videoHeight*scale)
+   if(wideCanvas.width!==w)wideCanvas.width=w
+   if(wideCanvas.height!==h)wideCanvas.height=h
+   const c=wideCanvas.getContext('2d',{willReadFrequently:true})
+   c.drawImage(video,0,0,w,h)
+   const image=c.getImageData(0,0,w,h)
+   timer=setTimeout(fail,4500)
+   wideWorker.postMessage({image,bag:!current()},[image.data.buffer])
+  }catch{fail()}
+ })
+}
+function pickLabel(codes){
+ const tracking=[...new Set(codes.flatMap(v=>v.match(/AT[0-9]{10}(?![0-9])/g)||[]))]
+ if(tracking.length>1)return null
+ if(tracking.length)return tracking[0]
+ return codes.find(v=>!/^STG.*_\d+_V$/.test(v))||codes[0]||''
+}
+async function poll(s){
  if(s!==session||!reader||!stream)return
  try{
   if(document.hidden||$('hit').open){stalledSince=0;return}
@@ -428,8 +474,12 @@ function poll(s){
    return
   }
   stalledSince=0;lastVideoTime=video.currentTime;restarts=0
-  let v=readFrame()
-  if(!v){if(++misses>=3)held='';if(misses>=12)$('live').textContent='Scanning · Center one code and hold steady';return}
+  const activeBag=d.active
+  const codes=await wideFrame()
+  if(s!==session||document.hidden||$('hit').open||d.active!==activeBag)return
+  let v=codes===null?legacyFrame():pickLabel(codes)
+  if(v===null){$('live').textContent='Multiple packages · Show one tracking label at a time';held='';return}
+  if(!v){if(++misses>=3)held='';if(misses>=12)$('live').textContent='Scanning · Keep the whole code visible and hold steady';return}
   misses=0
   if(v===held)return
   $('live').textContent='Code read · Move to the next label'
@@ -437,13 +487,13 @@ function poll(s){
   if(current()&&!/AT[0-9]{10}/.test(v)){clearRed();message('Code read, but no tracking ID. Aim at the square beside the AT number.');return}
   scan(v)
  }catch(e){message('Scan interrupted. Move the code into view and try again.')}
- finally{if(s===session)loop=setTimeout(()=>poll(s),170)}
+ finally{if(s===session)loop=setTimeout(()=>poll(s),wideWorker?95:170)}
 }
 function playAgain(s){
  video.play().catch(()=>{if(s===session)$('live').textContent='Tap camera preview to resume'})
 }
 function resumeCamera(){
- if(!reader||!stream)return
+ if(!reader||!stream||wideBusy)return
  let s=session
  stalledSince=0;if(video.paused)playAgain(s)
  clearTimeout(loop);loop=setTimeout(()=>poll(s),120)
@@ -461,7 +511,7 @@ $('start').onclick=async()=>{
  try{
   reader={qr:new ZXing.QRCodeReader(),dm:new ZXing.DataMatrixReader(),any:new ZXing.MultiFormatReader()}
   $('cameraText').textContent='Stop camera';$('start').querySelector('svg').hidden=true
-  let media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})
+  let media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1600},height:{ideal:900}},audio:false})
   if(s!==session){media.getTracks().forEach(t=>t.stop());return}
   stream=media;$('retry').hidden=false;video.hidden=false;video.srcObject=media;video.muted=true
   media.getVideoTracks()[0].onended=()=>{if(s!==session)return
@@ -470,8 +520,10 @@ $('start').onclick=async()=>{
   }
   await video.play()
   if(s!==session)return
+  const track=media.getVideoTracks()[0]
+  try{if(track.getCapabilities?.().focusMode?.includes('continuous'))track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{})}catch{}
   $('live').hidden=false;$('live').textContent='Scanning · QR and Data Matrix'
-  message('Center the square beside the AT number. Only the 80 test IDs trigger a match.')
+  message('Show the whole code anywhere in view. Only the 80 test IDs trigger a match.')
   resumeCamera()
  }catch(e){if(s===session){stop();message('Camera unavailable. Allow camera access or use the scanner field.')}}
 }
