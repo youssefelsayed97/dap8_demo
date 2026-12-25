@@ -346,7 +346,33 @@ $('history').append(r)}
 if(!d.bags.length)$('history').innerHTML='<p style="margin-top:10px"><small>Scanned bags will appear here.</small></p>'
 results()
 }
-function sound(){try{audio??=new AudioContext();audio.resume();return audio}catch{}}
+function sound(){
+ try{
+  if(!audio||audio.state==='closed')audio=new (window.AudioContext||window.webkitAudioContext)()
+  if(audio.state!=='running')audio.resume().catch(()=>{})
+  return audio
+ }catch{}
+}
+function buzzNoMatch(){
+ try{
+  const ctx=sound()
+  if(!ctx)return
+  const t=ctx.currentTime,osc=ctx.createOscillator(),volume=ctx.createGain()
+  osc.type='triangle'
+  osc.frequency.setValueAtTime(420,t)
+  osc.frequency.setValueAtTime(260,t+.105)
+  const gain=volume.gain
+  gain.setValueAtTime(0,t)
+  for(const start of [t,t+.105]){
+   gain.linearRampToValueAtTime(.23,start+.006)
+   gain.setValueAtTime(.23,start+.065)
+   gain.linearRampToValueAtTime(0,start+.09)
+  }
+  osc.connect(volume);volume.connect(ctx.destination)
+  osc.onended=()=>{osc.disconnect();volume.disconnect()}
+  osc.start(t);osc.stop(t+.2)
+ }catch{}
+}
 let redTimer,cameraRed=false
 function clearRed(){
  clearTimeout(redTimer)
@@ -356,6 +382,7 @@ function clearRed(){
  $('msg').classList.remove('miss')
 }
 function noMatch(id,old,fromCamera){
+ buzzNoMatch()
  message('Not on missing list · '+id+(old?' · Scanned in '+old.id:''))
  $('msg').className='miss'
  $('stage').classList.add('miss')
@@ -443,7 +470,7 @@ function stop(keepPreview=false){releaseWide();clearRed();$('retry').hidden=true
 function leave(done){if(!done)stop();else clearRed();current().done=done;message(d.active+(done?' · Checked':' · Paused'),true);d.active=null;$('code').value='';render();if(finger)$('code').focus()}
 $('pause').onclick=()=>leave(false);$('finish').onclick=()=>leave(true)
 function mode(v){stop();finger=v;$('stage').hidden=v;$('cam').className=v?'':'on';$('hid').className=v?'on':'';$('code').value='';message(v?'Pair as a keyboard. Focus the field and scan with Enter or Tab.':'Use the camera or enter a code below.');if(v)$('code').focus()}
-$('cam').onclick=()=>mode(false);$('hid').onclick=()=>mode(true)
+$('cam').onclick=()=>mode(false);$('hid').onclick=()=>{sound();mode(true)}
 const video=$('vid'),frames=[document.createElement('canvas'),document.createElement('canvas')]
 
 // Match the camera feed to the visible object-fit:cover area.
