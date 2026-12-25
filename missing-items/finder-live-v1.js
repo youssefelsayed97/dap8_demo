@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id)
 const empty=()=>({bags:[],active:null,found:{},loose:[]})
 let d=empty(),finger=false,reader,session=0,pending='',audio
-const endpoint='https://tffchadbrkzlcfbzicll.supabase.co',publicKey='sb_publishable_OZ2yCpA6KgvUZC4rEy4fPg_zVJwE53H'
+const endpoint='https://umsfagilzqldwlzczswz.supabase.co',publicKey='sb_publishable_mYh67QTWUkeQyI2wmpKqRA_mYhBtqFW'
 let ids=[],counts={batch:0,revision:-1,total:0,found:0},online=false,checking=false,saving=false,adminKey='',editRevision=-1,queryId=0,searchTimer
 async function api(op,args={}){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000)
