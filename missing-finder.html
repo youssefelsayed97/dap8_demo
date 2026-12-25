@@ -1,6 +1,15 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Missing Items Finder</title>
 <style>
 *{box-sizing:border-box}body{background:#f2f5fa;color:#132946;font:14px system-ui,sans-serif;margin:0 auto;padding:16px;max-width:890px}header,.row,form,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-weight:780;font-size:19px;letter-spacing:-.7px;margin:6px 0 18px}svg{vertical-align:middle}header svg{background:#2159e8;border-radius:11px;padding:7px;margin-right:8px}section,dialog{background:white;color:inherit;border:1px solid #dae3ef;border-radius:19px;padding:16px;box-shadow:0 4px 12px #20396a05;margin-bottom:12px}dialog{margin:auto;width:min(92%,380px);border-top:7px solid #10ac76}dialog::backdrop{background:#10254288}small,footer{font-size:12px;color:#586e88;font-weight:550}h2,h3,p{margin:0}h2{font-size:23px;letter-spacing:-.7px}h3{font-size:16px}button,input{font:inherit;color:inherit;border:1px solid #d5dfed;background:white;border-radius:11px;padding:12px;min-width:0}button{cursor:pointer;font-weight:680;touch-action:manipulation}button:active{transform:scale(.98)}input{font-size:16px;width:100%;outline-color:#2159e8}button:hover{filter:brightness(.96)}.blue,nav .on{background:#2159e8;color:white;border-color:#2159e8}.wide{width:100%;margin-top:10px}.light{background:#ebf1ff;color:#184dca;border:none;font-size:13px}.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px 0;text-align:center;padding:14px 6px}.stats div{grid-column:span 2}.stats div:nth-child(n+4){grid-column:span 3;border-top:1px solid #ebeff5;padding-top:10px}.stats b{display:block;font-size:25px;line-height:1.25}.stats div:nth-child(2) b,.good{color:#00815a}.stats div:nth-child(3) b{color:#2159e8}.stats div:nth-child(n+4) b{font-size:18px}nav{background:#eff3f9;padding:4px;border-radius:13px;margin:14px 0}nav button{flex:1;background:transparent;border:none;padding:11px 2px;font-size:13px}#stage{background:radial-gradient(ellipse at center,#254a77,#112742);color:white;text-align:center;border-radius:14px;overflow:hidden;position:relative}#stage button{background:transparent;color:white;border:none;width:100%;padding:20px}#stage svg{display:block;margin:0 auto 10px}video{width:100%;max-height:250px}#msg{padding:10px 0;font-size:13px;overflow-wrap:anywhere}#demo{display:flex;gap:7px;margin-top:12px}#demo button,.row button{flex:1}#actions{margin-top:12px}#lookup{margin:12px 0 4px;padding-left:40px;background:#f7f9fc}.search{position:relative}.search svg{position:absolute;left:13px;top:26px}.line{padding:12px 0;border-bottom:1px solid #eff2f7;overflow-wrap:anywhere}.line:last-child{border:0}.tag{border-radius:8px;background:#fff2e2;color:#964700;padding:5px 8px;white-space:nowrap;font-size:12px;font-weight:680}.ok{background:#dbf8ed;color:#006b49}mark{background:#ffea98;color:inherit;border-radius:3px}#results,#history{max-height:290px;overflow:auto}footer{text-align:center;padding:6px}#reset{font-size:12px;padding:9px}#info{margin:12px 0;overflow-wrap:anywhere}[hidden]{display:none!important}@media(min-width:710px){main{display:grid;grid-template-columns:1.13fr 1fr;gap:15px;align-items:start}.stats{display:flex;justify-content:space-around}.stats div:nth-child(n+4){border:none;padding:0}.stats div:nth-child(n+4) b{font-size:25px}#stage button{padding:44px 0}}
+#stage.matched{outline:5px solid #00e780;background:#006840}
+#stage.matched::after{content:"";position:absolute;inset:0;pointer-events:none;background:#00e67955;box-shadow:inset 0 0 0 6px #41ff9d}
+#hit::backdrop{background:rgba(0,138,66,.57)}
+#hit{padding:0;border:0;text-align:center;overflow:auto;max-height:92dvh;box-shadow:0 12px 64px #002d2280}
+#hit h2{color:white;background:#007846;padding:22px 10px;font-size:clamp(23px,6vw,30px);letter-spacing:-.7px}
+#hit h2::before{content:"✓";display:block;width:52px;margin:0 auto 10px;border-radius:50%;background:white;color:#007846;font-size:36px;line-height:52px}
+#hit .choice{padding:4px 18px 18px}#info{font-size:17px;font-weight:700}
+#hit #yes{background:#007846;border-color:#007846}
+@media(max-height:460px){#hit h2::before{display:none}#hit h2{padding:10px}}
 </style>
 <header><div><svg width="37" height="37" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M2 8V3h5m10 0h5v5M2 16v5h5m10 0h5v-5M6 8v8m4-8v8m3-8v8m4-8v8"/></svg>Missing Items Finder</div><button id="reset">↺ Reset</button></header>
 <section class="stats" id="stats"></section>
@@ -17,7 +26,7 @@
 <div id="results" aria-live="polite"></div></section>
 <section><h3>Bag history</h3><div id="history"></div></section></div></main>
 <footer id="note">Personal demo · Sample data · Saved in this browser</footer>
-<dialog id="hit"><h2 class="good">✓ Missing Item Found</h2><p id="info"></p><small>Move the label away. Scanning resumes after your choice.</small><button class="blue wide" id="yes">Confirm Found</button><button class="wide" id="no">Keep Missing</button></dialog>
+<dialog id="hit" aria-labelledby="foundTitle" aria-describedby="info"><h2 id="foundTitle">Missing Item Found!</h2><div class="choice"><p id="info"></p><small>Move the label away. Scanning resumes after your choice.</small><button class="blue wide" id="yes">Confirm Found</button><button class="wide" id="no">Keep Missing</button></div></dialog>
 <script>
 /* ZXing JS 0.21.3
                                  Apache License
@@ -305,6 +314,18 @@ if(!d.bags.length)$('history').innerHTML='<p style="margin-top:10px"><small>Scan
 results()
 }
 function sound(){try{audio??=new AudioContext();audio.resume();return audio}catch{}}
+function announceMatch(){
+ $('stage').classList.add('matched')
+ try{
+  const voice=window.speechSynthesis
+  if(!voice || !window.SpeechSynthesisUtterance)return
+  voice.cancel()
+  const alert=new window.SpeechSynthesisUtterance('Missing item found.')
+  alert.lang='en-US'
+  alert.rate=.95
+  voice.speak(alert)
+ }catch{}
+}
 function scan(raw){
 if($('hit').open)return
 let id=raw.trim().toUpperCase(),b=current();$('code').value=''
@@ -323,12 +344,12 @@ if(d.found[id])return message('Already Found · '+d.found[id].bag)
 let old=d.bags.find(x=>x.items.includes(id))
 if(!old)b.items.push(id)
 if(ids.includes(id)){
-pending=id;$('info').textContent=id+' · Bag '+b.id;$('hit').showModal()
+pending=id;$('info').textContent=id+' · Bag '+b.id;$('hit').showModal();announceMatch()
 try{let a=sound(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);g.gain.value=.14;o.frequency.value=880;o.frequency.setValueAtTime(1250,a.currentTime+.14);o.start();o.stop(a.currentTime+.34)}catch{}
 }else message(old?'Already Scanned · '+old.id:'No match · '+id)
 }render()
 }
-function resolve(ok){if(ok)d.found[pending]={bag:d.active,t:Date.now()};$('hit').close();message((ok?'Found · ':'Still Missing · ')+pending,ok);pending='';render();resumeCamera();if(finger)$('code').focus()}
+function resolve(ok){if(ok)d.found[pending]={bag:d.active,t:Date.now()};$('hit').close();$('stage').classList.remove('matched');message((ok?'Found · ':'Still Missing · ')+pending,ok);pending='';render();resumeCamera();if(finger)$('code').focus()}
 $('yes').onclick=()=>resolve(true);$('no').onclick=()=>resolve(false);$('hit').oncancel=e=>{e.preventDefault();resolve(false)}
 $('entry').onsubmit=e=>{e.preventDefault();scan($('code').value)}
 $('code').onkeydown=e=>{if(e.key==='Tab'&&finger&&e.target.value){e.preventDefault();scan(e.target.value)}}
