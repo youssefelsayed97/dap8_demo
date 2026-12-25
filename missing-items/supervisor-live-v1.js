@@ -1,0 +1,141 @@
+let unlocked=false,busy=false,job=0
+function supervisorRoute(){
+ const open=location.hash==='#supervisor'
+ $('super').hidden=!open;$('finder').hidden=open
+ if(open)stop()
+ job++;busy=false;unlocked=false;adminKey='';ids=[];editRevision=-1
+ $('panel').hidden=true;$('gate').hidden=false;$('pin').value='';$('bad').textContent=''
+ $('numbers').value='';$('files').value='';$('progress').textContent='';$('files').disabled=false
+ $('method').value='replace'
+ window.scrollTo(0,0)
+}
+$('manage').onclick=()=>location.hash='supervisor'
+$('back').onclick=()=>location.hash=''
+$('gate').onsubmit=async e=>{
+ e.preventDefault()
+ const token=job,passcode=$('pin').value.trim()
+ $('bad').textContent='Checking…'
+ try{
+ const row=await api('admin',{passcode})
+ if(token!==job)return
+ updateCounts(row);adminKey=passcode;ids=row.ids;editRevision=row.revision
+ unlocked=true;$('pin').value='';$('gate').hidden=true;$('panel').hidden=false;preview()
+ }catch(err){$('bad').textContent=err.message==='Access denied'?'Incorrect access code.':'Unable to connect. Please retry.';$('pin').select()}
+}
+function draft(){
+ const tokens=$('numbers').value.toUpperCase().trim().split(/[\s,;|]+/).filter(Boolean).map(x=>/^\d+$/.test(x)?'AT'+x:x)
+ const valid=tokens.filter(x=>/^AT\d+$/.test(x)),unique=[...new Set(valid)],previous=new Set(ids)
+ const append=$('method').value==='append'
+ return {unique,invalid:tokens.filter(x=>!/^AT\d+$/.test(x)),duplicates:valid.length-unique.length,append,
+ next:append?[...previous,...unique.filter(x=>!previous.has(x))]:unique}
+}
+function preview(){
+ const {unique,invalid,duplicates,append,next}=draft()
+ $('activeList').textContent='Current list'+' · '+ids.length+' tracking IDs · '+counts.found+' found'
+ $('preview').textContent=unique.length+' unique · '+duplicates+' duplicates · '+invalid.length+' invalid'+(invalid.length?' — Check '+invalid.slice(0,3).join(', '):'')
+ $('warning').textContent=append?(next.length-ids.length)+' new IDs. Existing results will be kept.':'Replacing the list starts a new search and clears previous scans.'
+ $('apply').disabled=busy||!unique.length||!!invalid.length||(append&&next.length===ids.length)
+ $('editList').disabled=$('restore').disabled=busy
+}
+$('method').onchange=$('numbers').oninput=preview
+$('editList').onclick=()=>{if(!$('numbers').value||confirm('Replace the draft with the current list?')){$('numbers').value=ids.join('\n');$('method').value='replace';preview()}}
+async function commitList(list,append=false){
+ if(!unlocked||busy)return
+ if(!append&&!confirm('Publish '+list.length+' IDs to everyone and clear all previous results?'))return
+ const token=job
+ busy=true;$('files').disabled=true;preview();$('progress').textContent='Publishing…'
+ try{
+ const row=await api(append?'append':'replace',{passcode:adminKey,expected:editRevision,codes:list})
+ updateCounts(row)
+ if(token===job){location.hash='';message(row.total+' tracking IDs published.',true)}
+ }catch(e){
+ if(token===job){
+  $('progress').textContent='Publish failed. Check your connection and retry.'
+  if(e.message==='List changed'){
+   $('progress').textContent='List changed. Reopen Supervisor to refresh.'
+   try{const row=await api('admin',{passcode:adminKey});if(token===job){ids=row.ids;editRevision=row.revision;updateCounts(row);$('progress').textContent='List updated by another user. Review your draft and confirm again.'}}catch{}
+  }
+ }
+ }finally{if(token===job){busy=false;$('files').disabled=false;preview()}}
+}
+$('apply').onclick=()=>{if(!$('apply').disabled){const x=draft();commitList(x.next,x.append)}}
+$('restore').onclick=()=>commitList([])
+async function library(name,src){
+ if(window[name])return window[name]
+ await new Promise((ok,fail)=>{const script=document.createElement('script');script.src=src;script.onload=ok;script.onerror=()=>fail(Error('Reader unavailable. Check your connection or paste IDs.'));document.head.append(script)})
+ return window[name]
+}
+const extract=text=>Array.from(String(text).toUpperCase().matchAll(/\bAT[ \t]*([0-9]+)\b/g),m=>'AT'+m[1])
+async function importFile(file,token){
+ const ext=file.name.split('.').pop().toLowerCase()
+ let worker
+ async function ocr(input){
+  if(token!==job)throw Error('Cancelled')
+  const lib=await library('Tesseract','https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js')
+  worker??=await lib.createWorker('eng')
+  return extract((await worker.recognize(input)).data.text)
+ }
+ try{
+  if(['xlsx','xls','xlsm','ods'].includes(ext)){
+   const lib=await library('XLSX','https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js')
+   const wb=lib.read(await file.arrayBuffer(),{type:'array',cellHTML:false})
+   const result=[]
+   for(const name of wb.SheetNames)for(const [address,cell] of Object.entries(wb.Sheets[name])){
+    if(address[0]!=='!'&&typeof cell.v==='string')result.push(...extract(cell.v))
+   }
+   return result
+  }
+  if(ext==='pdf'){
+   const base='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/'
+   const pdf=await import(base+'pdf.min.mjs')
+   pdf.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.mjs'
+   const doc=await pdf.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise
+   const result=[]
+   try{for(let i=1;i<=doc.numPages;i++){
+    if(token!==job||!busy)throw Error('Cancelled')
+    $('progress').textContent=file.name+' · Page '+i+' / '+doc.numPages
+    const page=await doc.getPage(i),text=await page.getTextContent()
+    let found=extract(text.items.map(x=>x.str||'').join(' '))
+    if(!found.length){
+     const canvas=document.createElement('canvas'),v=page.getViewport({scale:1}),viewport=page.getViewport({scale:Math.min(2.5,2400/Math.max(v.width,v.height))})
+     canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height)
+     await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise
+     found=await ocr(canvas);canvas.width=canvas.height=0
+    }
+    result.push(...found);page.cleanup()
+   }}finally{await doc.destroy()}
+   return result
+  }
+  if(file.type.startsWith('image/')||/^(png|jpe?g|bmp|webp)$/.test(ext))return await ocr(file)
+  if(/^(csv|tsv|txt|json)$/.test(ext)){
+   const buf=await file.arrayBuffer(),start=new Uint8Array(buf,0,Math.min(2,buf.byteLength))
+   const text=new TextDecoder(start[0]===255&&start[1]===254?'utf-16le':'utf-8').decode(buf)
+   return extract(text)
+  }
+  throw Error('Unsupported file. Paste the tracking IDs instead.')
+ }finally{if(worker)await worker.terminate()}
+}
+$('files').onchange=async()=>{
+ if(!unlocked||busy)return
+ const token=++job,files=Array.from($('files').files),lines=[]
+ busy=true;$('files').disabled=true;preview()
+ try{for(const file of files){
+  if(token!==job)return
+  $('progress').textContent='Reading '+file.name+'…'
+  try{
+   let limit
+   const timeout=new Promise((_,reject)=>{limit=setTimeout(()=>reject(Error('Reading timed out. Check your connection or paste IDs.')),120000)})
+   const found=await Promise.race([importFile(file,token),timeout]).finally(()=>clearTimeout(limit))
+   if(token!==job)return
+   if(found.length)$('numbers').value=[$('numbers').value.trim(),found.join('\n')].filter(Boolean).join('\n')
+   lines.push(file.name+' · '+(found.length?found.length+' IDs detected':'No full AT numbers detected.'))
+  }catch(e){lines.push(file.name+' · '+(e.message||'Unable to read file. Please paste IDs.'))}
+ }}finally{if(token===job){busy=false;$('files').disabled=false;$('files').value='';$('progress').textContent=lines.join('\n');preview()}}
+}
+window.addEventListener('hashchange',supervisorRoute)
+supervisorRoute()
+window.addEventListener('online',connect)
+document.addEventListener('visibilitychange',connect)
+window.addEventListener('pageshow',connect)
+setInterval(()=>{if(!document.hidden){subscribe();if(!subscribed||Date.now()-lastSync>15000){lastSync=Date.now();sync()}}},3500)
+connect()
