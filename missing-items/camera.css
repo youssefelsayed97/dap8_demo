@@ -1,5 +1,4 @@
 #lens{position:relative;overflow:hidden}
-#lens video{transform-origin:0 0}
 #tools{display:flex;gap:6px;padding:8px;background:#102740}
 #stage #tools button{padding:10px 4px;flex:1;background:#ffffff14;font-size:13px;border:1px solid #ffffff25;white-space:nowrap}
 #stage #tools button[aria-pressed=true]{background:#18494e;color:#b9ffeb;border-color:#427f81}

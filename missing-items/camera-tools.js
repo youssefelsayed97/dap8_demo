@@ -1,25 +1,7 @@
 const cameraTools=(()=>{
  const el=id=>document.getElementById(id)
- let activeReader=null,track,focus=false,flash=false,epoch=0,previous,skips=0,zoom=true,points,reading=false,aiming=false
+ let activeReader=null,track,focus=false,flash=false,epoch=0,previous,skips=0,reading=false,aiming=false
  const view=el('lens'),dialog=el('readDialog')
- function paint(p){
-  points=p
-  let scale=1,tx=0,ty=0
-  if(p){
-   const xs=p.map(q=>q[0]),ys=p.map(q=>q[1])
-   const width=Math.max(...xs)-Math.min(...xs),height=Math.max(...ys)-Math.min(...ys)
-   const cx=Math.min(...xs)+width/2,cy=Math.min(...ys)+height/2
-   if(zoom&&Math.max(width,height)<.24){
-    scale=Math.min(2.4,.32/Math.max(.001,width,height))
-    const offset=c=>Math.max(1-scale,Math.min(0,.5-scale*c))
-    tx=offset(cx);ty=offset(cy)
-   }
-  }
-  el('vid').style.transform='translate('+100*tx+'%,'+100*ty+'%) scale('+scale+')'
-  el('zoom').textContent=zoom?(scale>1?scale.toFixed(1)+'×':'Auto zoom'):'Zoom off'
-  el('zoom').setAttribute('aria-pressed',String(zoom))
- }
- el('zoom').onclick=()=>{zoom=!zoom;paint(points)}
  function showTorch(){
   el('torch').textContent=flash?'Light on':'Light off'
   el('torch').setAttribute('aria-pressed',String(flash))
@@ -32,7 +14,7 @@ const cameraTools=(()=>{
   flash=!!t.getSettings?.().torch
   el('torch').hidden=!caps.torch
   el('torch').disabled=false
-  showTorch();paint(null);el('tools').hidden=false
+  showTorch();el('tools').hidden=false
   if(focus)try{await t.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch{if(id===epoch)focus=false}
  }
  el('torch').onclick=async()=>{
@@ -66,9 +48,8 @@ const cameraTools=(()=>{
   skips=0;return false
  }
  function aim(on){
-  aiming=on;paint(null)
+  aiming=on
   el('guide').hidden=!on;el('cancelAim').hidden=!on
-  el('zoom').hidden=on
   el('readAT').textContent=on?'Capture AT':'Read AT'
   if(on){clearRed();held='';el('live').textContent='Fit one printed AT number inside the frame'}
   else if(track)el('live').textContent='Scanning · QR and Data Matrix'
@@ -130,5 +111,5 @@ const cameraTools=(()=>{
   }catch{if(id===epoch){epoch++;status.textContent='Could not read one AT number. Enter it below or retake.'}}
   finally{clearTimeout(timeout);if(worker&&activeReader===worker){activeReader=null;worker.terminate()}}
  }
- return {start,stop,blurred,paint,get paused(){return aiming||reading}}
+ return {start,stop,blurred,get paused(){return aiming||reading}}
 })()

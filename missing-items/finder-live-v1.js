@@ -350,8 +350,6 @@ async function poll(s){
    return
   }
   let v=result===null?legacyFrame():pickLabel(result.codes)
-  const hit=v&&result?.hits.find(h=>h.text===v||trackingIDs(h.text).includes(v))
-  if(v||v===null||misses>=2)cameraTools.paint(hit?.points)
   if(v===null){if(cameraRed)clearRed();$('live').textContent='Multiple packages · Show one tracking label at a time';held='';return}
   // Briefly tolerate motion blur without re-counting the same label.
   if(!v || (held && trackingIDs(held).length && !trackingIDs(v).length && (current() || /^STG.*_\d+_V$/.test(v)))){
