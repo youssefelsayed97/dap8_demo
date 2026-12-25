@@ -1,9 +1,5 @@
 #lens{position:relative;overflow:hidden}
 #lens video{transform-origin:0 0}
-#lens svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;margin:0}
-#labelBox{visibility:hidden;fill:#44dccc14;stroke:#77ffe4;stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #122234)}
-#stage.miss #labelBox{stroke:#ff6975;fill:#ff405014}
-#stage.matched #labelBox{stroke:#41ff9d}
 #tools{display:flex;gap:6px;padding:8px;background:#102740}
 #stage #tools button{padding:10px 4px;flex:1;background:#ffffff14;font-size:13px;border:1px solid #ffffff25;white-space:nowrap}
 #stage #tools button[aria-pressed=true]{background:#18494e;color:#b9ffeb;border-color:#427f81}

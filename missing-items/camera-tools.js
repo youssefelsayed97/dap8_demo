@@ -1,11 +1,10 @@
 const cameraTools=(()=>{
  const el=id=>document.getElementById(id)
  let activeReader=null,track,focus=false,flash=false,epoch=0,previous,skips=0,zoom=true,points,reading=false,aiming=false
- const box=el('labelBox'),view=el('lens'),dialog=el('readDialog')
+ const view=el('lens'),dialog=el('readDialog')
  function paint(p){
   points=p
   let scale=1,tx=0,ty=0
-  box.style.visibility=p?'visible':'hidden'
   if(p){
    const xs=p.map(q=>q[0]),ys=p.map(q=>q[1])
    const width=Math.max(...xs)-Math.min(...xs),height=Math.max(...ys)-Math.min(...ys)
@@ -15,7 +14,6 @@ const cameraTools=(()=>{
     const offset=c=>Math.max(1-scale,Math.min(0,.5-scale*c))
     tx=offset(cx);ty=offset(cy)
    }
-   box.setAttribute('points',p.map(([x,y])=>[100*(x*scale+tx),100*(y*scale+ty)].join(',')).join(' '))
   }
   el('vid').style.transform='translate('+100*tx+'%,'+100*ty+'%) scale('+scale+')'
   el('zoom').textContent=zoom?(scale>1?scale.toFixed(1)+'×':'Auto zoom'):'Zoom off'
