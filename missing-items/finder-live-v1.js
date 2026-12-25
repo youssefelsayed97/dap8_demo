@@ -238,9 +238,9 @@ $('yes').onclick=()=>resolve(true);$('no').onclick=()=>resolve(false);$('hit').o
 $('entry').onsubmit=e=>{e.preventDefault();scan($('code').value)}
 $('code').onkeydown=e=>{if(e.key==='Tab'&&finger&&e.target.value){e.preventDefault();scan(e.target.value)}}
 $('lookup').oninput=results;$('all').onclick=()=>{$('lookup').value='';results()}
-let loop,stream,held='',misses=0
+let loop,stream,held='',misses=0,missingSince=0
 let retryAt=0,stalledSince=0,lastVideoTime=-1,restarts=0
-function stop(keepPreview=false){cameraTools.stop();wideDisabled=false;releaseWide();clearRed();$('retry').hidden=true;retryAt=stalledSince=0;lastVideoTime=-1;$('live').hidden=true;session++;clearTimeout(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;reader=null;held='';misses=0;if(keepPreview===true){$('vid').hidden=false;$('live').hidden=false;$('live').textContent='Restarting camera…';$('retry').hidden=false;return}$('vid').hidden=true;$('cameraText').textContent='Open camera';$('start').querySelector('svg').hidden=false}
+function stop(keepPreview=false){cameraTools.stop();wideDisabled=false;releaseWide();clearRed();$('retry').hidden=true;retryAt=stalledSince=0;lastVideoTime=-1;$('live').hidden=true;session++;clearTimeout(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;reader=null;held='';misses=0;missingSince=0;if(keepPreview===true){$('vid').hidden=false;$('live').hidden=false;$('live').textContent='Restarting camera…';$('retry').hidden=false;return}$('vid').hidden=true;$('cameraText').textContent='Open camera';$('start').querySelector('svg').hidden=false}
 function leave(done){if(!done)stop();else clearRed();current().done=done;message(d.active+(done?' · Checked':' · Paused'),true);d.active=null;$('code').value='';render();if(finger)$('code').focus()}
 $('pause').onclick=()=>leave(false);$('finish').onclick=()=>leave(true)
 function mode(v){stop();finger=v;$('stage').hidden=v;$('cam').className=v?'':'on';$('hid').className=v?'on':'';$('code').value='';message(v?'Pair as a keyboard. Focus the field and scan with Enter or Tab.':'Use the camera or enter a code below.');if(v)$('code').focus()}
@@ -288,6 +288,13 @@ function releaseWide(){
  wideWorker?.terminate()
  wideWorker=null
 }
+function warmReader(){
+ if(wideWorker||wideDisabled||!window.Worker||!window.DecompressionStream)return
+ try{
+  const worker=wideWorker=new Worker('./missing-reader-v6.js?v=11')
+  worker.onerror=()=>{if(worker===wideWorker){wideDisabled=true;releaseWide()}}
+ }catch{wideDisabled=true}
+}
 function wideFrame(){
  if(!window.Worker||!window.DecompressionStream||wideDisabled)return Promise.resolve(null)
  if(wideBusy)return Promise.resolve([])
@@ -304,7 +311,7 @@ function wideFrame(){
   }
   try{
    wideBusy=true;wideCancel=()=>finish([])
-   if(!wideWorker)wideWorker=new Worker('./missing-reader-v6.js')
+   warmReader()
    wideWorker.onerror=fail
    wideWorker.onmessage=({data})=>Array.isArray(data.codes)?finish(data.codes):fail()
    const [ox,oy,sw,sh]=visibleFrame()
@@ -326,12 +333,19 @@ function pickLabel(codes){
  if(tracking.length)return tracking[0]
  return codes.find(v=>!/^STG.*_\d+_V$/.test(v))||codes[0]||''
 }
+function scheduleScan(s,ms){
+ clearTimeout(loop)
+ loop=setTimeout(()=>poll(s),ms)
+}
 async function poll(s){
  if(s!==session||!reader||!stream)return
+ const started=performance.now()
+ let idle=0
  try{
-  if(document.hidden||cameraTools.paused||checking||$('hit').open){stalledSince=0;return}
+  if(document.hidden||cameraTools.paused||checking||$('hit').open){idle=150;stalledSince=0;return}
   const now=Date.now()
   if(video.paused||video.readyState<2||video.currentTime===lastVideoTime){
+   idle=video.paused?100:10
    if(!stalledSince)stalledSince=now
    if(video.paused&&now>=retryAt){retryAt=now+1200;playAgain(s)}
    if(now-stalledSince>3400){
@@ -348,26 +362,35 @@ async function poll(s){
   if(v===null){if(cameraRed)clearRed();$('live').textContent='Multiple packages · Show one tracking label at a time';held='';return}
   // Keep the current label through brief gaps to prevent duplicate scans.
   if(!v || (held && trackingIDs(held).length && !trackingIDs(v).length && (current() || /^STG.*_\d+_V$/.test(v)))){
-   if(++misses>=3){
+   if(!misses)missingSince=performance.now()
+   misses++
+   // Keep the red alert through short gaps even with faster frame sampling.
+   if(misses>=3&&performance.now()-missingSince>=210){
     held=''
     if(cameraRed)clearRed()
-    if(misses===3)$('live').textContent='Scanning · Ready for next package'
+    if(missingSince){$('live').textContent='Scanning · Ready for next package';missingSince=0}
    }
-   if(misses>=12)$('live').textContent='No code yet · Try Read AT for a damaged label'
+   if(misses===30)$('live').textContent='No code yet · Try Read AT for a damaged label'
    return
   }
   if(!trackingIDs(v).length&&((current()&&redTimer)||/^STG.*_\d+_V$/.test(v))){
    if(!redTimer)$('live').textContent='Side label · Aim at the code beside AT'
    return
   }
-  misses=0
+  misses=0;missingSince=0
   if(v===held)return
   if(!trackingIDs(v).length)$('live').textContent='Code read · Move to the next label'
   held=v
   if(current()&&!trackingIDs(v).length){clearRed();message('Code read, but no tracking ID. Aim at the square beside the AT number.');return}
   await scan(v,true)
  }catch(e){message('Scan interrupted. Move the code into view and try again.')}
- finally{if(s===session)loop=setTimeout(()=>poll(s),wideWorker?95:170)}
+ finally{
+  if(s===session){
+   // Time spent decoding and checking the list counts toward this interval.
+   const interval=wideWorker?33:90
+   scheduleScan(s,idle||Math.max(wideWorker?5:25,interval-(performance.now()-started)))
+  }
+ }
 }
 function playAgain(s){
  video.play().catch(()=>{if(s===session)$('live').textContent='Tap camera preview to resume'})
@@ -376,7 +399,7 @@ function resumeCamera(){
  if(!reader||!stream||wideBusy)return
  let s=session
  stalledSince=0;if(video.paused)playAgain(s)
- clearTimeout(loop);loop=setTimeout(()=>poll(s),120)
+ scheduleScan(s,0)
 }
 function restartCamera(auto=false){
  if(!auto)restarts=0
@@ -391,6 +414,7 @@ $('start').onclick=async()=>{
  try{
   reader={qr:new ZXing.QRCodeReader(),dm:new ZXing.DataMatrixReader(),any:new ZXing.MultiFormatReader()}
   $('cameraText').textContent='Stop camera';$('start').querySelector('svg').hidden=true
+  warmReader()
   let media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1600},height:{ideal:900}},audio:false})
   if(s!==session){media.getTracks().forEach(t=>t.stop());return}
   stream=media;$('retry').hidden=false;video.hidden=false;video.srcObject=media;video.muted=true

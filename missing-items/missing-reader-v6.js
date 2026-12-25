@@ -233,11 +233,55 @@ const ready=(async()=>{
   const wasmBinary=new Uint8Array(await new Response(stream).arrayBuffer())
   await ZXingWASM.prepareZXingModule({overrides:{wasmBinary},fireImmediately:true})
 })()
+const squareFormats=['DataMatrix','QRCode']
+const bagFormats=['Code128','Code39','ITF']
+const readOptions={tryRotate:true,tryHarder:true,tryDownscale:true,tryInvert:true,maxNumberOfSymbols:12}
+async function decodeFrame(image,formats){
+ const codes=await ZXingWASM.readBarcodes(image,{...readOptions,formats})
+ return codes.map(x=>x.text.trim().toUpperCase())
+}
+// Try one alternate sampling grid per missed frame. Never alter the preview.
+let emptyFrames=0
+function angledSample(image,step){
+ const {width:w,height:h,data}=image
+ const ratio=step<2?.6:.4
+ const fx=step%2?ratio:1,fy=step%2?1:ratio
+ const width=Math.round(w*fx),height=Math.round(h*fy)
+ const out=new ImageData(width,height),dst=out.data
+ const col=new Uint32Array(width)
+ for(let x=0;x<width;x++)col[x]=Math.min(w-1,Math.floor((x+.5)/fx))*4
+ // Increase contrast for faint print, varying the cutoff across retries.
+ const cutoff=[95,105,100,100][step]
+ for(let y=0;y<height;y++){
+  const row=Math.min(h-1,Math.floor((y+.5)/fy))*w*4
+  let k=y*width*4
+  for(let x=0;x<width;x++){
+   const v=data[row+col[x]+1]>cutoff?255:0
+   dst[k]=dst[k+1]=dst[k+2]=v;dst[k+3]=255;k+=4
+  }
+ }
+ return out
+}
+const containsID=value=>/AT[0-9]/.test(value)
 self.onmessage=async({data:{image,bag}})=>{
  try{
   await ready
-  const formats=bag?['DataMatrix','QRCode','Code128','Code39','ITF']:['DataMatrix','QRCode']
-  const codes=await ZXingWASM.readBarcodes(image,{formats,tryRotate:true,tryHarder:true,tryDownscale:true,tryInvert:true,maxNumberOfSymbols:12})
-  self.postMessage({codes:codes.map(x=>x.text.trim().toUpperCase())})
+  // Package IDs take priority. Search linear bag labels only when needed.
+  const codes=await decodeFrame(image,squareFormats)
+  if(codes.some(containsID))emptyFrames=0
+  else{
+   const pass=emptyFrames++
+   if(pass>0&&image.width>=64&&image.height>=64){
+    const retry=await decodeFrame(angledSample(image,(pass-1)%4),squareFormats)
+    if(retry.some(containsID)){
+     emptyFrames=pass // Reuse the successful grid while the label stays visible.
+     codes.push(...retry.filter(containsID))
+    }
+   }
+  }
+  if(bag&&!codes.some(containsID)){
+   codes.push(...await decodeFrame(image,bagFormats))
+  }
+  self.postMessage({codes})
  }catch(e){self.postMessage({error:String(e)})}
 }
