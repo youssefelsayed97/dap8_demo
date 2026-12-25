@@ -23,7 +23,7 @@ function updateCounts(row){
   if(!row.total)stop()
   message(row.total?'New list ready. Scan a package.':'Waiting for supervisor to publish a list.')
  }
- if(changed){render();if(unlocked)preview()}
+ if(changed){render();if(unlocked)preview();trackingViews.forEach(refresh=>refresh())}
 }
 let syncing=false
 async function sync(){

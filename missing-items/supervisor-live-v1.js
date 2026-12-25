@@ -132,6 +132,58 @@ $('files').onchange=async()=>{
   }catch(e){lines.push(file.name+' · '+(e.message||'Unable to read file. Please paste IDs.'))}
  }}finally{if(token===job){busy=false;$('files').disabled=false;$('files').value='';$('progress').textContent=lines.join('\n');preview()}}
 }
+
+// Read-only list. Fetch only while open, discard on close or navigation.
+function initList(root,supervisor){
+ const input=root.querySelector('input'),note=root.querySelector('.listNote'),box=root.querySelector('.items')
+ const buttons=[...root.querySelectorAll('button')]
+ let rows=[],filter=0,request=0,revision=-1
+ function paint(){
+  const q=input.value.trim().toUpperCase()
+  const matches=rows.filter(([id,found])=>(filter===0||found===(filter===2))&&id.includes(q))
+  note.textContent=rows.length?matches.length+' of '+rows.length+' · '+(supervisor?'Full tracking IDs':'Last 4 digits'):'No tracking IDs published yet.'
+  const fragment=document.createDocumentFragment()
+  for(const [id,found] of matches){
+   const line=document.createElement('div'),code=document.createElement('b'),badge=document.createElement('span')
+   line.className='itemRow';code.textContent=id
+   badge.textContent=found?'Found':'Missing';badge.className=found?'done':''
+   line.append(code,badge);fragment.append(line)
+  }
+  box.replaceChildren(fragment)
+  if(rows.length&&!matches.length)box.textContent='No matching items.'
+ }
+ function choose(i){
+  filter=i;buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+  if(revision>=0)paint()
+ }
+ function clear(){
+  request++;rows=[];revision=-1;box.replaceChildren();input.value='';note.textContent='';choose(0)
+ }
+ async function refresh(){
+  root.querySelector('summary span').textContent=counts.total+' IDs'
+  if(!root.open||root.closest('[hidden]')||(supervisor&&!unlocked))return
+  const ticket=++request
+  rows=[];revision=-1;box.replaceChildren();note.textContent='Loading…'
+  try{
+   const data=await api(supervisor?'admin':'list',supervisor?{passcode:adminKey}:{})
+   if(ticket!==request||!root.open)return
+   if(data.revision<counts.revision||!Array.isArray(data.items))throw Error()
+   rows=data.items;revision=data.revision;paint()
+   if(data.revision>counts.revision)updateCounts(data)
+  }catch{
+   if(ticket===request)note.textContent='List unavailable. Close and reopen to retry.'
+  }
+ }
+ buttons.forEach((b,i)=>b.onclick=()=>choose(i))
+ input.oninput=()=>{if(revision>=0)paint()}
+ root.ontoggle=()=>root.open?refresh():clear()
+ const close=()=>{root.open=false;clear()}
+ window.addEventListener('hashchange',close)
+ window.addEventListener('pagehide',close)
+ return ()=>{root.querySelector('summary span').textContent=counts.total+' IDs';if(root.open&&revision!==counts.revision)refresh()}
+}
+const trackingViews=[initList(document.querySelector('#finder .shared'),false),initList(document.querySelector('#panel .shared'),true)]
+
 window.addEventListener('hashchange',supervisorRoute)
 supervisorRoute()
 window.addEventListener('online',connect)
