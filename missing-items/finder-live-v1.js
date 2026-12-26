@@ -204,18 +204,23 @@ function unlockSound(){
   src.connect(ctx.destination);src.start()
  }catch{audioProblem()}
 }
+const rejectPulseMs=65, rejectGapMs=40
+const rejectBeat=(rejectPulseMs+rejectGapMs)/1000
 function alertTone(found){
  const ctx=sound()
+ try{
+  navigator.vibrate?.(found ? 180 : [rejectPulseMs,rejectGapMs,rejectPulseMs])
+ }catch{}
  if(!ctx)return
  try{
   const t=ctx.currentTime,osc=ctx.createOscillator(),volume=ctx.createGain(),gain=volume.gain
   osc.type=found?'sine':'triangle'
   osc.frequency.setValueAtTime(found?880:420,t)
-  osc.frequency.setValueAtTime(found?1250:260,t+(found ? 0.14:.105))
+  osc.frequency.setValueAtTime(found?1250:260,t+(found ? 0.14:rejectBeat))
   gain.setValueAtTime(0,t)
-  for(const start of found?[t]:[t,t+.105]){
+  for(const start of found?[t]:[t,t+rejectBeat]){
    gain.linearRampToValueAtTime(found ? 0.22:.30,start+.006)
-   gain.setValueAtTime(found ? 0.22:.30,start+(found ? 0.31:.065))
+   gain.setValueAtTime(found ? 0.22:.30,start+(found ? 0.31:rejectPulseMs/1000))
    gain.linearRampToValueAtTime(0,start+(found ? 0.34:.09))
   }
   osc.connect(volume);volume.connect(ctx.destination)
@@ -244,9 +249,6 @@ function noMatch(id,fromCamera){
 }
 function announceMatch(){
  $('stage').classList.add('matched')
- try{
-  navigator.vibrate?.(180)
- }catch{}
  alertTone(true)
  try{
   const voice=window.speechSynthesis
