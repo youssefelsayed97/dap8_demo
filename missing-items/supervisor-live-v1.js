@@ -1,7 +1,7 @@
 function clearShiftDraft(){
  resetScans();if(unlocked)refreshScans()
  job++;busy=false;$('files').disabled=false
- $('shiftMsg').textContent='Shift '+shift+' started. The tracking list, results and scans were cleared.'
+ $('shiftMsg').textContent='New shift started. The tracking list, results and scans were cleared.'
  ids=[];editRevision=counts.revision
  $('files').value='';$('numbers').value='';$('method').value='append';$('progress').textContent=''
  if(unlocked)preview()
@@ -205,7 +205,7 @@ $('newShift').onclick=async()=>{
   await api('new_shift',{passcode:adminKey,expected:shift,token:'reset-all-v2'})
   await sync()
   if(request===job)$('shiftMsg').textContent='Shift started. Refresh to see the new shift.'
- }catch{if(request===job)$('shiftMsg').textContent='Could not verify the new shift. Refresh and check the shift number.'}
+ }catch{if(request===job)$('shiftMsg').textContent='Could not verify the new shift. Refresh and check the tracking list and scan history.'}
  finally{if(request===job){busy=false;preview()}}
 }
 let scanKind='',bagScope='',offset=0,scanSeq=0,scanWait,reading=false

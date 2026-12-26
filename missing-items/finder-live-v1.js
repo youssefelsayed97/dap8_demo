@@ -118,7 +118,6 @@ function drawBoard(){
  }
  board.replaceChildren(...elements)
  $('rackSummary').textContent=racks.filter(r=>r.state==='Searched').length+' searched · '+racks.filter(r=>r.state==='In Progress').length+' in progress'
- $('shiftNo').textContent='Shift '+shift
 }
 $('rackFilter').oninput=drawBoard
 function drawPrevious(){
