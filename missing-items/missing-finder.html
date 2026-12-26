@@ -76,6 +76,8 @@ header .headerActions button{min-height:44px;padding:10px 15px;font-size:14px;le
 #scanView button{min-height:44px}
 #scanView [hidden]{display:none}
 #scanPages{margin-top:8px}
+#scanTest{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;background:white;border:1px solid #ccd9ef;border-radius:12px;color:#174bc6;text-decoration:none;font-weight:680;margin:0 auto 14px;max-width:520px}
+#scanTest:hover{background:#edf3ff}
 </style><link rel="stylesheet" href="./camera.css?v=9">
 <section id="super" hidden>
 <div class="row"><h2>Supervisor</h2><button class="light" id="back">Back to scanner</button></div>
@@ -127,6 +129,7 @@ header .headerActions button{min-height:44px;padding:10px 15px;font-size:14px;le
 <div id="actions" class="row"><button class="blue" id="finish">End Search</button></div>
 </section>
 </main>
+<a id="scanTest" href="./qr-scan-test.html" target="_blank" rel="noopener noreferrer" aria-label="QR Scan Test (opens in a new tab)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 1h5v5H1zM12 1h5v5h-5zM1 12h5v5H1zM10 10h3v3h4v4M10 15v2"/></svg>QR Scan Test <span aria-hidden="true">↗</span></a>
 <footer id="note"></footer>
 <dialog id="readDialog" aria-labelledby="readTitle"><h2 id="readTitle">Check tracking ID</h2>
 <canvas id="capture" width="1" height="1" aria-label="Captured tracking number"></canvas>
