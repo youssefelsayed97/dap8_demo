@@ -25,9 +25,9 @@ header .brand svg{flex:none}
 header .headerActions{display:flex;align-items:center;gap:8px}
 header .headerActions button{min-height:44px;padding:10px 15px;font-size:14px;letter-spacing:normal;white-space:nowrap}
 @media(max-width:580px){
- header{grid-template-columns:minmax(0,1fr)}
- header .headerActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
- header .headerActions button{padding:10px 6px}
+ header{gap:8px;font-size:clamp(15px,4.4vw,19px);line-height:1.15}
+ header .brand{overflow-wrap:anywhere}
+ header .headerActions button{padding:10px;font-size:13px}
 }
 #super{max-width:620px;margin:12px auto}#super h3{margin:18px 0 8px}#super label{display:block;font-weight:650;margin:14px 0 6px}#super small{display:block;line-height:1.55}#gate{display:block;max-width:310px;margin:28px auto;text-align:center}#pin{letter-spacing:10px;font-size:24px;text-align:center}#gate button,#numbers{width:100%;margin:10px 0}#bad{color:#ae253b}#activeList,#preview{padding:12px;border-radius:10px;background:#eef4ff;color:#184899;margin:16px 0;font-weight:600;overflow-wrap:anywhere}#super .upload{cursor:pointer;border:2px dashed #95b2ec;border-radius:14px;background:#f6f9ff;text-align:center;padding:18px;color:#174bc6}#files{display:block;max-width:100%;border:0;font-size:14px;padding:8px 0 0}#files::file-selector-button{display:none}#numbers,#method{box-sizing:border-box;font:16px system-ui;border:1px solid #bdcbe0;border-radius:10px;padding:11px;color:#142942;background:white}#numbers{resize:vertical;font-family:monospace}#super .row{flex-wrap:wrap}#super button:where(:not(.filters button)){flex:0 1 auto}#apply:disabled{opacity:.5}#super p,#progress{font-size:13px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere;margin:12px 0}#progress{color:#77520a}#super .privacy{border-top:1px solid #dfe6f2;margin-top:20px;padding-top:12px}#super .light{margin:4px 0}#super select{max-width:100%}#connection{font-size:15px;font-weight:650;padding:14px;background:#e6effe;color:#1547aa;border-radius:12px;margin-bottom:12px}button:disabled{opacity:.55;cursor:default}
 .shared{margin:0 0 14px;border:1px solid #d6e1f4;border-radius:14px;background:white;overflow:hidden}
@@ -47,7 +47,6 @@ header .headerActions button{min-height:44px;padding:10px 15px;font-size:14px;le
 .shared .itemRow .done{color:#08634b;background:#ddf8ef}
 .shared .listNote{display:block;padding:4px 2px 8px}
 
-header .headerActions{grid-template-columns:1fr}
 .rackLine,.shiftControls{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;border-bottom:1px solid #e3eaf3}
 .rackLine small,.shiftControls small{display:block;margin-top:4px}
 .rackBadge{font-size:12px;font-weight:700;border-radius:20px;padding:6px 9px;white-space:nowrap;background:#e9eef5;color:#516078}
