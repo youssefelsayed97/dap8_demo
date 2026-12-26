@@ -184,29 +184,14 @@ async function changeRack(target){
  }finally{checking=false;$('finish').disabled=false;if(finger)$('code').focus()}
 }
 $('finish').onclick=()=>changeRack(null)
-let soundOn=true,watchAudio
-try{soundOn=localStorage.getItem('mif.sound')!=='off'}catch{}
-function renderSound(){
- $('soundToggle').textContent=soundOn?'Sound on':'Sound off'
- $('soundToggle').setAttribute('aria-pressed',String(soundOn))
- $('soundTest').disabled=!soundOn
-}
 function audioProblem(){
- if(soundOn)$('soundNote').textContent='Audio paused. Tap Test sound and check media volume.'
+ console.warn('Scan audio unavailable')
 }
 function sound(){
- if(!soundOn)return
  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
  try{
-  if(!audio||audio.state==='closed'){
-   audio=new (window.AudioContext||window.webkitAudioContext)()
-   audio.onstatechange=()=>{if(audio?.state==='running')$('soundNote').textContent=''}
-  }
-  if(audio.state!=='running'){
-   audio.resume().catch(audioProblem)
-   clearTimeout(watchAudio)
-   watchAudio=setTimeout(()=>{if(audio?.state!=='running')audioProblem()},800)
-  }else $('soundNote').textContent=''
+  if(!audio||audio.state==='closed')audio=new (window.AudioContext||window.webkitAudioContext)()
+  if(audio.state!=='running')audio.resume().catch(audioProblem)
   return audio
  }catch{audioProblem()}
 }
@@ -238,22 +223,6 @@ function alertTone(found){
   osc.start(t);osc.stop(t+(found ? 0.34:.2))
  }catch{audioProblem()}
 }
-$('soundToggle').onclick=()=>{
- soundOn=!soundOn
- try{localStorage.setItem('mif.sound',soundOn?'on':'off')}catch{}
- renderSound()
- $('soundNote').textContent=''
- if(soundOn)alertTone(true)
- else{
-  clearTimeout(watchAudio)
-  window.speechSynthesis?.cancel()
-  if(audio){audio.onstatechange=null;audio.close().catch(()=>{});audio=null}
-  try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch{}
- }
- if(finger)$('code').focus()
-}
-$('soundTest').onclick=()=>{alertTone(true);if(finger)$('code').focus()}
-renderSound()
 let redTimer,cameraRed=false
 function clearRed(){
  clearTimeout(redTimer)
@@ -278,7 +247,6 @@ function announceMatch(){
  try{
   navigator.vibrate?.(180)
  }catch{}
- if(!soundOn)return
  alertTone(true)
  try{
   const voice=window.speechSynthesis
