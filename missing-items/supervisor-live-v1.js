@@ -1,3 +1,10 @@
+function clearShiftDraft(){
+ job++;busy=false;$('files').disabled=false
+ $('shiftMsg').textContent='Shift '+shift+' started. The tracking list, results and scans were cleared.'
+ ids=[];editRevision=counts.revision
+ $('files').value='';$('numbers').value='';$('method').value='append';$('progress').textContent=''
+ if(unlocked)preview()
+}
 let unlocked=false,busy=false,job=0
 function supervisorRoute(){
  const open=location.hash==='#supervisor'
@@ -7,7 +14,7 @@ function supervisorRoute(){
  job++;busy=false;unlocked=false;adminKey='';ids=[];editRevision=-1
  $('panel').hidden=true;$('gate').hidden=false;$('pin').value='';$('bad').textContent=''
  $('numbers').value='';$('files').value='';$('progress').textContent='';$('files').disabled=false
- $('method').value='replace'
+ $('method').value='append'
  window.scrollTo(0,0)
 }
 $('manage').onclick=()=>location.hash='supervisor'
@@ -27,24 +34,25 @@ $('gate').onsubmit=async e=>{
 function draft(){
  const tokens=$('numbers').value.toUpperCase().trim().split(/[\s,;|]+/).filter(Boolean).map(x=>/^\d+$/.test(x)?'AT'+x:x)
  const valid=tokens.filter(x=>/^AT\d+$/.test(x)),unique=[...new Set(valid)],previous=new Set(ids)
- const append=$('method').value==='append'
+ const newIds=new Set(unique),append=$('method').value==='append'
  return {unique,invalid:tokens.filter(x=>!/^AT\d+$/.test(x)),duplicates:valid.length-unique.length,append,
+ removed:ids.filter(x=>!newIds.has(x)).length,
  next:append?[...previous,...unique.filter(x=>!previous.has(x))]:unique}
 }
 function preview(){
- const {unique,invalid,duplicates,append,next}=draft()
+ const {unique,invalid,duplicates,append,next,removed}=draft()
  $('activeList').textContent='Current list'+' · '+ids.length+' tracking IDs · '+counts.found+' found'
  $('preview').textContent=unique.length+' unique · '+duplicates+' duplicates · '+invalid.length+' invalid'+(invalid.length?' — Check '+invalid.slice(0,3).join(', '):'')
- $('warning').textContent=append?(next.length-ids.length)+' new IDs. Existing results will be kept.':'Replacing resets Found results. Rack history stays until Start new shift.'
+ $('warning').textContent=append?(next.length-ids.length)+' new IDs. Existing results will be kept.':unique.length?`${next.length} IDs after update · ${removed} removed. Kept IDs retain Found status. Rack history stays.`:'Enter the complete list. IDs left out will be removed.'
  $('apply').disabled=busy||!unique.length||!!invalid.length||(append&&next.length===ids.length)
  $('newShift').disabled=busy||!shift
- $('editList').disabled=$('restore').disabled=busy
+ $('editList').disabled=$('method').disabled=busy
 }
 $('method').onchange=$('numbers').oninput=preview
 $('editList').onclick=()=>{if(!$('numbers').value||confirm('Replace the draft with the current list?')){$('numbers').value=ids.join('\n');$('method').value='replace';preview()}}
 async function commitList(list,append=false){
  if(!unlocked||busy)return
- if(!append&&!confirm('Publish '+list.length+' IDs to everyone and reset Found results? Rack history stays.'))return
+ if(!append&&!confirm(`Update the list for everyone? ${draft().removed} IDs will be removed. ${list.length} IDs will remain. Found status for retained IDs and rack history will be kept.`))return
  const token=job
  busy=true;$('files').disabled=true;preview();$('progress').textContent='Publishing…'
  try{
@@ -62,7 +70,7 @@ async function commitList(list,append=false){
  }finally{if(token===job){busy=false;$('files').disabled=false;preview()}}
 }
 $('apply').onclick=()=>{if(!$('apply').disabled){const x=draft();commitList(x.next,x.append)}}
-$('restore').onclick=()=>commitList([])
+
 async function library(name,src){
  if(window[name])return window[name]
  await new Promise((ok,fail)=>{const script=document.createElement('script');script.src=src;script.onload=ok;script.onerror=()=>fail(Error('Reader unavailable. Check your connection or paste IDs.'));document.head.append(script)})
@@ -188,13 +196,13 @@ function initList(root,supervisor){
 const trackingViews=[initList(document.querySelector('#finder .shared'),false),initList(document.querySelector('#panel .shared'),true)]
 
 $('newShift').onclick=async()=>{
- if(!unlocked||busy||!shift||!confirm('Start a new shift for everyone? All rack searches and scan locations will be permanently cleared. Tracking IDs and Found results will stay.'))return
+ if(!unlocked||busy||!shift||!confirm('Start a new shift for everyone? Permanently clear all tracking IDs, Found results, rack history and scans? This cannot be undone.'))return
  const request=job
  busy=true;preview()
  try{
-  const result=await api('new_shift',{passcode:adminKey,expected:shift})
+  await api('new_shift',{passcode:adminKey,expected:shift,token:'reset-all-v2'})
   await sync()
-  if(request===job)$('shiftMsg').textContent='Shift '+result.shift_id+' started. Team rack history cleared.'
+  if(request===job)$('shiftMsg').textContent='Shift started. Refresh to see the new shift.'
  }catch{if(request===job)$('shiftMsg').textContent='Could not verify the new shift. Refresh and check the shift number.'}
  finally{if(request===job){busy=false;preview()}}
 }

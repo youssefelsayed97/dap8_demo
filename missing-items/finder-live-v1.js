@@ -136,8 +136,8 @@ function adoptBoard(row){
  shift=row.shift_id;rackVersion=row.rack_version;racks=row.racks;previous=row.previous
  d.active=racks.find(r=>r.mine)?.id||null
  if(changedShift){
-  d=empty();stop();pending='';$('hit').close();$('stage').classList.remove('matched')
-  message('New shift started. Scan a rack.')
+  clearShiftDraft();d=empty();stop();pending='';$('hit').close();$('stage').classList.remove('matched')
+  message('New shift started. Waiting for the new list.')
  }else if(old&&!d.active&&!checking)message('Rack released. Scan it again to continue.')
  if(old!==d.active){held='';misses=0;blocked=false}
  drawBoard();drawPrevious()
