@@ -106,20 +106,6 @@ function rackLine(name,state,detail){
  badge.className='rackBadge '+(state==='Searched'?'done':state==='In Progress'?'working':'')
  row.append(label,badge);return row
 }
-function drawBoard(){
- const filter=$('rackFilter').value.toUpperCase().trim().replace('.','-')
- const rows=racks.filter(r=>r.id.includes(filter))
- const board=$('history')
- const elements=rows.map(r=>rackLine(r.id,r.state,(r.mine?'This device · ':'')+r.total+' scanned'))
- if(!elements.length){
-  const id=rackName(filter)
-  if(id&&online)elements.push(rackLine(id,'Not Searched','No shared scans'))
-  else elements.push(document.createTextNode(filter?'No matching racks.':'No racks opened this shift.'))
- }
- board.replaceChildren(...elements)
- $('rackSummary').textContent=racks.filter(r=>r.state==='Searched').length+' searched · '+racks.filter(r=>r.state==='In Progress').length+' in progress'
-}
-$('rackFilter').oninput=drawBoard
 function drawPrevious(){
  const zone=$('previous')
  zone.hidden=!previous.length
@@ -139,10 +125,10 @@ function adoptBoard(row){
   message('New shift started. Waiting for the new list.')
  }else if(old&&!d.active&&!checking)message('Rack released. Scan it again to continue.')
  if(old!==d.active){held='';misses=0;blocked=false}
- drawBoard();drawPrevious();if(unlocked)drawBagStats()
+ drawPrevious();if(unlocked)drawBagStats()
 }
 function render(){
- $('note').textContent='Shared rack history · Package total is for this tab. End your search before leaving.'
+ $('note').textContent='Package total is for this tab. End your search before leaving.'
  $('connection').textContent=!online?(counts.revision<0?'Connecting to the shared list…':'Disconnected · Showing last known counts'):(counts.total?(counts.total-counts.found)+' missing · '+counts.found+' found':'0 missing · Waiting for supervisor')
  for(const k of ['start','code','hid'])$(k).disabled=!counts.total||!shift
  $('entry').querySelector('button').disabled=!counts.total||!shift

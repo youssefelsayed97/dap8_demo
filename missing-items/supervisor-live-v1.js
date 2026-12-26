@@ -12,7 +12,7 @@ function supervisorRoute(){
  const open=location.hash==='#supervisor'
  $('super').hidden=!open;$('finder').hidden=open
  if(open)stop()
- $('noticeSlot').append($('previous'));$('teamSlot').append($('team'));$('shiftMsg').textContent=''
+ $('noticeSlot').append($('previous'));$('shiftMsg').textContent=''
  job++;busy=false;unlocked=false;adminKey='';ids=[];editRevision=-1
  $('panel').hidden=true;$('gate').hidden=false;$('pin').value='';$('bad').textContent=''
  $('numbers').value='';$('files').value='';$('progress').textContent='';$('files').disabled=false
