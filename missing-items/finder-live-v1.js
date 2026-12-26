@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-const empty=()=>({bags:[],active:null,found:{},loose:[]})
+const empty=()=>({active:null,scanned:new Set()})
 let d=empty(),finger=false,reader,session=0,pending='',audio
 const endpoint='https://umsfagilzqldwlzczswz.supabase.co',publicKey='sb_publishable_mYh67QTWUkeQyI2wmpKqRA_mYhBtqFW'
 let ids=[],counts={batch:0,revision:-1,total:0,found:0},online=false,checking=false,saving=false,adminKey='',editRevision=-1
@@ -13,23 +13,32 @@ async function api(op,args={}){
  }finally{clearTimeout(timer)}
 }
 function updateCounts(row){
- if(row.revision<counts.revision)return
+ if(row.revision<counts.revision||row.shift_id<shift){if(row.racks)refreshPending=true;return}
  const changed=counts.revision!==row.revision||!online
  const replaced=row.batch!==counts.batch
  counts={total:row.total,found:row.found,batch:row.batch,revision:row.revision};online=true
  if(replaced){
   clearRed();held='';pending='';$('hit').close();$('stage').classList.remove('matched')
-  d=empty();$('code').value=''
+  $('code').value=''
   if(!row.total)stop()
-  message(row.total?'New list ready. Scan a package.':'Waiting for supervisor to publish a list.')
+  message(row.total?'New list ready. Rack history kept.':'Waiting for supervisor to publish a list.')
  }
+ if(row.racks)adoptBoard(row)
+ else if(row.rack_version>rackVersion||changed)queueMicrotask(sync)
+ if(row.racks&&!changed){render();if(unlocked)preview()}
  if(changed){render();if(unlocked)preview();trackingViews.forEach(refresh=>refresh())}
 }
-let syncing=false
-async function sync(){
- if(syncing)return
- syncing=true
- try{updateCounts(await api('status'))}catch{online=false;render()}finally{syncing=false}
+let syncing=null
+function sync(){
+ if(syncing){refreshPending=true;return syncing}
+ syncing=(async()=>{
+  do{
+   refreshPending=false
+   try{updateCounts(await rackRequest('rack_board'))}
+   catch{online=false;render();break}
+  }while(refreshPending)
+ })().finally(()=>{syncing=null})
+ return syncing
 }
 let socket,heartbeat,subscribed=false,lastSync=0
 function subscribe(){
@@ -57,30 +66,124 @@ async function lookupToken(id){
  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
 }
 
-const current=()=>d.bags.find(b=>b.id===d.active)
-function message(t,good=false){$('msg').textContent=t;$('msg').className=good?'good':''}
-function render(){
- $('note').textContent='Shared list · Package and bag scan totals are for this device only.'
- $('connection').textContent=!online?(counts.revision<0?'Connecting to the shared list…':'Disconnected · Showing last known counts'):(counts.total?(counts.total-counts.found)+' missing · '+counts.found+' found':'0 missing · Waiting for supervisor')
- for(const k of ['start','code','hid'])$(k).disabled=!counts.total
- $('entry').querySelector('button').disabled=!counts.total
- let b=current(),f=counts.found,n=new Set([...d.loose,...d.bags.flatMap(x=>x.items)]).size
-
-$('stats').innerHTML=['Total IDs','Found','Remaining','Packages Scanned','Bags Scanned'].map((l,i)=>'<div><small>'+l+'</small><b>'+[counts.total,f,counts.total-f,n,d.bags.length][i]+'</b></div>').join('')
-$('title').textContent=b?'Scan Packages':'Scan Bag or Package'
-$('state').textContent=!counts.total?'Waiting':b?'In Progress':'Ready';$('state').className=b?'tag':'tag ok'
-$('bag').textContent=b?b.id+' · '+b.items.length+' scanned':'Scan a bag first to record its location, or check a package directly.'
-
-$('actions').hidden=!b
-$('code').placeholder=b?'Full AT tracking ID':'Bag ID or full AT number'
-$('history').replaceChildren()
-for(let x of [...d.bags].reverse()){
-let r=document.createElement('div');r.className='line';r.innerHTML='<div><b></b><br><small>'+x.items.length+' scanned · '+(x.done?'Checked':'In Progress')+'</small></div>'
-r.querySelector('b').textContent=x.id
-if(!b){let btn=document.createElement('button');btn.className='light';btn.textContent=x.done?'Scan again':'Resume';btn.onclick=()=>scan(x.id);r.append(btn)}
-$('history').append(r)}
-if(!d.bags.length)$('history').innerHTML='<p style="margin-top:10px"><small>Scanned bags will appear here.</small></p>'
+// A per-tab key lets a refresh resume a rack without identifying an employee.
+const operator=(()=>{
+ const key='mif.tabKey'
+ let value
+ try{value=sessionStorage.getItem(key)}catch{}
+ if(!/^[a-f0-9]{32}$/.test(value)){
+  value=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
+  try{sessionStorage.setItem(key,value)}catch{}
+ }
+ return value
+})()
+let blocked=false,shift=0,rackVersion=-1,racks=[],previous=[],refreshPending=false
+const rackCodes=new Map()
+function rackName(value){
+ const raw=String(value).trim().toUpperCase()
+ const name=raw.replace(/^([A-Z]\d{1,3})[.\s-]([1-4])\s*([A-Z])$/,'$1-$2$3')
+ return rackCodes.get(raw)||(/^[A-Z]\d{1,3}-[1-4]?[A-Z]$/.test(name)?name:'')
 }
+const shelvesReady=(async()=>{
+ try{
+  const res=await fetch('https://workshopbox.github.io/stem2.0/locations_data.js',{signal:AbortSignal.timeout(9000)})
+  if(!res.ok)throw Error()
+  const src=await res.text()
+  const map=JSON.parse(src.slice(src.indexOf('{'),src.lastIndexOf('}')+1))
+  for(const [name,uuid] of Object.entries(map)){
+   if(/^[A-Z]\d{1,3}-[1-4]?[A-Z]$/.test(name))rackCodes.set(String(uuid).toUpperCase(),name)
+  }
+  if(!rackCodes.size)throw Error()
+ }catch{$('mapNote').hidden=false}
+})()
+const current=()=>racks.find(r=>r.id===d.active&&r.mine)
+const rackRequest=(op,target,token)=>api(op,{codes:target?[operator,target]:[operator],expected:shift,token})
+function message(t,good=false){$('msg').textContent=t;$('msg').className=good?'good':''}
+function rackLine(name,state,detail){
+ const row=document.createElement('div'),label=document.createElement('div'),title=document.createElement('b'),info=document.createElement('small'),badge=document.createElement('span')
+ row.className='rackLine';title.textContent=name;info.textContent=detail
+ label.append(title,info);badge.textContent=state
+ badge.className='rackBadge '+(state==='Searched'?'done':state==='In Progress'?'working':'')
+ row.append(label,badge);return row
+}
+function drawBoard(){
+ const filter=$('rackFilter').value.toUpperCase().trim().replace('.','-')
+ const rows=racks.filter(r=>r.id.includes(filter))
+ const board=$('history')
+ const elements=rows.map(r=>rackLine(r.id,r.state,(r.mine?'This device · ':'')+r.total+' scanned'))
+ if(!elements.length){
+  const id=rackName(filter)
+  if(id&&online)elements.push(rackLine(id,'Not Searched','No shared scans'))
+  else elements.push(document.createTextNode(filter?'No matching racks.':'No racks opened this shift.'))
+ }
+ board.replaceChildren(...elements)
+ $('rackSummary').textContent=racks.filter(r=>r.state==='Searched').length+' searched · '+racks.filter(r=>r.state==='In Progress').length+' in progress'
+ $('shiftNo').textContent='Shift '+shift
+}
+$('rackFilter').oninput=drawBoard
+function drawPrevious(){
+ const zone=$('previous')
+ zone.hidden=!previous.length
+ $('previousRows').replaceChildren(...previous.map(m=>{
+  const time=new Date(m.time).toLocaleString('en-GB',{timeZone:'Europe/Vienna',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})
+  return rackLine('AT••••'+m.suffix+' · '+m.rack,racks.find(r=>r.id===m.rack)?.state||'Not Searched','Last scan · '+time)
+ }))
+}
+function adoptBoard(row){
+ if(row.shift_id<shift||row.rack_version<rackVersion||row.revision<counts.revision){refreshPending=true;return}
+ const changedShift=shift&&shift!==row.shift_id
+ const old=d.active
+ shift=row.shift_id;rackVersion=row.rack_version;racks=row.racks;previous=row.previous
+ d.active=racks.find(r=>r.mine)?.id||null
+ if(changedShift){
+  d=empty();stop();pending='';$('hit').close();$('stage').classList.remove('matched')
+  message('New shift started. Scan a rack.')
+ }else if(old&&!d.active&&!checking)message('Rack released. Scan it again to continue.')
+ if(old!==d.active){held='';misses=0;blocked=false}
+ drawBoard();drawPrevious()
+}
+function render(){
+ $('note').textContent='Shared rack history · Package total is for this tab. End your search before leaving.'
+ $('connection').textContent=!online?(counts.revision<0?'Connecting to the shared list…':'Disconnected · Showing last known counts'):(counts.total?(counts.total-counts.found)+' missing · '+counts.found+' found':'0 missing · Waiting for supervisor')
+ for(const k of ['start','code','hid'])$(k).disabled=!counts.total||!shift
+ $('entry').querySelector('button').disabled=!counts.total||!shift
+ const b=current(),f=counts.found
+ $('stats').innerHTML=['Total IDs','Found','Remaining','My Packages','Racks Searched'].map((l,i)=>'<div><small>'+l+'</small><b>'+[counts.total,f,counts.total-f,d.scanned.size,racks.filter(r=>r.state==='Searched').length][i]+'</b></div>').join('')
+ $('title').textContent=b?'Scan Packages':'Scan Rack'
+ $('state').textContent=!counts.total?'Waiting':b?'In Progress':'Ready';$('state').className=b?'tag':'tag ok'
+ $('bag').textContent=b?b.id+' · '+b.total+' scanned · Scan the next rack to finish this one.':'Scan the shelf QR or type a location such as A17-1C.'
+ $('actions').hidden=!b
+ $('code').placeholder=b?'AT number or next rack':'Rack location or QR'
+}
+async function changeRack(target){
+ if(checking||saving||!shift||$('hit').open)return
+ if(target&&target===d.active&&current()){blocked=false;return message(target+' · Continue scanning packages.')}
+ const old=d.active
+ if(!target&&!old)return
+ checking=true;$('finish').disabled=true
+ const id=target||old
+ try{
+  const r=await rackRequest(target?'rack_open':'rack_end',id)
+  rackVersion=Math.max(rackVersion,r.rack_version)
+  const prior=r.prior?r.prior+' · '+(r.completed?'Searched':'Not Searched'):''
+  if(r.shift_id!==shift)return
+  blocked=false;d.active=target||null
+  clearRed()
+  if(!target){stop();held=''}
+  const note=[prior,target?target+' · In Progress':''].filter(Boolean).join(' → ')
+  message(note,true)
+  if(stream)$('live').textContent=target+' · Scan packages'
+  await sync()
+ }catch(e){
+  held=''
+  blocked=true
+  const reason=['Already searched','In progress on another device','Shift changed','Scan rack again'].includes(e.message)?e.message:'Could not verify rack. Check connection.'
+  message(id+' · '+reason+(old&&target?' · Check the active rack before scanning.':''))
+  if(stream)$('live').textContent=reason
+  await sync()
+ }finally{checking=false;$('finish').disabled=false;if(finger)$('code').focus()}
+}
+$('finish').onclick=()=>changeRack(null)
 function sound(){
  try{
   if(!audio||audio.state==='closed')audio=new (window.AudioContext||window.webkitAudioContext)()
@@ -116,9 +219,9 @@ function clearRed(){
  $('stage').classList.remove('miss')
  $('msg').classList.remove('miss')
 }
-function noMatch(id,old,fromCamera){
+function noMatch(id,fromCamera){
  buzzNoMatch()
- message('Not on missing list · '+id+(old?' · Scanned in '+old.id:''))
+ message('Not on missing list · '+id)
  $('msg').className='miss'
  $('stage').classList.add('miss')
  if(fromCamera){cameraRed=true;return}
@@ -172,37 +275,41 @@ clearRed()
 let id=raw.trim().toUpperCase(),b=current();$('code').value=''
 if(finger)$('code').focus()
 const matches=trackingIDs(id)
-if(!b&&!matches.length){
-if(/^AT(?:$|[^A-Z])/.test(id))return message('Scan the full AT number, including its digits.')
-if(/^\d{4}$/.test(id))return message('Only four digits read. Scan the full AT label or search in View tracking list.')
-if(/^STG.*_\d+_V$/.test(id)||/^https?:/i.test(id))return message('Wrong label. Aim at the square beside the AT number.')
-if(!/^[A-Z0-9][A-Z0-9 ._:/-]{1,63}$/.test(id))return message('Scan a valid bag ID first.')
-let x=d.bags.find(y=>y.id===id)
-if(x?.done)return message('Already Checked · '+id)
-if(!x)d.bags.push({id,items:[],done:false})
-d.active=id;message(x?'Resumed · Scan the next package.':'Bag opened · Keep the full tracking label in view.',true)
-}else{
-if(matches?.length!==1)return message('Show one tracking code beginning with AT followed by digits.')
+if(!matches.length){
+ if(/^[A-F0-9-]{36}$/.test(id))await shelvesReady
+ const rack=rackName(id)
+ if(!rack)return message('Unknown code. Scan the shelf QR or enter the rack location.')
+ return changeRack(rack)
+}
+if(matches.length!==1)return message('Show one tracking code at a time.')
+if(!b||blocked){
+ if(stream)$('live').textContent='Scan the rack first'
+ return message('Scan the rack first so this package has a location.')
+}
 id=matches[0]
 checking=true
+$('finish').disabled=true
+const originalShift=shift
+let digest
 const before=counts.batch
 let status
 try{
  message('Checking '+id+'…')
- status=await api('lookup',{token:await lookupToken(id)})
+ digest=await lookupToken(id)
+ status=await rackRequest('rack_scan',b.id,digest)
+ if(originalShift!==shift)return
+ d.scanned.add(digest)
+ if(current()?.id===b.id)current().total=status.rack_total
  updateCounts(status)
  if(before!==counts.batch||d.active!==(b?.id||null)||status.batch!==counts.batch||status.revision<counts.revision){held='';return message('List changed. Please rescan.')}
-}catch{held='';return message('No result. Check the connection and rescan.')}
-finally{checking=false}
+ }catch(e){held='';sync();return message(e.message==='Scan rack again'||e.message==='Shift changed'?'Scan rack again before continuing.':'No result. Check connection and rescan.')}
+finally{checking=false;$('finish').disabled=false;render()}
 showTracking(id,status.confirmed?'known':status.matches?'found':'absent')
 if(status.confirmed)return message('Already Found · '+id)
-let old=d.bags.find(x=>x.items.includes(id))
-if(!old){let items=b?b.items:d.loose;if(!items.includes(id))items.push(id)}
 if(status.matches){
-message('Missing Item Found · '+id,true);pending=id;$('info').textContent=id+(b?' · Bag '+b.id:' · No bag selected');$('hit').showModal();announceMatch()
+message('Missing Item Found · '+id,true);pending=id;$('info').textContent=id+' · Rack '+b.id;$('hit').showModal();announceMatch()
 try{let a=sound(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);g.gain.value=.14;o.frequency.value=880;o.frequency.setValueAtTime(1250,a.currentTime+.14);o.start();o.stop(a.currentTime+.34)}catch{}
-}else noMatch(id,old,fromCamera)
-}render()
+}else noMatch(id,fromCamera)
 }
 async function resolve(ok){
  if(saving||!pending)return
@@ -225,8 +332,6 @@ $('code').onkeydown=e=>{if(e.key==='Tab'&&finger&&e.target.value){e.preventDefau
 let loop,stream,held='',misses=0,missingSince=0
 let retryAt=0,stalledSince=0,lastVideoTime=-1,restarts=0
 function stop(keepPreview=false){cameraTools.stop();wideDisabled=false;releaseWide();clearRed();$('retry').hidden=true;retryAt=stalledSince=0;lastVideoTime=-1;$('live').hidden=true;session++;clearTimeout(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;reader=null;held='';misses=0;missingSince=0;if(keepPreview===true){$('vid').hidden=false;$('live').hidden=false;$('live').textContent='Restarting camera…';$('retry').hidden=false;return}$('vid').hidden=true;$('cameraText').textContent='Open camera';$('start').querySelector('svg').hidden=false}
-function leave(done){if(!done)stop();else clearRed();current().done=done;message(d.active+(done?' · Checked':' · Paused'),true);d.active=null;$('code').value='';render();if(finger)$('code').focus()}
-$('pause').onclick=()=>leave(false);$('finish').onclick=()=>leave(true)
 function mode(v){stop();finger=v;$('stage').hidden=v;$('cam').className=v?'':'on';$('hid').className=v?'on':'';$('code').value='';message(v?'Pair as a keyboard. Focus the field and scan with Enter or Tab.':'Use the camera or enter a code below.');if(v)$('code').focus()}
 $('cam').onclick=()=>mode(false);$('hid').onclick=()=>{sound();mode(true)}
 const video=$('vid'),frames=[document.createElement('canvas'),document.createElement('canvas')]
@@ -258,7 +363,7 @@ function legacyFrame(){
   for(const decoder of (current()?[reader.dm,reader.qr]:[reader.dm,reader.qr,reader.any])){
    try{
     const value=decoder.decode(bitmap).getText().trim().toUpperCase()
-    if(trackingIDs(value).length)return value
+    if(trackingIDs(value).length||rackName(value))return value
     if(!other)other=value
    }catch(error){if(error instanceof TypeError)console.warn('Decoder skipped a frame',error)}finally{decoder.reset()}
   }
@@ -313,9 +418,9 @@ function wideFrame(){
 }
 function pickLabel(codes){
  const tracking=[...new Set(codes.flatMap(trackingIDs))]
- if(tracking.length>1)return null
- if(tracking.length)return tracking[0]
- return codes.find(v=>!/^STG.*_\d+_V$/.test(v))||codes[0]||''
+ const locations=[...new Set(codes.map(rackName).filter(Boolean))]
+ if(tracking.length>1||locations.length>1||tracking.length&&locations.length&&locations[0]!==d.active)return null
+ return tracking[0]||locations[0]||''
 }
 function scheduleScan(s,ms){
  clearTimeout(loop)
@@ -342,10 +447,12 @@ async function poll(s){
   const activeBag=d.active
   const result=await wideFrame()
   if(s!==session||cameraTools.paused||checking||document.hidden||$('hit').open||d.active!==activeBag)return
-  let v=result===null?legacyFrame():pickLabel(result)
-  if(v===null){if(cameraRed)clearRed();$('live').textContent='Multiple packages · Show one tracking label at a time';held='';return}
+  if(result?.some(x=>/^[A-F0-9-]{36}$/.test(x))&&!rackCodes.size)await shelvesReady
+  if(s!==session)return
+  let v=result===null?pickLabel([legacyFrame()]):pickLabel(result)
+  if(v===null){if(cameraRed)clearRed();$('live').textContent='Show one rack or package at a time';held='';return}
   // Keep the current label through brief gaps to prevent duplicate scans.
-  if(!v || (held && trackingIDs(held).length && !trackingIDs(v).length && (current() || /^STG.*_\d+_V$/.test(v)))){
+  if(!v){
    if(!misses)missingSince=performance.now()
    misses++
    // Keep the red alert through short gaps even with faster frame sampling.
@@ -354,18 +461,12 @@ async function poll(s){
     if(cameraRed)clearRed()
     if(missingSince){$('live').textContent='Scanning · Ready for next package';missingSince=0}
    }
-   if(misses===30)$('live').textContent='No code yet · Try Read AT for a damaged label'
-   return
-  }
-  if(!trackingIDs(v).length&&((current()&&redTimer)||/^STG.*_\d+_V$/.test(v))){
-   if(!redTimer)$('live').textContent='Side label · Aim at the code beside AT'
+   if(misses===30)$('live').textContent='No code yet · Show one complete label'
    return
   }
   misses=0;missingSince=0
   if(v===held)return
-  if(!trackingIDs(v).length)$('live').textContent='Code read · Move to the next label'
   held=v
-  if(current()&&!trackingIDs(v).length){clearRed();message('Code read, but no tracking ID. Aim at the square beside the AT number.');return}
   await scan(v,true)
  }catch(e){message('Scan interrupted. Move the code into view and try again.')}
  finally{
@@ -414,7 +515,6 @@ $('start').onclick=async()=>{
   resumeCamera()
  }catch(e){if(s===session){stop();message('Camera unavailable. Allow camera access or use the scanner field.')}}
 }
-$('reset').onclick=()=>{if(confirm('Clear only your local scan history? Shared results will stay unchanged.')){stop();d=empty();mode(false);render()}}
 video.onclick=resumeCamera;video.onplaying=()=>{stalledSince=0}
 
 window.onpagehide=()=>{stop();supervisorRoute()};document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeCamera()});mode(false);render()

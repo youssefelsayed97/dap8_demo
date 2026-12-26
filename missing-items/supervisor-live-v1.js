@@ -3,6 +3,7 @@ function supervisorRoute(){
  const open=location.hash==='#supervisor'
  $('super').hidden=!open;$('finder').hidden=open
  if(open)stop()
+ $('noticeSlot').append($('previous'));$('teamSlot').append($('team'));$('shiftMsg').textContent=''
  job++;busy=false;unlocked=false;adminKey='';ids=[];editRevision=-1
  $('panel').hidden=true;$('gate').hidden=false;$('pin').value='';$('bad').textContent=''
  $('numbers').value='';$('files').value='';$('progress').textContent='';$('files').disabled=false
@@ -19,6 +20,7 @@ $('gate').onsubmit=async e=>{
  const row=await api('admin',{passcode})
  if(token!==job)return
  updateCounts(row);adminKey=passcode;ids=row.ids;editRevision=row.revision
+ $('adminBoard').append($('previous'),$('team'));sync()
  unlocked=true;$('pin').value='';$('gate').hidden=true;$('panel').hidden=false;preview()
  }catch(err){$('bad').textContent=err.message==='Access denied'?'Incorrect access code.':'Unable to connect. Please retry.';$('pin').select()}
 }
@@ -33,15 +35,16 @@ function preview(){
  const {unique,invalid,duplicates,append,next}=draft()
  $('activeList').textContent='Current list'+' · '+ids.length+' tracking IDs · '+counts.found+' found'
  $('preview').textContent=unique.length+' unique · '+duplicates+' duplicates · '+invalid.length+' invalid'+(invalid.length?' — Check '+invalid.slice(0,3).join(', '):'')
- $('warning').textContent=append?(next.length-ids.length)+' new IDs. Existing results will be kept.':'Replacing the list starts a new search and clears previous scans.'
+ $('warning').textContent=append?(next.length-ids.length)+' new IDs. Existing results will be kept.':'Replacing resets Found results. Rack history stays until Start new shift.'
  $('apply').disabled=busy||!unique.length||!!invalid.length||(append&&next.length===ids.length)
+ $('newShift').disabled=busy||!shift
  $('editList').disabled=$('restore').disabled=busy
 }
 $('method').onchange=$('numbers').oninput=preview
 $('editList').onclick=()=>{if(!$('numbers').value||confirm('Replace the draft with the current list?')){$('numbers').value=ids.join('\n');$('method').value='replace';preview()}}
 async function commitList(list,append=false){
  if(!unlocked||busy)return
- if(!append&&!confirm('Publish '+list.length+' IDs to everyone and clear all previous results?'))return
+ if(!append&&!confirm('Publish '+list.length+' IDs to everyone and reset Found results? Rack history stays.'))return
  const token=job
  busy=true;$('files').disabled=true;preview();$('progress').textContent='Publishing…'
  try{
@@ -184,6 +187,17 @@ function initList(root,supervisor){
 }
 const trackingViews=[initList(document.querySelector('#finder .shared'),false),initList(document.querySelector('#panel .shared'),true)]
 
+$('newShift').onclick=async()=>{
+ if(!unlocked||busy||!shift||!confirm('Start a new shift for everyone? All rack searches and scan locations will be permanently cleared. Tracking IDs and Found results will stay.'))return
+ const request=job
+ busy=true;preview()
+ try{
+  const result=await api('new_shift',{passcode:adminKey,expected:shift})
+  await sync()
+  if(request===job)$('shiftMsg').textContent='Shift '+result.shift_id+' started. Team rack history cleared.'
+ }catch{if(request===job)$('shiftMsg').textContent='Could not verify the new shift. Refresh and check the shift number.'}
+ finally{if(request===job){busy=false;preview()}}
+}
 window.addEventListener('hashchange',supervisorRoute)
 supervisorRoute()
 window.addEventListener('online',connect)
