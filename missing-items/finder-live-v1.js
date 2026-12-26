@@ -97,7 +97,7 @@ const shelvesReady=(async()=>{
  }catch{$('mapNote').hidden=false}
 })()
 const current=()=>racks.find(r=>r.id===d.active&&r.mine)
-const rackRequest=(op,target,token)=>api(op,{codes:target?[operator,target]:[operator],expected:shift,token})
+const rackRequest=(op,target,token,ending)=>api(op,{codes:ending?[operator,target,ending]:target?[operator,target]:[operator],expected:shift,token})
 function message(t,good=false){$('msg').textContent=t;$('msg').className=good?'good':''}
 function rackLine(name,state,detail){
  const row=document.createElement('div'),label=document.createElement('div'),title=document.createElement('b'),info=document.createElement('small'),badge=document.createElement('span')
@@ -140,7 +140,7 @@ function adoptBoard(row){
   message('New shift started. Waiting for the new list.')
  }else if(old&&!d.active&&!checking)message('Rack released. Scan it again to continue.')
  if(old!==d.active){held='';misses=0;blocked=false}
- drawBoard();drawPrevious()
+ drawBoard();drawPrevious();if(unlocked)drawBagStats()
 }
 function render(){
  $('note').textContent='Shared rack history · Package total is for this tab. End your search before leaving.'
@@ -314,7 +314,7 @@ let status
 try{
  message('Checking '+id+'…')
  digest=await lookupToken(id)
- status=await rackRequest('rack_scan',b.id,digest)
+ status=await rackRequest('rack_scan',b.id,digest,id.slice(2).slice(-4))
  if(originalShift!==shift)return
  d.scanned.add(digest)
  if(current()?.id===b.id)current().total=status.rack_total

@@ -1,4 +1,5 @@
 function clearShiftDraft(){
+ resetScans();if(unlocked)refreshScans()
  job++;busy=false;$('files').disabled=false
  $('shiftMsg').textContent='Shift '+shift+' started. The tracking list, results and scans were cleared.'
  ids=[];editRevision=counts.revision
@@ -7,6 +8,7 @@ function clearShiftDraft(){
 }
 let unlocked=false,busy=false,job=0
 function supervisorRoute(){
+ resetScans()
  const open=location.hash==='#supervisor'
  $('super').hidden=!open;$('finder').hidden=open
  if(open)stop()
@@ -27,8 +29,8 @@ $('gate').onsubmit=async e=>{
  const row=await api('admin',{passcode})
  if(token!==job)return
  updateCounts(row);adminKey=passcode;ids=row.ids;editRevision=row.revision
- $('adminBoard').append($('previous'),$('team'));sync()
- unlocked=true;$('pin').value='';$('gate').hidden=true;$('panel').hidden=false;preview()
+ $('adminBoard').append($('previous'));sync()
+ unlocked=true;$('pin').value='';$('gate').hidden=true;$('panel').hidden=false;preview();drawBagStats();refreshScans()
  }catch(err){$('bad').textContent=err.message==='Access denied'?'Incorrect access code.':'Unable to connect. Please retry.';$('pin').select()}
 }
 function draft(){
@@ -206,6 +208,88 @@ $('newShift').onclick=async()=>{
  }catch{if(request===job)$('shiftMsg').textContent='Could not verify the new shift. Refresh and check the shift number.'}
  finally{if(request===job){busy=false;preview()}}
 }
+let scanKind='',bagScope='',offset=0,scanSeq=0,scanWait,reading=false
+const scanQuery=$('scanQuery'),resultBox=$('scanResults')
+function resetScans(){
+ showScans('')
+ $('packageCount').textContent=$('bagCount').textContent='—'
+ $('bagDone').textContent='By rack'
+ $('scanError').textContent=''
+}
+function showScans(kind,rack=''){
+ clearTimeout(scanWait);scanSeq++;reading=false
+ scanKind=kind;bagScope=rack;offset=0;scanQuery.value=''
+ $('scanView').hidden=!kind
+ for(const key of ['packages','bags'])$(key+'Card').setAttribute('aria-expanded',String(kind===key))
+ $('scanPages').hidden=true;resultBox.replaceChildren();$('scanNote').textContent=''
+ $('scanTitle').textContent=rack?'Packages · '+rack:kind==='bags'?'Bag history':'Package history'
+ scanQuery.placeholder=kind==='bags'?'Search rack · A17-1C':'Full tracking ID or last 4 digits'
+ $('closeScans').textContent=rack?'Back to bags':'Close'
+ if(kind==='bags')drawBagStats()
+ if(kind==='packages')refreshScans()
+}
+function drawBagStats(){
+ if(!unlocked)return
+ $('bagCount').textContent=racks.length
+ $('bagDone').textContent=racks.filter(r=>r.state==='Searched').length+' searched'
+ if(scanKind!=='bags')return
+ const q=scanQuery.value.toUpperCase().replace(/[^A-Z0-9]/g,'')
+ const rows=racks.filter(r=>r.id.replace('-','').includes(q))
+ $('scanNote').textContent=rows.length+' bags · Select a rack to see its packages.'
+ resultBox.replaceChildren(...rows.map(r=>{
+  const line=rackLine(r.id,r.state,r.total+' packages · View scans ›')
+  const btn=document.createElement('button')
+  btn.className=line.className;btn.append(...line.childNodes)
+  btn.onclick=()=>showScans('packages',r.id)
+  return btn
+ }))
+}
+const scanClock=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Vienna',hour:'2-digit',minute:'2-digit',second:'2-digit',day:'numeric',month:'short'})
+async function refreshScans(background=false){
+ if(!unlocked||document.hidden||(background&&reading))return
+ const seq=++scanSeq,items=scanKind==='packages',q=scanQuery.value.trim().toUpperCase()
+ reading=true
+ if(items&&!background){
+  resultBox.replaceChildren();resultBox.scrollTop=0;$('scanPages').hidden=true;$('scanNote').textContent='Loading…'
+ }
+ try{
+  const args={passcode:adminKey}
+  if(items){
+   if(q&&!/^(AT)?[0-9]+$/.test(q)){$('scanNote').textContent='Enter a tracking ID or digits.';return}
+   args.codes=['packages',bagScope,q.length===4&&!q.startsWith('AT')?q:q?'full':'']
+   args.expected=offset
+   if(q)args.token=await lookupToken(q.startsWith('AT')?q:'AT'+q)
+  }
+  if(seq!==scanSeq)return
+  const data=await api('scan_history',args)
+  if(seq!==scanSeq||!unlocked)return
+  if(data.shift_id!==shift){sync();return}
+  $('scanError').textContent=''
+  $('packageCount').textContent=data.packages
+  if(!items)return
+  const {scans,total}=data
+  $('scanNote').textContent=(total?total+' package / rack records · Last scan in Vienna time.':'No matching scans.')+' Older scans may need the full ID.'
+  resultBox.replaceChildren(...scans.map(([id,end,rack,time,found])=>{
+   const label=id||(end?'AT••••'+end:'Earlier scan')
+   return rackLine(label,found===true?'Found':found===false?'Missing':'Not listed',rack+' · '+scanClock.format(new Date(time)))
+  }))
+  $('scanPages').hidden=total<=40
+  $('prevScans').disabled=offset===0;$('nextScans').disabled=offset+40>=total
+  $('scanPage').textContent=(offset/40+1)+' / '+Math.ceil(total/40)
+ }catch{
+  if(seq===scanSeq){$('scanError').textContent='Scan history unavailable. Retrying…';if(items)$('scanNote').textContent=''}
+ }finally{if(seq===scanSeq)reading=false}
+}
+for(const key of ['packages','bags'])$(key+'Card').onclick=()=>showScans(scanKind===key?'':key)
+$('closeScans').onclick=()=>showScans(bagScope?'bags':'')
+$('prevScans').onclick=()=>{offset=Math.max(0,offset-40);refreshScans()}
+$('nextScans').onclick=()=>{offset+=40;refreshScans()}
+scanQuery.oninput=()=>{
+ clearTimeout(scanWait);offset=0;scanSeq++;reading=false
+ if(scanKind==='bags')return drawBagStats()
+ scanWait=setTimeout(()=>refreshScans(),220)
+}
+setInterval(()=>{if(unlocked&&!document.hidden)refreshScans(true)},6000)
 window.addEventListener('hashchange',supervisorRoute)
 supervisorRoute()
 window.addEventListener('online',connect)
