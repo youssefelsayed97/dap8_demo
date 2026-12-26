@@ -184,33 +184,76 @@ async function changeRack(target){
  }finally{checking=false;$('finish').disabled=false;if(finger)$('code').focus()}
 }
 $('finish').onclick=()=>changeRack(null)
-function sound(){
- try{
-  if(!audio||audio.state==='closed')audio=new (window.AudioContext||window.webkitAudioContext)()
-  if(audio.state!=='running')audio.resume().catch(()=>{})
-  return audio
- }catch{}
+let soundOn=true,watchAudio
+try{soundOn=localStorage.getItem('mif.sound')!=='off'}catch{}
+function renderSound(){
+ $('soundToggle').textContent=soundOn?'Sound on':'Sound off'
+ $('soundToggle').setAttribute('aria-pressed',String(soundOn))
+ $('soundTest').disabled=!soundOn
 }
-function buzzNoMatch(){
+function audioProblem(){
+ if(soundOn)$('soundNote').textContent='Audio paused. Tap Test sound and check media volume.'
+}
+function sound(){
+ if(!soundOn)return
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
  try{
-  const ctx=sound()
-  if(!ctx)return
-  const t=ctx.currentTime,osc=ctx.createOscillator(),volume=ctx.createGain()
-  osc.type='triangle'
-  osc.frequency.setValueAtTime(420,t)
-  osc.frequency.setValueAtTime(260,t+.105)
-  const gain=volume.gain
+  if(!audio||audio.state==='closed'){
+   audio=new (window.AudioContext||window.webkitAudioContext)()
+   audio.onstatechange=()=>{if(audio?.state==='running')$('soundNote').textContent=''}
+  }
+  if(audio.state!=='running'){
+   audio.resume().catch(audioProblem)
+   clearTimeout(watchAudio)
+   watchAudio=setTimeout(()=>{if(audio?.state!=='running')audioProblem()},800)
+  }else $('soundNote').textContent=''
+  return audio
+ }catch{audioProblem()}
+}
+function unlockSound(){
+ const ctx=sound()
+ if(!ctx)return
+ try{
+  const src=ctx.createBufferSource()
+  src.buffer=ctx.createBuffer(1,1,ctx.sampleRate)
+  src.connect(ctx.destination);src.start()
+ }catch{audioProblem()}
+}
+function alertTone(found){
+ const ctx=sound()
+ if(!ctx)return
+ try{
+  const t=ctx.currentTime,osc=ctx.createOscillator(),volume=ctx.createGain(),gain=volume.gain
+  osc.type=found?'sine':'triangle'
+  osc.frequency.setValueAtTime(found?880:420,t)
+  osc.frequency.setValueAtTime(found?1250:260,t+(found ? 0.14:.105))
   gain.setValueAtTime(0,t)
-  for(const start of [t,t+.105]){
-   gain.linearRampToValueAtTime(.23,start+.006)
-   gain.setValueAtTime(.23,start+.065)
-   gain.linearRampToValueAtTime(0,start+.09)
+  for(const start of found?[t]:[t,t+.105]){
+   gain.linearRampToValueAtTime(found ? 0.22:.30,start+.006)
+   gain.setValueAtTime(found ? 0.22:.30,start+(found ? 0.31:.065))
+   gain.linearRampToValueAtTime(0,start+(found ? 0.34:.09))
   }
   osc.connect(volume);volume.connect(ctx.destination)
   osc.onended=()=>{osc.disconnect();volume.disconnect()}
-  osc.start(t);osc.stop(t+.2)
- }catch{}
+  osc.start(t);osc.stop(t+(found ? 0.34:.2))
+ }catch{audioProblem()}
 }
+$('soundToggle').onclick=()=>{
+ soundOn=!soundOn
+ try{localStorage.setItem('mif.sound',soundOn?'on':'off')}catch{}
+ renderSound()
+ $('soundNote').textContent=''
+ if(soundOn)alertTone(true)
+ else{
+  clearTimeout(watchAudio)
+  window.speechSynthesis?.cancel()
+  if(audio){audio.onstatechange=null;audio.close().catch(()=>{});audio=null}
+  try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch{}
+ }
+ if(finger)$('code').focus()
+}
+$('soundTest').onclick=()=>{alertTone(true);if(finger)$('code').focus()}
+renderSound()
 let redTimer,cameraRed=false
 function clearRed(){
  clearTimeout(redTimer)
@@ -220,7 +263,7 @@ function clearRed(){
  $('msg').classList.remove('miss')
 }
 function noMatch(id,fromCamera){
- buzzNoMatch()
+ alertTone(false)
  message('Not on missing list · '+id)
  $('msg').className='miss'
  $('stage').classList.add('miss')
@@ -232,6 +275,11 @@ function noMatch(id,fromCamera){
 }
 function announceMatch(){
  $('stage').classList.add('matched')
+ try{
+  navigator.vibrate?.(180)
+ }catch{}
+ if(!soundOn)return
+ alertTone(true)
  try{
   const voice=window.speechSynthesis
   if(!voice || !window.SpeechSynthesisUtterance)return
@@ -308,7 +356,6 @@ showTracking(id,status.confirmed?'known':status.matches?'found':'absent')
 if(status.confirmed)return message('Already Found · '+id)
 if(status.matches){
 message('Missing Item Found · '+id,true);pending=id;$('info').textContent=id+' · Rack '+b.id;$('hit').showModal();announceMatch()
-try{let a=sound(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);g.gain.value=.14;o.frequency.value=880;o.frequency.setValueAtTime(1250,a.currentTime+.14);o.start();o.stop(a.currentTime+.34)}catch{}
 }else noMatch(id,fromCamera)
 }
 async function resolve(ok){
@@ -327,13 +374,13 @@ async function resolve(ok){
  showTracking(id,ok?'known':'waiting');pending='';render();resumeCamera();if(finger)$('code').focus()
 }
 $('yes').onclick=()=>resolve(true);$('no').onclick=()=>resolve(false);$('hit').oncancel=e=>{e.preventDefault();resolve(false)}
-$('entry').onsubmit=e=>{e.preventDefault();scan($('code').value)}
+$('entry').onsubmit=e=>{e.preventDefault();if(audio?.state!=='running')unlockSound();scan($('code').value)}
 $('code').onkeydown=e=>{if(e.key==='Tab'&&finger&&e.target.value){e.preventDefault();scan(e.target.value)}}
 let loop,stream,held='',misses=0,missingSince=0
 let retryAt=0,stalledSince=0,lastVideoTime=-1,restarts=0
 function stop(keepPreview=false){cameraTools.stop();wideDisabled=false;releaseWide();clearRed();$('retry').hidden=true;retryAt=stalledSince=0;lastVideoTime=-1;$('live').hidden=true;session++;clearTimeout(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;reader=null;held='';misses=0;missingSince=0;if(keepPreview===true){$('vid').hidden=false;$('live').hidden=false;$('live').textContent='Restarting camera…';$('retry').hidden=false;return}$('vid').hidden=true;$('cameraText').textContent='Open camera';$('start').querySelector('svg').hidden=false}
 function mode(v){stop();finger=v;$('stage').hidden=v;$('cam').className=v?'':'on';$('hid').className=v?'on':'';$('code').value='';message(v?'Pair as a keyboard. Focus the field and scan with Enter or Tab.':'Use the camera or enter a code below.');if(v)$('code').focus()}
-$('cam').onclick=()=>mode(false);$('hid').onclick=()=>{sound();mode(true)}
+$('cam').onclick=()=>mode(false);$('hid').onclick=()=>{unlockSound();mode(true)}
 const video=$('vid'),frames=[document.createElement('canvas'),document.createElement('canvas')]
 
 // Match the camera feed to the visible object-fit:cover area.
@@ -494,7 +541,7 @@ function restartCamera(auto=false){
 $('retry').onclick=()=>restartCamera()
 $('start').onclick=async()=>{
  if(reader){stop();message('Camera stopped.');return}
- sound();let s=++session
+ unlockSound();let s=++session
  try{
   reader={qr:new ZXing.QRCodeReader(),dm:new ZXing.DataMatrixReader(),any:new ZXing.MultiFormatReader()}
   $('cameraText').textContent='Stop camera';$('start').querySelector('svg').hidden=true
