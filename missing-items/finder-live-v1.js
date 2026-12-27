@@ -109,10 +109,11 @@ function rackLine(name,state,detail){
 }
 function drawPrevious(){
  const zone=$('previous')
- zone.hidden=!previous.length
- $('previousRows').replaceChildren(...previous.map(m=>{
+ const entries=unlocked?supervisorAlerts.filter(a=>previous.some(m=>a.rack===m.rack&&a.time===m.time&&a.id.slice(2).slice(-4)===m.suffix)):previous
+ zone.hidden=!entries.length
+ $('previousRows').replaceChildren(...entries.map(m=>{
   const time=new Date(m.time).toLocaleString('en-GB',{timeZone:'Europe/Vienna',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})
-  return rackLine('AT••••'+m.suffix+' · '+m.rack,racks.find(r=>r.id===m.rack)?.state||'Not Searched','Last scan · '+time)
+  return rackLine((unlocked?m.id:'AT••••'+m.suffix)+' · '+m.rack,racks.find(r=>r.id===m.rack)?.state||'Not Searched','Last scan · '+time)
  }))
 }
 function adoptBoard(row){

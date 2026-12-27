@@ -1,13 +1,14 @@
 function clearShiftDraft(){
  $('importSheet').close()
  $('published').textContent=''
- resetScans();if(unlocked)refreshScans()
+ supervisorAlerts=[];resetScans();if(unlocked)refreshScans()
  job++;busy=false;$('files').disabled=false
  $('shiftMsg').textContent='New shift started. The tracking list, results and scans were cleared.'
  ids=[];editRevision=counts.revision
  $('files').value='';$('numbers').value='';$('method').value='append';$('progress').textContent=''
  if(unlocked)preview()
 }
+let supervisorAlerts=[]
 let unlocked=false,busy=false,job=0
 function supervisorRoute(){
  $('importSheet').close();$('syncState').hidden=true
@@ -18,7 +19,7 @@ function supervisorRoute(){
  $('super').hidden=!open;$('finder').hidden=open
  if(open)stop()
  $('noticeSlot').append($('previous'));$('shiftMsg').textContent=''
- job++;busy=false;unlocked=false;adminKey='';ids=[];editRevision=-1
+ job++;busy=false;unlocked=false;supervisorAlerts=[];drawPrevious();adminKey='';ids=[];editRevision=-1
  $('panel').hidden=true;$('gate').hidden=false;$('pin').value='';$('bad').textContent=''
  $('numbers').value='';$('files').value='';$('progress').textContent='';$('files').disabled=false
  $('method').value='append'
@@ -35,7 +36,7 @@ $('gate').onsubmit=async e=>{
  if(token!==job)return
  updateCounts(row);adminKey=passcode;ids=row.ids;editRevision=row.revision
  $('adminBoard').append($('previous'));sync()
- unlocked=true;$('pin').value='';$('gate').hidden=true;$('panel').hidden=false;preview();drawBagStats();refreshScans()
+ unlocked=true;drawPrevious();$('pin').value='';$('gate').hidden=true;$('panel').hidden=false;preview();drawBagStats();refreshScans()
  }catch(err){$('bad').textContent=err.message==='Access denied'?'Incorrect access code.':'Unable to connect. Please retry.';$('pin').select()}
 }
 function draft(){
@@ -332,16 +333,19 @@ async function refreshScans(background=false){
    if(q)args.token=await lookupToken(q.startsWith('AT')?q:'AT'+q)
   }
   if(seq!==scanSeq)return
+  if(previous.length)args.codes=[...(args.codes||['','','']),'alerts']
   const data=await api('scan_history',args)
   if(seq!==scanSeq||!unlocked)return
   if(data.shift_id!==shift){sync();return}
   $('scanError').textContent=''
+  supervisorAlerts=data.admin_previous||[]
+  drawPrevious()
   $('packageCount').textContent=data.packages.toLocaleString('en-US')
   if(!items)return
   const {scans,total}=data
-  $('scanNote').textContent=(total?total+' package / rack records · Last scan in Vienna time.':'No matching scans.')+' Older scans may need the full ID.'
+  $('scanNote').textContent=(total?total+' package / rack records · Last scan in Vienna time.':'No matching scans.')+(scans.some(([id])=>!id)&&(!q||/^\d{4}$/.test(q))?' Some earlier scans only saved the last digits.':'')
   resultBox.replaceChildren(...scans.map(([id,end,rack,time,found])=>{
-   const label=id||(end?'AT••••'+end:'Earlier scan')
+   const label=id||(q&&(!/^\d{4}$/.test(q))?(q.startsWith('AT')?q:'AT'+q):end?'Ends in '+end:'Full ID unavailable')
    return rackLine(label,found===true?'Found':found===false?'Missing':'Not listed',rack+' · '+scanClock.format(new Date(time)))
   }))
   $('scanPages').hidden=total<=40
