@@ -153,6 +153,7 @@ async function changeRack(target){
   const prior=r.prior?r.prior+' · '+(r.completed?'Searched':'Not Searched'):''
   if(r.shift_id!==shift)return
   blocked=false;d.active=target||null
+  if(target&&target!==old)rackAcceptedTone()
   clearRed()
   if(!target){stop();held=''}
   const note=[prior,target?target+' · In Progress':''].filter(Boolean).join(' → ')
@@ -187,6 +188,22 @@ function unlockSound(){
   const src=ctx.createBufferSource()
   src.buffer=ctx.createBuffer(1,1,ctx.sampleRate)
   src.connect(ctx.destination);src.start()
+ }catch{audioProblem()}
+}
+function rackAcceptedTone(){
+ const ctx=sound()
+ if(!ctx)return
+ try{
+  const t=ctx.currentTime,osc=ctx.createOscillator(),volume=ctx.createGain()
+  osc.type='sine'
+  osc.frequency.setValueAtTime(1560,t)
+  volume.gain.setValueAtTime(0,t)
+  volume.gain.linearRampToValueAtTime(.22,t+.006)
+  volume.gain.setValueAtTime(.22,t+.095)
+  volume.gain.linearRampToValueAtTime(0,t+.14)
+  osc.connect(volume);volume.connect(ctx.destination)
+  osc.onended=()=>{osc.disconnect();volume.disconnect()}
+  osc.start(t);osc.stop(t+.14)
  }catch{audioProblem()}
 }
 const rejectPulseMs=65, rejectGapMs=40
