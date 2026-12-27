@@ -1,4 +1,5 @@
 function clearShiftDraft(){
+ $('published').textContent=''
  resetScans();if(unlocked)refreshScans()
  job++;busy=false;$('files').disabled=false
  $('shiftMsg').textContent='New shift started. The tracking list, results and scans were cleared.'
@@ -8,6 +9,7 @@ function clearShiftDraft(){
 }
 let unlocked=false,busy=false,job=0
 function supervisorRoute(){
+ $('published').textContent=''
  resetScans()
  const open=location.hash==='#supervisor'
  $('super').hidden=!open;$('finder').hidden=open
@@ -42,6 +44,7 @@ function draft(){
  next:append?[...previous,...unique.filter(x=>!previous.has(x))]:unique}
 }
 function preview(){
+ if(busy)$('published').textContent=''
  const {unique,invalid,duplicates,append,next,removed}=draft()
  $('activeList').textContent='Current list'+' · '+ids.length+' tracking IDs · '+counts.found+' found'
  $('preview').textContent=unique.length+' unique · '+duplicates+' duplicates · '+invalid.length+' invalid'+(invalid.length?' — Check '+invalid.slice(0,3).join(', '):'')
@@ -50,17 +53,24 @@ function preview(){
  $('newShift').disabled=busy||!shift
  $('editList').disabled=$('method').disabled=busy
 }
-$('method').onchange=$('numbers').oninput=preview
+$('method').onchange=$('numbers').oninput=()=>{$('published').textContent='';preview()}
 $('editList').onclick=()=>{if(!$('numbers').value||confirm('Replace the draft with the current list?')){$('numbers').value=ids.join('\n');$('method').value='replace';preview()}}
 async function commitList(list,append=false){
  if(!unlocked||busy)return
  if(!append&&!confirm(`Update the list for everyone? ${draft().removed} IDs will be removed. ${list.length} IDs will remain. Found status for retained IDs and rack history will be kept.`))return
- const token=job
+ const token=job,submitted=$('numbers').value
  busy=true;$('files').disabled=true;preview();$('progress').textContent='Publishing…'
  try{
  const row=await api(append?'append':'replace',{passcode:adminKey,expected:editRevision,codes:list})
  updateCounts(row)
- if(token===job){location.hash='';message(row.total+' tracking IDs published.',true)}
+ if(token===job&&unlocked){
+  ids=list.slice();editRevision=row.revision
+  if($('numbers').value===submitted){
+   $('numbers').value='';$('files').value='';$('method').value='append'
+  }
+  $('progress').textContent=''
+  $('published').textContent='Published · '+row.total+' tracking IDs in the current list.'
+ }
  }catch(e){
  if(token===job){
   $('progress').textContent='Publish failed. Check your connection and retry.'
