@@ -1,4 +1,5 @@
 function clearShiftDraft(){
+ $('importSheet').close()
  $('published').textContent=''
  resetScans();if(unlocked)refreshScans()
  job++;busy=false;$('files').disabled=false
@@ -9,6 +10,8 @@ function clearShiftDraft(){
 }
 let unlocked=false,busy=false,job=0
 function supervisorRoute(){
+ $('importSheet').close();$('syncState').hidden=true
+ $('helpText').hidden=true;$('helpToggle').setAttribute('aria-expanded','false')
  $('published').textContent=''
  resetScans()
  const open=location.hash==='#supervisor'
@@ -46,14 +49,61 @@ function draft(){
 function preview(){
  if(busy)$('published').textContent=''
  const {unique,invalid,duplicates,append,next,removed}=draft()
- $('activeList').textContent='Current list'+' · '+ids.length+' tracking IDs · '+counts.found+' found'
- $('preview').textContent=unique.length+' unique · '+duplicates+' duplicates · '+invalid.length+' invalid'+(invalid.length?' — Check '+invalid.slice(0,3).join(', '):'')
- $('warning').textContent=append?(next.length-ids.length)+' new IDs. Existing results will be kept.':unique.length?`${next.length} IDs after update · ${removed} removed. Kept IDs retain Found status. Rack history stays.`:'Enter the complete list. IDs left out will be removed.'
+ $('allCount').textContent=counts.total.toLocaleString('en-US')
+ $('missingCount').textContent=(counts.total-counts.found).toLocaleString('en-US')
+ $('foundCount').textContent=counts.found.toLocaleString('en-US')
+ connectionBadge()
+ $('afterImport').textContent=next.length+' tracking IDs'
+ $('preview').classList.toggle('invalid',!!invalid.length)
+ $('preview').textContent=(append?(next.length-ids.length)+' new IDs':unique.length+' unique')+' · '+duplicates+' duplicates · '+invalid.length+' invalid'+(invalid.length?' — Check '+invalid.slice(0,3).join(', '):'')
+ $('warning').textContent=append?'':unique.length?`${next.length} IDs after update · ${removed} removed. Kept IDs retain Found status. Rack history stays.`:'Enter the complete list. IDs left out will be removed.'
  $('apply').disabled=busy||!unique.length||!!invalid.length||(append&&next.length===ids.length)
  $('newShift').disabled=busy||!shift
- $('editList').disabled=$('method').disabled=busy
+ $('editList').disabled=$('addIds').disabled=$('updateIds').disabled=$('closeSheet').disabled=busy
+ $('numbers').readOnly=busy
 }
-$('method').onchange=$('numbers').oninput=()=>{$('published').textContent='';preview()}
+function connectionBadge(){
+ $('syncState').hidden=!unlocked
+ $('syncState').textContent=online?'Live':'Offline'
+ $('syncState').classList.toggle('offline',!online)
+}
+window.addEventListener('offline',()=>{online=false;connectionBadge()})
+$('helpToggle').onclick=()=>{
+ $('helpText').hidden=!$('helpText').hidden
+ $('helpToggle').setAttribute('aria-expanded',String(!$('helpText').hidden))
+}
+const sheet=$('importSheet')
+function closeImport(){
+ if(busy)return
+ if($('numbers').value.trim()&&!confirm('Discard this unpublished draft?'))return
+ sheet.close()
+}
+sheet.oncancel=e=>{e.preventDefault();closeImport()}
+$('closeSheet').onclick=closeImport
+async function openImport(append){
+ if(!unlocked||busy||sheet.open)return
+ const token=job
+ $('method').value=append?'append':'replace'
+ $('sheetTitle').textContent=append?'Add Missing Items':'Update List'
+ $('sheetHint').textContent=append?'Existing IDs, found items and scans will stay.':'Enter the complete list. IDs you leave out will be removed.'
+ $('editList').hidden=append
+ $('progress').textContent=''
+ $('numbers').value='';$('files').value=''
+ $('published').textContent='';$('shiftMsg').textContent=''
+ sheet.showModal();sheet.scrollTop=0;preview()
+ if(editRevision!==counts.revision){
+  busy=true;$('files').disabled=true;preview()
+  try{
+   const row=await api('admin',{passcode:adminKey})
+   if(token!==job||!unlocked)return
+   ids=row.ids;editRevision=row.revision;updateCounts(row)
+  }catch{if(token===job)$('progress').textContent='Could not refresh the list. Reopen this window to retry.'}
+  finally{if(token===job){busy=false;$('files').disabled=false;preview()}}
+ }
+}
+$('addIds').onclick=()=>openImport(true)
+$('updateIds').onclick=()=>openImport(false)
+$('numbers').oninput=()=>{$('published').textContent='';preview()}
 $('editList').onclick=()=>{if(!$('numbers').value||confirm('Replace the draft with the current list?')){$('numbers').value=ids.join('\n');$('method').value='replace';preview()}}
 async function commitList(list,append=false){
  if(!unlocked||busy)return
@@ -69,6 +119,7 @@ async function commitList(list,append=false){
    $('numbers').value='';$('files').value='';$('method').value='append'
   }
   $('progress').textContent=''
+  sheet.close()
   $('published').textContent='Published · '+row.total+' tracking IDs in the current list.'
  }
  }catch(e){
@@ -159,7 +210,7 @@ $('files').onchange=async()=>{
 // Read-only list. Fetch only while open, discard on close or navigation.
 function initList(root,supervisor){
  const input=root.querySelector('input'),note=root.querySelector('.listNote'),box=root.querySelector('.items')
- const buttons=[...root.querySelectorAll('button')]
+ const buttons=[...root.querySelectorAll('.filters button')]
  let rows=[],filter=0,request=0,revision=-1
  function paint(){
   const q=input.value.trim().toUpperCase()
@@ -176,6 +227,7 @@ function initList(root,supervisor){
   if(rows.length&&!matches.length)box.textContent='No matching items.'
  }
  function choose(i){
+  if(supervisor)['all','missing','found'].forEach((key,n)=>$(key+'Card').setAttribute('aria-expanded',String(root.open&&i===n)))
   filter=i;buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
   if(revision>=0)paint()
  }
@@ -199,7 +251,17 @@ function initList(root,supervisor){
  }
  buttons.forEach((b,i)=>b.onclick=()=>choose(i))
  input.oninput=()=>{if(revision>=0)paint()}
- root.ontoggle=()=>root.open?refresh():clear()
+ root.ontoggle=()=>{
+  if(root.open){if(supervisor)showScans('');choose(filter);refresh()}
+  else clear()
+ }
+ if(supervisor)['all','missing','found'].forEach((key,i)=>{
+  $(key+'Card').onclick=()=>{
+   if(!unlocked)return
+   if(root.open&&filter===i){root.open=false;return}
+   showScans('');input.value='';root.open=true;choose(i)
+  }
+ })
  const close=()=>{root.open=false;clear()}
  window.addEventListener('hashchange',close)
  window.addEventListener('pagehide',close)
@@ -223,10 +285,10 @@ const scanQuery=$('scanQuery'),resultBox=$('scanResults')
 function resetScans(){
  showScans('')
  $('packageCount').textContent=$('bagCount').textContent='—'
- $('bagDone').textContent='Completed only'
  $('scanError').textContent=''
 }
 function showScans(kind,rack=''){
+ if(kind)$('adminList').open=false
  clearTimeout(scanWait);scanSeq++;reading=false
  scanKind=kind;bagScope=rack;offset=0;scanQuery.value=''
  $('scanView').hidden=!kind
@@ -241,7 +303,6 @@ function showScans(kind,rack=''){
 function drawBagStats(){
  if(!unlocked)return
  $('bagCount').textContent=searchedBagCount()
- $('bagDone').textContent='Completed only'
  if(scanKind!=='bags')return
  const q=scanQuery.value.toUpperCase().replace(/[^A-Z0-9]/g,'')
  const rows=racks.filter(r=>r.id.replace('-','').includes(q))
@@ -275,7 +336,7 @@ async function refreshScans(background=false){
   if(seq!==scanSeq||!unlocked)return
   if(data.shift_id!==shift){sync();return}
   $('scanError').textContent=''
-  $('packageCount').textContent=data.packages
+  $('packageCount').textContent=data.packages.toLocaleString('en-US')
   if(!items)return
   const {scans,total}=data
   $('scanNote').textContent=(total?total+' package / rack records · Last scan in Vienna time.':'No matching scans.')+' Older scans may need the full ID.'
@@ -299,7 +360,7 @@ scanQuery.oninput=()=>{
  if(scanKind==='bags')return drawBagStats()
  scanWait=setTimeout(()=>refreshScans(),220)
 }
-setInterval(()=>{if(unlocked&&!document.hidden)refreshScans(true)},6000)
+setInterval(()=>{if(unlocked&&!document.hidden){connectionBadge();refreshScans(true)}},6000)
 window.addEventListener('hashchange',supervisorRoute)
 supervisorRoute()
 window.addEventListener('online',connect)
