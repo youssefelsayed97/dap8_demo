@@ -135,7 +135,7 @@ function render(){
  for(const k of ['start','code','hid'])$(k).disabled=!counts.total||!shift
  $('entry').querySelector('button').disabled=!counts.total||!shift
  const b=current(),f=counts.found
- $('stats').innerHTML=['Total IDs','Found','Remaining','My Packages','Racks Searched'].map((l,i)=>'<div><small>'+l+'</small><b>'+[counts.total,f,counts.total-f,d.scanned.size,racks.filter(r=>r.state==='Searched').length][i]+'</b></div>').join('')
+ $('stats').innerHTML=['Total IDs','Found','Remaining','Scanned Packages','Bags Searched'].map((l,i)=>'<div><small>'+l+'</small><b>'+[counts.total,f,counts.total-f,d.scanned.size,racks.filter(r=>r.state==='Searched').length][i]+'</b></div>').join('')
  $('title').textContent=b?'Scan Packages':'Scan Rack'
  $('state').textContent=!counts.total?'Waiting':b?'In Progress':'Ready';$('state').className=b?'tag':'tag ok'
  $('bag').textContent=b?b.id+' · '+b.total+' scanned · Scan the next rack to finish this one.':'Scan the shelf QR or type a location such as A17-1C.'
