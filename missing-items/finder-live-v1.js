@@ -194,16 +194,17 @@ function rackAcceptedTone(){
  const ctx=sound()
  if(!ctx)return
  try{
-  const t=ctx.currentTime,osc=ctx.createOscillator(),volume=ctx.createGain()
-  osc.type='sine'
-  osc.frequency.setValueAtTime(1560,t)
-  volume.gain.setValueAtTime(0,t)
-  volume.gain.linearRampToValueAtTime(.22,t+.006)
-  volume.gain.setValueAtTime(.22,t+.095)
-  volume.gain.linearRampToValueAtTime(0,t+.14)
+  const t=ctx.currentTime,osc=ctx.createOscillator(),volume=ctx.createGain(),gain=volume.gain
+  osc.type='triangle'
+  osc.frequency.setValueAtTime(640,t)
+  osc.frequency.linearRampToValueAtTime(960,t+.16)
+  gain.setValueAtTime(0,t)
+  gain.linearRampToValueAtTime(.42,t+.012)
+  gain.setValueAtTime(.42,t+.28)
+  gain.exponentialRampToValueAtTime(.001,t+.46)
   osc.connect(volume);volume.connect(ctx.destination)
   osc.onended=()=>{osc.disconnect();volume.disconnect()}
-  osc.start(t);osc.stop(t+.14)
+  osc.start(t);osc.stop(t+.47)
  }catch{audioProblem()}
 }
 const rejectPulseMs=65, rejectGapMs=40

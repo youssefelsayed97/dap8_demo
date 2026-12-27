@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-Scan Test · DAP8</title>
+<style>
+*{box-sizing:border-box}body{max-width:680px;margin:auto;padding:16px;background:#eff4fa;color:#132946;font:15px/1.4 system-ui,sans-serif}
+header,.row,.legend{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+a{color:#174bb9;font-weight:650;text-decoration:none;padding:10px 0}
+h1{font-size:26px;margin:12px 0 4px;letter-spacing:-.7px}p{margin:0 0 14px;color:#49627e}
+section,details{margin:12px 0;background:white;border:1px solid #d6e0ed;border-radius:16px;padding:14px}
+button,input,textarea{font:inherit;border:1px solid #cad7e7;padding:10px;border-radius:10px;min-height:44px;background:white;color:inherit;min-width:0}
+button,summary{font-weight:680;cursor:pointer}button:disabled{opacity:.55}
+input{width:125px;flex:1;font-size:16px}textarea{width:100%;margin:12px 0 6px;font:16px monospace}
+.blue{color:white;background:#2159e8;border:none}#camera{width:100%;margin-top:10px}
+#view{position:relative;overflow:hidden;border-radius:12px;background:#102842;color:#fff;aspect-ratio:4/3;max-height:56vh;margin:12px auto;width:100%}
+video,canvas{display:block;width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+#prompt{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font-weight:650}
+#status{font-weight:650;overflow-wrap:anywhere;margin-top:8px}
+.legend{font-size:13px;font-weight:700;justify-content:space-around}
+.green{color:#006849}.red{color:#ab2232}.yellow{color:#835500}
+.legend span:before{content:'';display:inline-block;background:var(--dot);border-radius:4px;width:11px;height:11px;margin-right:5px}
+#pending:empty,[hidden]{display:none!important}
+#pending .row{background:#e2faee;padding:10px;margin-top:10px;border-radius:10px;overflow-wrap:anywhere}
+#pending button{background:#007654;color:white;border:0}
+#log{max-height:280px;overflow:auto}#log div{padding:9px 0;border-bottom:1px solid #e1eaf3;overflow-wrap:anywhere}
+summary{padding:5px 0}small{color:#526780}#metrics{margin-top:14px}
+</style>
+<header><a href="./missing-finder.html">‹ Single scan</a><a href="./qr-scan-test.html?v=2" target="_blank" rel="noopener">QR test sheet ↗</a></header>
+<h1>Multi-Scan Test</h1>
+<p>Practice only. Scans stay in this tab until reload. No team data is changed.</p>
+<section>
+<form class="row" id="rackForm"><input aria-label="Rack code" placeholder="A17-4A" id="rackInput" autocomplete="off" required><button>Open rack</button><button type="button" id="end" hidden>End</button></form>
+<div id="metrics" class="row"><b id="active">No rack</b><small id="total">0 scanned</small></div>
+<div id="view"><video id="video" playsinline muted></video><canvas id="boxes"></canvas><div id="prompt">Scan a rack or enter its code, then show several package labels.</div></div>
+<div class="legend"><span class="green" style="--dot:#00be78">Missing</span><span class="red" style="--dot:#fa4057">Not listed</span><span class="yellow" style="--dot:#f6bf21">Already found</span></div>
+<button id="camera" class="blue">Open camera</button>
+<div id="status" role="status">Ready · Use one bag at a time</div>
+<div id="pending"></div>
+</section>
+<details><summary id="historyTitle">Scan history · 0</summary><div id="log"></div></details>
+<details><summary id="listTitle">Test missing list</summary><small>One full AT number per line. Changes apply only to this test. Use sample IDs only.</small>
+<textarea rows="6" id="list" aria-label="Test missing IDs" spellcheck="false">AT2290222365
+AT2290229514
+AT2290226842
+AT2290224125
+AT2290227896
+AT9800011507</textarea>
+<button id="apply" class="blue">Update test list</button><p id="feedback" role="status"></p></details>
+<script src="./multi-scan.js?v=1"></script></html>
