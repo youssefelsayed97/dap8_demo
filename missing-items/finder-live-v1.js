@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-const empty=()=>({active:null,scanned:new Set()})
+const empty=()=>({active:null,scanned:new Set(),bags:new Set()})
 let d=empty(),finger=false,reader,session=0,pending='',audio
 const endpoint='https://umsfagilzqldwlzczswz.supabase.co',publicKey='sb_publishable_mYh67QTWUkeQyI2wmpKqRA_mYhBtqFW'
 let ids=[],counts={batch:0,revision:-1,total:0,found:0},online=false,checking=false,saving=false,adminKey='',editRevision=-1
@@ -12,8 +12,34 @@ async function api(op,args={}){
  return data
  }finally{clearTimeout(timer)}
 }
+function saveActivity(){
+ try{sessionStorage.setItem('mif.activity',JSON.stringify([shift,[...d.scanned],[...d.bags]]))}catch{}
+}
+function restoreActivity(key){
+ try{const [id,packages,bags]=JSON.parse(sessionStorage.getItem('mif.activity')||'[]')
+ if(id===key){d.scanned=new Set(packages);d.bags=new Set(bags)}}catch{}
+}
+function complete(){return counts.total>0&&counts.found===counts.total}
+function focusMode(on){
+ $('finder').classList.toggle('focus',on)
+ $('focusTop').hidden=!on;$('enterFocus').hidden=on||!stream
+ if(on)window.scrollTo(0,0)
+}
+$('leaveFocus').onclick=()=>focusMode(false)
+$('enterFocus').onclick=()=>focusMode(true)
+let lastUse=0
+function scannerActive(){
+ return !$('finder').hidden&&!document.hidden&&shift&&counts.total>counts.found&&(stream||Date.now()-lastUse<45000)
+}
+function signalActivity(){
+ const start=Date.now()-lastUse>=45000
+ lastUse=Date.now()
+ if(start&&scannerActive())sync()
+}
+setInterval(()=>{if(scannerActive())sync()},15000)
 function updateCounts(row){
  if(row.revision<counts.revision||row.shift_id<shift){if(row.racks)refreshPending=true;return}
+ const wasComplete=complete()
  const changed=counts.revision!==row.revision||!online
  const replaced=row.batch!==counts.batch
  counts={total:row.total,found:row.found,batch:row.batch,revision:row.revision};online=true
@@ -24,6 +50,8 @@ function updateCounts(row){
   if(!row.total)stop()
   message(row.total?'New list ready. Rack history kept.':'Waiting for supervisor to publish a list.')
  }
+ if(!wasComplete&&complete()&&!$('finder').hidden)window.scrollTo(0,0)
+ if(wasComplete&&!complete()&&row.total)message("More missing items · Continue searching.")
  if(row.racks)adoptBoard(row)
  else if(row.rack_version>rackVersion||changed)queueMicrotask(sync)
  if(row.racks&&!changed){render();if(unlocked)preview()}
@@ -35,7 +63,7 @@ function sync(){
  syncing=(async()=>{
   do{
    refreshPending=false
-   try{updateCounts(await rackRequest('rack_board'))}
+   try{updateCounts(await rackRequest('rack_board',null,scannerActive()?'active':undefined))}
    catch{online=false;render();break}
   }while(refreshPending)
  })().finally(()=>{syncing=null})
@@ -113,31 +141,60 @@ function drawPrevious(){
  zone.hidden=!entries.length
  $('previousRows').replaceChildren(...entries.map(m=>{
   const time=new Date(m.time).toLocaleString('en-GB',{timeZone:'Europe/Vienna',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})
-  return rackLine((unlocked?m.id:'AT••••'+m.suffix)+' · '+m.rack,racks.find(r=>r.id===m.rack)?.state||'Not Searched','Last scan · '+time)
+  const line=rackLine((unlocked?m.id:'AT••••'+m.suffix)+' · '+m.rack,racks.find(r=>r.id===m.rack)?.state||'Not Searched','Last scan · '+time)
+  const state=racks.find(r=>r.id===m.rack)?.state
+  if(state==='Recheck Required'){line.classList.add('urgentRow');line.lastChild.classList.add('urgent')}
+  if(unlocked&&state==='Searched'){
+   const btn=document.createElement('button');btn.className='askAgain';btn.textContent='Request Recheck';btn.onclick=()=>requestRecheck(m,btn);line.append(btn)
+  }
+  return line
  }))
 }
 function adoptBoard(row){
  if(row.shift_id<shift||row.rack_version<rackVersion||row.revision<counts.revision){refreshPending=true;return}
+ if(!shift)restoreActivity(row.shift_id)
  const changedShift=shift&&shift!==row.shift_id
  const old=d.active
  shift=row.shift_id;rackVersion=row.rack_version;racks=row.racks;previous=row.previous
  d.active=racks.find(r=>r.mine)?.id||null
  if(changedShift){
   clearMulti()
-  clearShiftDraft();d=empty();stop();pending='';$('hit').close();$('stage').classList.remove('matched')
+  clearShiftDraft();d=empty();lastUse=0;saveActivity();stop();pending='';$('hit').close();$('stage').classList.remove('matched')
   message('New shift started. Waiting for the new list.')
  }else if(old&&!d.active&&!checking)message('Rack released. Scan it again to continue.')
  if(old!==d.active){hideBag();clearMulti();held='';misses=0;blocked=false}
- drawPrevious();if(unlocked)drawBagStats()
+ drawPrevious();if(unlocked){drawBagStats();if(previous.length&&previous.some(m=>!supervisorAlerts.some(a=>a.rack===m.rack&&a.time===m.time)))refreshScans(true)}
 }
 function searchedBagCount(){return racks.filter(r=>r.state==='Searched').length}
 function render(){
- $('note').textContent='Package total is for this tab. Close your bag before leaving.'
+ $('note').textContent='My Activity is for this tab and shift. Close your bag before leaving.'
  $('connection').textContent=!online?(counts.revision<0?'Connecting to the shared list…':'Disconnected · Showing last known counts'):(counts.total?(counts.total-counts.found)+' missing · '+counts.found+' found':'0 missing · Waiting for supervisor')
  for(const k of ['start','code','hid'])$(k).disabled=!counts.total||!shift
  $('entry').querySelector('button').disabled=!counts.total||!shift
  const b=current(),f=counts.found
- $('stats').innerHTML=['Total IDs','Found','Remaining','Scanned Packages','Scanned Bags'].map((l,i)=>'<div><small>'+l+'</small><b>'+[counts.total,f,counts.total-f,d.scanned.size,searchedBagCount()][i]+'</b></div>').join('')
+ $('stats').innerHTML=['Total IDs','Found','Remaining'].map((l,i)=>'<div><small>'+l+'</small><b>'+[counts.total,f,counts.total-f][i]+'</b></div>').join('')
+ $('minePackages').textContent=d.scanned.size
+ $('mineBags').textContent=d.bags.size
+ const todo=racks.filter(r=>r.state==='Recheck Required')
+ $('focusAlert').hidden=!todo.length
+ $('focusAlert').textContent='Recheck required · '+todo.map(r=>r.id).join(', ')
+ $('focusRack').textContent=b?b.id:'Scan a rack'
+ $('focusTotal').textContent=b?b.total+' scanned':'Open a bag first'
+ $('focusLeft').textContent=(counts.total-f)+' remaining'
+ $('doneBanner').hidden=!complete()
+ $('doneCount').textContent=f+' / '+counts.total+' packages found'
+ if(complete()){
+  if(reader||stream)stop()
+  $('hit').close();pending='';clearMulti();$('stage').classList.remove('matched')
+  for(const k of ['start','code','hid'])$(k).disabled=true
+  $('entry').querySelector('button').disabled=true
+  $('state').textContent='Complete'
+  $('title').textContent='Search complete'
+  $('bag').textContent=b?'Close your open bag · '+b.id:'Waiting for new items.'
+  $('actions').hidden=!b;$('closeRack').textContent=b?.id||''
+  message('All missing items found. You can stop searching.',true)
+  return
+ }
  $('title').textContent=b?'Scan Packages':'Scan Rack'
  $('state').textContent=!counts.total?'Waiting':b?'In Progress':'Ready';$('state').className=b?'tag':'tag ok'
  $('bag').textContent=b?b.id+' · '+b.total+' scanned · Scan the next rack to finish this one.':'Scan the shelf QR or type a location such as A17-1C.'
@@ -171,6 +228,7 @@ function showBag(id,state,title,hint){
 }
 async function changeRack(target){
  if(multiBusy||checking||saving||!shift||$('hit').open)return
+ if(target&&complete())return
  if(target&&target===d.active&&current()){blocked=false;showBag(target,'open','Bag open','Continue scanning packages');return message(target+' · Continue scanning packages.')}
  if(multiPending.size){
   showBag(target||d.active,'review','Review matches','Check the packages below first')
@@ -187,6 +245,7 @@ async function changeRack(target){
   rackVersion=Math.max(rackVersion,r.rack_version)
   const prior=r.prior?r.prior+' · '+(r.completed?'Searched':'Not Searched'):''
   if(r.shift_id!==shift)return
+  if(r.completed&&r.prior){d.bags.add(r.prior);saveActivity()}
   clearMulti();blocked=false;d.active=target||null
   if(target&&target!==old)rackAcceptedTone()
   clearRed()
@@ -339,6 +398,8 @@ function showTracking(id,state){
 async function scan(raw,fromCamera=false){
 if(multiBusy||checking||saving)return message('Checking another package. Scan again in a moment.')
 if($('hit').open)return
+if(complete())return
+signalActivity()
 if(!counts.total)return message('Waiting for supervisor to publish a list.')
 clearRed()
 let id=raw.trim().toUpperCase(),b=current();$('code').value=''
@@ -368,9 +429,10 @@ try{
  digest=await lookupToken(id)
  status=await rackRequest('rack_scan',b.id,digest,id)
  if(originalShift!==shift)return
- d.scanned.add(digest)
+ d.scanned.add(digest);saveActivity()
  if(current()?.id===b.id)current().total=status.rack_total
  updateCounts(status)
+ if(complete())return
  if(before!==counts.batch||d.active!==(b?.id||null)||status.batch!==counts.batch||status.revision<counts.revision){held='';return message('List changed. Please rescan.')}
  }catch(e){held='';sync();return message(e.message==='Scan rack again'||e.message==='Shift changed'?'Scan rack again before continuing.':'No result. Check connection and rescan.')}
 finally{checking=false;$('finish').disabled=false;render()}
@@ -403,7 +465,7 @@ $('entry').onsubmit=e=>{e.preventDefault();if(audio?.state!=='running')unlockSou
 $('code').onkeydown=e=>{if(e.key==='Tab'&&finger&&e.target.value){e.preventDefault();scan(e.target.value)}}
 let loop,stream,held='',misses=0,missingSince=0
 let retryAt=0,stalledSince=0,lastVideoTime=-1,restarts=0
-function stop(keepPreview=false){$('bagPrompt').hidden=true;hideBag();multiFrame=[];pen.clearRect(0,0,boxes.width,boxes.height);cameraTools.stop();wideDisabled=false;releaseWide();clearRed();$('retry').hidden=true;retryAt=stalledSince=0;lastVideoTime=-1;$('live').hidden=true;session++;clearTimeout(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;reader=null;held='';misses=0;missingSince=0;if(keepPreview===true){$('vid').hidden=false;$('live').hidden=false;$('live').textContent='Restarting camera…';$('retry').hidden=false;return}$('vid').hidden=true;$('cameraText').textContent='Open camera';$('start').querySelector('svg').hidden=false}
+function stop(keepPreview=false){$('bagPrompt').hidden=true;hideBag();multiFrame=[];pen.clearRect(0,0,boxes.width,boxes.height);cameraTools.stop();wideDisabled=false;releaseWide();clearRed();$('retry').hidden=true;retryAt=stalledSince=0;lastVideoTime=-1;$('live').hidden=true;session++;clearTimeout(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;focusMode(false);$('vid').srcObject=null;reader=null;held='';misses=0;missingSince=0;if(keepPreview===true){$('vid').hidden=false;$('live').hidden=false;$('live').textContent='Restarting camera…';$('retry').hidden=false;return}$('vid').hidden=true;$('cameraText').textContent='Open camera';$('start').querySelector('svg').hidden=false}
 function mode(v){stop();finger=v;multiControls();$('stage').hidden=v;$('cam').className=v?'':'on';$('hid').className=v?'on':'';$('code').value='';message(v?'Pair as a keyboard. Focus the field and scan with Enter or Tab.':'Use the camera or enter a code below.');if(v)$('code').focus()}
 $('cam').onclick=()=>mode(false);$('hid').onclick=()=>{unlockSound();mode(true)}
 const video=$('vid'),frames=[document.createElement('canvas'),document.createElement('canvas')]
@@ -576,10 +638,10 @@ async function recordGroup(ids,rack){
   if(shift!==originalShift||d.active!==rack||counts.batch!==batch)return
   const r=await api('rack_multi',{expected:shift,token:String(batch),codes:[operator,rack,...digests.map((v,i)=>v+':'+ids[i].slice(2).slice(-4)+':'+ids[i])]})
   if(shift!==originalShift||d.active!==rack||r.shift_id!==shift)return
-  digests.forEach(v=>d.scanned.add(v))
+  digests.forEach(v=>d.scanned.add(v));saveActivity()
   if(current())current().total=r.rack_total
   updateCounts(r);render()
-  if(r.revision!==counts.revision||r.batch!==batch)return
+  if(complete()||r.revision!==counts.revision||r.batch!==batch)return
   let hit=false,miss=false
   ids.forEach((id,i)=>{
    const state=r.results[i],old=multiCache.get(id)?.state
@@ -727,7 +789,7 @@ $('start').onclick=async()=>{
   warmReader()
   let media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1600},height:{ideal:900}},audio:false})
   if(s!==session){media.getTracks().forEach(t=>t.stop());return}
-  stream=media;$('retry').hidden=false;video.hidden=false;video.srcObject=media;video.muted=true
+  stream=media;focusMode(true);signalActivity();$('retry').hidden=false;video.hidden=false;video.srcObject=media;video.muted=true
   media.getVideoTracks()[0].onended=()=>{if(s!==session)return
    if(!document.hidden&&!restarts){restarts++;restartCamera(true)}
    else{stop();message('Camera disconnected. Tap Open camera to reconnect.')}

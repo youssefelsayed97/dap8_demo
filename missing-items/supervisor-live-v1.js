@@ -1,4 +1,16 @@
+async function requestRecheck(m,btn){
+ if(!unlocked||busy||btn.disabled)return
+ const nonce=job
+ btn.disabled=true
+ try{
+  const result=await api('scan_history',{passcode:adminKey,expected:shift,codes:['recheck',m.rack,m.id]})
+  if(nonce!==job||!unlocked)return
+  $('requestState').textContent='Recheck requested · '+m.rack
+  updateCounts(result);await sync();refreshScans()
+ }catch{if(nonce===job){$('requestState').textContent='Unable to request recheck. Refreshing bag status.';sync();btn.disabled=false}}
+}
 function clearShiftDraft(){
+ $('requestState').textContent=''
  $('importSheet').close()
  $('published').textContent=''
  supervisorAlerts=[];resetScans();if(unlocked)refreshScans()
@@ -11,6 +23,8 @@ function clearShiftDraft(){
 let supervisorAlerts=[]
 let unlocked=false,busy=false,job=0
 function supervisorRoute(){
+ $('requestState').textContent=''
+ for(const k of ['activeScanners','workingBags','rate'])$(k).textContent='—'
  $('importSheet').close();$('syncState').hidden=true
  $('helpText').hidden=true;$('helpToggle').setAttribute('aria-expanded','false')
  $('published').textContent=''
@@ -50,6 +64,10 @@ function draft(){
 function preview(){
  if(busy)$('published').textContent=''
  const {unique,invalid,duplicates,append,next,removed}=draft()
+ const pct=counts.total?Math.floor(100*counts.found/counts.total):0
+ $('progressBar').max=counts.total||1;$('progressBar').value=counts.found
+ $('percent').textContent=pct+'%'
+ $('progressLine').textContent=complete()?'All Missing Items Found! · '+counts.found+' / '+counts.total:counts.total?counts.found+' / '+counts.total+' found · '+(counts.total-counts.found)+' remaining':'Waiting for a list'
  $('allCount').textContent=counts.total.toLocaleString('en-US')
  $('missingCount').textContent=(counts.total-counts.found).toLocaleString('en-US')
  $('foundCount').textContent=counts.found.toLocaleString('en-US')
@@ -340,6 +358,9 @@ async function refreshScans(background=false){
   $('scanError').textContent=''
   supervisorAlerts=data.admin_previous||[]
   drawPrevious()
+  $('activeScanners').textContent=data.active_scanners??'—'
+  $('workingBags').textContent=data.working??'—'
+  $('rate').textContent=data.scan_rate??'—'
   $('packageCount').textContent=data.packages.toLocaleString('en-US')
   if(!items)return
   const {scans,total}=data
