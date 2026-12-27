@@ -98,7 +98,7 @@ const shelvesReady=(async()=>{
  }catch{$('mapNote').hidden=false}
 })()
 const current=()=>racks.find(r=>r.id===d.active&&r.mine)
-const rackRequest=(op,target,token,ending)=>api(op,{codes:ending?[operator,target,ending]:target?[operator,target]:[operator],expected:shift,token})
+const rackRequest=(op,target,token,trackingId)=>api(op,{codes:trackingId?[operator,target,trackingId.slice(2).slice(-4),trackingId]:target?[operator,target]:[operator],expected:shift,token})
 function message(t,good=false){$('msg').textContent=t;$('msg').className=good?'good':''}
 function rackLine(name,state,detail){
  const row=document.createElement('div'),label=document.createElement('div'),title=document.createElement('b'),info=document.createElement('small'),badge=document.createElement('span')
@@ -366,7 +366,7 @@ let status
 try{
  message('Checking '+id+'…')
  digest=await lookupToken(id)
- status=await rackRequest('rack_scan',b.id,digest,id.slice(2).slice(-4))
+ status=await rackRequest('rack_scan',b.id,digest,id)
  if(originalShift!==shift)return
  d.scanned.add(digest)
  if(current()?.id===b.id)current().total=status.rack_total
@@ -574,7 +574,7 @@ async function recordGroup(ids,rack){
  try{
   const digests=await Promise.all(ids.map(lookupToken))
   if(shift!==originalShift||d.active!==rack||counts.batch!==batch)return
-  const r=await api('rack_multi',{expected:shift,token:String(batch),codes:[operator,rack,...digests.map((v,i)=>v+':'+ids[i].slice(2).slice(-4))]})
+  const r=await api('rack_multi',{expected:shift,token:String(batch),codes:[operator,rack,...digests.map((v,i)=>v+':'+ids[i].slice(2).slice(-4)+':'+ids[i])]})
   if(shift!==originalShift||d.active!==rack||r.shift_id!==shift)return
   digests.forEach(v=>d.scanned.add(v))
   if(current())current().total=r.rack_total

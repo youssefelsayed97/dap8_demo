@@ -343,9 +343,9 @@ async function refreshScans(background=false){
   $('packageCount').textContent=data.packages.toLocaleString('en-US')
   if(!items)return
   const {scans,total}=data
-  $('scanNote').textContent=(total?total+' package / rack records · Last scan in Vienna time.':'No matching scans.')+(scans.some(([id])=>!id)&&(!q||/^\d{4}$/.test(q))?' Some earlier scans only saved the last digits.':'')
+  $('scanNote').textContent=(total?total+' package / rack records · Last scan in Vienna time.':'No matching scans.')
   resultBox.replaceChildren(...scans.map(([id,end,rack,time,found])=>{
-   const label=id||(q&&(!/^\d{4}$/.test(q))?(q.startsWith('AT')?q:'AT'+q):end?'Ends in '+end:'Full ID unavailable')
+   const label=id||(q&&!/^\d{4}$/.test(q)?(q.startsWith('AT')?q:'AT'+q):'Full ID unavailable')
    return rackLine(label,found===true?'Found':found===false?'Missing':'Not listed',rack+' · '+scanClock.format(new Date(time)))
   }))
   $('scanPages').hidden=total<=40
