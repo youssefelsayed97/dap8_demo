@@ -129,13 +129,14 @@ function adoptBoard(row){
  if(old!==d.active){hideBag();clearMulti();held='';misses=0;blocked=false}
  drawPrevious();if(unlocked)drawBagStats()
 }
+function searchedBagCount(){return racks.filter(r=>r.state==='Searched').length}
 function render(){
  $('note').textContent='Package total is for this tab. Close your bag before leaving.'
  $('connection').textContent=!online?(counts.revision<0?'Connecting to the shared list…':'Disconnected · Showing last known counts'):(counts.total?(counts.total-counts.found)+' missing · '+counts.found+' found':'0 missing · Waiting for supervisor')
  for(const k of ['start','code','hid'])$(k).disabled=!counts.total||!shift
  $('entry').querySelector('button').disabled=!counts.total||!shift
  const b=current(),f=counts.found
- $('stats').innerHTML=['Total IDs','Found','Remaining','Scanned Packages','Bags Searched'].map((l,i)=>'<div><small>'+l+'</small><b>'+[counts.total,f,counts.total-f,d.scanned.size,racks.filter(r=>r.state==='Searched').length][i]+'</b></div>').join('')
+ $('stats').innerHTML=['Total IDs','Found','Remaining','Scanned Packages','Scanned Bags'].map((l,i)=>'<div><small>'+l+'</small><b>'+[counts.total,f,counts.total-f,d.scanned.size,searchedBagCount()][i]+'</b></div>').join('')
  $('title').textContent=b?'Scan Packages':'Scan Rack'
  $('state').textContent=!counts.total?'Waiting':b?'In Progress':'Ready';$('state').className=b?'tag':'tag ok'
  $('bag').textContent=b?b.id+' · '+b.total+' scanned · Scan the next rack to finish this one.':'Scan the shelf QR or type a location such as A17-1C.'

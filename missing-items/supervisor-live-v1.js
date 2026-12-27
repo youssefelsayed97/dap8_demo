@@ -213,7 +213,7 @@ const scanQuery=$('scanQuery'),resultBox=$('scanResults')
 function resetScans(){
  showScans('')
  $('packageCount').textContent=$('bagCount').textContent='—'
- $('bagDone').textContent='By rack'
+ $('bagDone').textContent='Completed only'
  $('scanError').textContent=''
 }
 function showScans(kind,rack=''){
@@ -222,7 +222,7 @@ function showScans(kind,rack=''){
  $('scanView').hidden=!kind
  for(const key of ['packages','bags'])$(key+'Card').setAttribute('aria-expanded',String(kind===key))
  $('scanPages').hidden=true;resultBox.replaceChildren();$('scanNote').textContent=''
- $('scanTitle').textContent=rack?'Packages · '+rack:kind==='bags'?'Bag history':'Package history'
+ $('scanTitle').textContent=rack?'Packages · '+rack:kind==='bags'?'Bag history · All statuses':'Package history'
  scanQuery.placeholder=kind==='bags'?'Search rack · A17-1C':'Full tracking ID or last 4 digits'
  $('closeScans').textContent=rack?'Back to bags':'Close'
  if(kind==='bags')drawBagStats()
@@ -230,8 +230,8 @@ function showScans(kind,rack=''){
 }
 function drawBagStats(){
  if(!unlocked)return
- $('bagCount').textContent=racks.length
- $('bagDone').textContent=racks.filter(r=>r.state==='Searched').length+' searched'
+ $('bagCount').textContent=searchedBagCount()
+ $('bagDone').textContent='Completed only'
  if(scanKind!=='bags')return
  const q=scanQuery.value.toUpperCase().replace(/[^A-Z0-9]/g,'')
  const rows=racks.filter(r=>r.id.replace('-','').includes(q))
