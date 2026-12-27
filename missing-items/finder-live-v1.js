@@ -18,7 +18,7 @@ function updateCounts(row){
  const replaced=row.batch!==counts.batch
  counts={total:row.total,found:row.found,batch:row.batch,revision:row.revision};online=true
  if(replaced){
-  clearMulti()
+  hideBag();clearMulti()
   clearRed();held='';pending='';$('hit').close();$('stage').classList.remove('matched')
   $('code').value=''
   if(!row.total)stop()
@@ -126,7 +126,7 @@ function adoptBoard(row){
   clearShiftDraft();d=empty();stop();pending='';$('hit').close();$('stage').classList.remove('matched')
   message('New shift started. Waiting for the new list.')
  }else if(old&&!d.active&&!checking)message('Rack released. Scan it again to continue.')
- if(old!==d.active){clearMulti();held='';misses=0;blocked=false}
+ if(old!==d.active){hideBag();clearMulti();held='';misses=0;blocked=false}
  drawPrevious();if(unlocked)drawBagStats()
 }
 function render(){
@@ -142,14 +142,41 @@ function render(){
  $('actions').hidden=!b
  $('code').placeholder=b?'AT number or next rack':'Rack location or QR'
 }
+let bagTimer
+function hideBag(){
+ clearTimeout(bagTimer)
+ $('bagNotice').hidden=true
+}
+function bagVisible(id){
+ const box=$('bagNotice')
+ if(box.hidden)return
+ if($('bagCode').textContent!==id)return hideBag()
+ clearTimeout(bagTimer)
+ bagTimer=setTimeout(hideBag,650)
+}
+function showBag(id,state,title,hint){
+ if(!id||!stream||finger)return
+ const box=$('bagNotice')
+ box.dataset.state=state
+ $('bagCode').textContent=id
+ $('bagState').textContent=title
+ $('bagHint').textContent=hint
+ box.hidden=false
+ bagVisible(id)
+}
 async function changeRack(target){
  if(multiBusy||checking||saving||!shift||$('hit').open)return
- if(target&&target===d.active&&current()){blocked=false;return message(target+' · Continue scanning packages.')}
- if(multiPending.size)return message('Review the matches below before closing the bag.')
+ if(target&&target===d.active&&current()){blocked=false;showBag(target,'open','Bag open','Continue scanning packages');return message(target+' · Continue scanning packages.')}
+ if(multiPending.size){
+  showBag(target,'review','Review matches','Check the packages below first')
+  return message('Review the matches below before closing the bag.')
+ }
  const old=d.active
  if(!target&&!old)return
  checking=true;$('finish').disabled=true
  const id=target||old
+ const cameraSession=session
+ showBag(target,'checking','Checking bag…','Please wait')
  try{
   const r=await rackRequest(target?'rack_open':'rack_end',id)
   rackVersion=Math.max(rackVersion,r.rack_version)
@@ -157,6 +184,7 @@ async function changeRack(target){
   if(r.shift_id!==shift)return
   clearMulti();blocked=false;d.active=target||null
   if(target&&target!==old)rackAcceptedTone()
+  if(cameraSession===session)showBag(target,'open','Bag open','Start scanning packages')
   clearRed()
   if(!target){stop();held=''}
   const note=[prior,target?target+' · In Progress':''].filter(Boolean).join(' → ')
@@ -164,9 +192,14 @@ async function changeRack(target){
   if(stream)$('live').textContent=target+' · Scan packages'
   await sync()
  }catch(e){
-  held=''
+  held=target||''
   blocked=true
   const reason=['Already searched','In progress on another device','Shift changed','Scan rack again'].includes(e.message)?e.message:'Could not verify rack. Check connection.'
+  if(cameraSession===session&&target){
+   if(reason==='Already searched')showBag(id,'done','Already searched','Move to the next bag')
+   else if(reason==='In progress on another device')showBag(id,'busy','In progress','Another associate is searching this bag')
+   else showBag(id,'error','Bag not opened',reason)
+  }
   message(id+' · '+reason+(old&&target?' · Check the active rack before scanning.':''))
   if(stream)$('live').textContent=reason
   await sync()
@@ -305,6 +338,7 @@ if(!matches.length){
  if(!rack)return message('Unknown code. Scan the shelf QR or enter the rack location.')
  return changeRack(rack)
 }
+hideBag()
 if(matches.length!==1)return message('Show one tracking code at a time.')
 if(!b||blocked){
  if(stream)$('live').textContent='Scan the rack first'
@@ -357,7 +391,7 @@ $('entry').onsubmit=e=>{e.preventDefault();if(audio?.state!=='running')unlockSou
 $('code').onkeydown=e=>{if(e.key==='Tab'&&finger&&e.target.value){e.preventDefault();scan(e.target.value)}}
 let loop,stream,held='',misses=0,missingSince=0
 let retryAt=0,stalledSince=0,lastVideoTime=-1,restarts=0
-function stop(keepPreview=false){multiFrame=[];pen.clearRect(0,0,boxes.width,boxes.height);cameraTools.stop();wideDisabled=false;releaseWide();clearRed();$('retry').hidden=true;retryAt=stalledSince=0;lastVideoTime=-1;$('live').hidden=true;session++;clearTimeout(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;reader=null;held='';misses=0;missingSince=0;if(keepPreview===true){$('vid').hidden=false;$('live').hidden=false;$('live').textContent='Restarting camera…';$('retry').hidden=false;return}$('vid').hidden=true;$('cameraText').textContent='Open camera';$('start').querySelector('svg').hidden=false}
+function stop(keepPreview=false){hideBag();multiFrame=[];pen.clearRect(0,0,boxes.width,boxes.height);cameraTools.stop();wideDisabled=false;releaseWide();clearRed();$('retry').hidden=true;retryAt=stalledSince=0;lastVideoTime=-1;$('live').hidden=true;session++;clearTimeout(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;reader=null;held='';misses=0;missingSince=0;if(keepPreview===true){$('vid').hidden=false;$('live').hidden=false;$('live').textContent='Restarting camera…';$('retry').hidden=false;return}$('vid').hidden=true;$('cameraText').textContent='Open camera';$('start').querySelector('svg').hidden=false}
 function mode(v){stop();finger=v;multiControls();$('stage').hidden=v;$('cam').className=v?'':'on';$('hid').className=v?'on':'';$('code').value='';message(v?'Pair as a keyboard. Focus the field and scan with Enter or Tab.':'Use the camera or enter a code below.');if(v)$('code').focus()}
 $('cam').onclick=()=>mode(false);$('hid').onclick=()=>{unlockSound();mode(true)}
 const video=$('vid'),frames=[document.createElement('canvas'),document.createElement('canvas')]
@@ -484,6 +518,7 @@ function multiControls(){
  $('multiBar').hidden=finger
 }
 function switchMulti(value){
+ hideBag()
  multi=value;multiEpoch++;held='';misses=0;multiFrame=[]
  pen.clearRect(0,0,boxes.width,boxes.height)
  clearRed();releaseWide();wideDisabled=false;multiControls()
@@ -559,14 +594,20 @@ async function groupFrame(hits){
   else if(codes.length===1){ids.add(codes[0]);multiFrame.push({...hit,id:codes[0]})}
  }
  const rack=[...locations][0],live=$('live')
- if(!rack)held=''
+ if(ids.size||locations.size>1)hideBag()
+ else if(rack)bagVisible(rack)
+ if(!rack){
+  if(!misses)missingSince=performance.now()
+  if(++misses>=3&&performance.now()-missingSince>210)held=''
+ }else misses=0
  if(locations.size>1||(rack&&rack!==d.active&&ids.size)){
   multiFrame=[];drawMulti();live.textContent='Show one rack by itself first';return
  }
  if(rack&&held!==rack&&!multiBusy&&!saving){
   held=rack
-  if(rack!==d.active&&multiPending.size){live.textContent='Review the matches below before switching bags';held='';return}
+  if(rack!==d.active&&multiPending.size){showBag(rack,'review','Review matches','Check the packages below first');live.textContent='Review the matches below before switching bags';held='';return}
   if(rack!==d.active||blocked){await changeRack(rack);return}
+  if(!ids.size)showBag(rack,'open','Bag open','Continue scanning packages')
  }
  if(!current()||blocked){
   multiFrame=[];drawMulti();if(!rack)live.textContent='Scan one rack first';return
@@ -622,7 +663,7 @@ async function poll(s){
    await groupFrame(result);return
   }
   let v=result===null?pickLabel([legacyFrame()]):pickLabel(result)
-  if(v===null){if(cameraRed)clearRed();$('live').textContent='Show one rack or package at a time';held='';return}
+  if(v===null){hideBag();if(cameraRed)clearRed();$('live').textContent='Show one rack or package at a time';held='';return}
   // Keep the current label through brief gaps to prevent duplicate scans.
   if(!v){
    if(!misses)missingSince=performance.now()
@@ -637,6 +678,7 @@ async function poll(s){
    return
   }
   misses=0;missingSince=0
+  bagVisible(v)
   if(v===held)return
   held=v
   await scan(v,true)
