@@ -130,7 +130,7 @@ function adoptBoard(row){
  drawPrevious();if(unlocked)drawBagStats()
 }
 function render(){
- $('note').textContent='Package total is for this tab. End your search before leaving.'
+ $('note').textContent='Package total is for this tab. Close your bag before leaving.'
  $('connection').textContent=!online?(counts.revision<0?'Connecting to the shared list…':'Disconnected · Showing last known counts'):(counts.total?(counts.total-counts.found)+' missing · '+counts.found+' found':'0 missing · Waiting for supervisor')
  for(const k of ['start','code','hid'])$(k).disabled=!counts.total||!shift
  $('entry').querySelector('button').disabled=!counts.total||!shift
@@ -140,9 +140,11 @@ function render(){
  $('state').textContent=!counts.total?'Waiting':b?'In Progress':'Ready';$('state').className=b?'tag':'tag ok'
  $('bag').textContent=b?b.id+' · '+b.total+' scanned · Scan the next rack to finish this one.':'Scan the shelf QR or type a location such as A17-1C.'
  $('actions').hidden=!b
+ $('closeRack').textContent=b?.id||''
+ $('bagPrompt').hidden=!!b||!stream||finger
  $('code').placeholder=b?'AT number or next rack':'Rack location or QR'
 }
-let bagTimer
+let bagTimer,bagUntil=0
 function hideBag(){
  clearTimeout(bagTimer)
  $('bagNotice').hidden=true
@@ -152,11 +154,12 @@ function bagVisible(id){
  if(box.hidden)return
  if($('bagCode').textContent!==id)return hideBag()
  clearTimeout(bagTimer)
- bagTimer=setTimeout(hideBag,650)
+ bagTimer=setTimeout(hideBag,Math.max(d.active||!['closed','empty'].includes(box.dataset.state)?650:0,bagUntil-performance.now()))
 }
 function showBag(id,state,title,hint){
  if(!id||!stream||finger)return
  const box=$('bagNotice')
+ bagUntil=performance.now()+(['switch','closed','empty'].includes(state)?2100:650)
  box.dataset.state=state
  $('bagCode').textContent=id
  $('bagState').textContent=title
@@ -168,7 +171,7 @@ async function changeRack(target){
  if(multiBusy||checking||saving||!shift||$('hit').open)return
  if(target&&target===d.active&&current()){blocked=false;showBag(target,'open','Bag open','Continue scanning packages');return message(target+' · Continue scanning packages.')}
  if(multiPending.size){
-  showBag(target,'review','Review matches','Check the packages below first')
+  showBag(target||d.active,'review','Review matches','Check the packages below first')
   return message('Review the matches below before closing the bag.')
  }
  const old=d.active
@@ -176,7 +179,7 @@ async function changeRack(target){
  checking=true;$('finish').disabled=true
  const id=target||old
  const cameraSession=session
- showBag(target,'checking','Checking bag…','Please wait')
+ showBag(id,'checking',target?'Checking bag…':'Closing bag…','Please wait')
  try{
   const r=await rackRequest(target?'rack_open':'rack_end',id)
   rackVersion=Math.max(rackVersion,r.rack_version)
@@ -184,21 +187,28 @@ async function changeRack(target){
   if(r.shift_id!==shift)return
   clearMulti();blocked=false;d.active=target||null
   if(target&&target!==old)rackAcceptedTone()
-  if(cameraSession===session)showBag(target,'open','Bag open','Start scanning packages')
   clearRed()
-  if(!target){stop();held=''}
+  if(cameraSession===session){
+   if(!target){
+    held=id;misses=0
+    showBag(id,r.completed?'closed':'empty','Bag closed',r.completed?'Marked as searched':'No packages scanned · Not searched')
+   }else if(r.prior&&r.prior!==target){
+    showBag(target,r.completed?'switch':'empty','New bag open',r.prior+' closed · '+(r.completed?'Searched':'Not searched'))
+   }else showBag(target,'open','Bag open','Start scanning packages')
+  }
   const note=[prior,target?target+' · In Progress':''].filter(Boolean).join(' → ')
   message(note,true)
-  if(stream)$('live').textContent=target+' · Scan packages'
+  if(stream)$('live').textContent=target?target+' · Scan packages':'Scan the next bag'
   await sync()
  }catch(e){
   held=target||''
   blocked=true
   const reason=['Already searched','In progress on another device','Shift changed','Scan rack again'].includes(e.message)?e.message:'Could not verify rack. Check connection.'
-  if(cameraSession===session&&target){
-   if(reason==='Already searched')showBag(id,'done','Already searched','Move to the next bag')
-   else if(reason==='In progress on another device')showBag(id,'busy','In progress','Another associate is searching this bag')
-   else showBag(id,'error','Bag not opened',reason)
+  if(cameraSession===session){
+   const stillOpen=old?' · '+old+' still open':''
+   if(reason==='Already searched')showBag(id,'done','Already searched',old?old+' still open · Rescan it to continue':'Move to the next bag')
+   else if(reason==='In progress on another device')showBag(id,'busy','In progress','Another associate is searching this bag'+stillOpen)
+   else showBag(id,'error',target?'Bag not opened':'Check bag status',reason)
   }
   message(id+' · '+reason+(old&&target?' · Check the active rack before scanning.':''))
   if(stream)$('live').textContent=reason
@@ -391,7 +401,7 @@ $('entry').onsubmit=e=>{e.preventDefault();if(audio?.state!=='running')unlockSou
 $('code').onkeydown=e=>{if(e.key==='Tab'&&finger&&e.target.value){e.preventDefault();scan(e.target.value)}}
 let loop,stream,held='',misses=0,missingSince=0
 let retryAt=0,stalledSince=0,lastVideoTime=-1,restarts=0
-function stop(keepPreview=false){hideBag();multiFrame=[];pen.clearRect(0,0,boxes.width,boxes.height);cameraTools.stop();wideDisabled=false;releaseWide();clearRed();$('retry').hidden=true;retryAt=stalledSince=0;lastVideoTime=-1;$('live').hidden=true;session++;clearTimeout(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;reader=null;held='';misses=0;missingSince=0;if(keepPreview===true){$('vid').hidden=false;$('live').hidden=false;$('live').textContent='Restarting camera…';$('retry').hidden=false;return}$('vid').hidden=true;$('cameraText').textContent='Open camera';$('start').querySelector('svg').hidden=false}
+function stop(keepPreview=false){$('bagPrompt').hidden=true;hideBag();multiFrame=[];pen.clearRect(0,0,boxes.width,boxes.height);cameraTools.stop();wideDisabled=false;releaseWide();clearRed();$('retry').hidden=true;retryAt=stalledSince=0;lastVideoTime=-1;$('live').hidden=true;session++;clearTimeout(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;reader=null;held='';misses=0;missingSince=0;if(keepPreview===true){$('vid').hidden=false;$('live').hidden=false;$('live').textContent='Restarting camera…';$('retry').hidden=false;return}$('vid').hidden=true;$('cameraText').textContent='Open camera';$('start').querySelector('svg').hidden=false}
 function mode(v){stop();finger=v;multiControls();$('stage').hidden=v;$('cam').className=v?'':'on';$('hid').className=v?'on':'';$('code').value='';message(v?'Pair as a keyboard. Focus the field and scan with Enter or Tab.':'Use the camera or enter a code below.');if(v)$('code').focus()}
 $('cam').onclick=()=>mode(false);$('hid').onclick=()=>{unlockSound();mode(true)}
 const video=$('vid'),frames=[document.createElement('canvas'),document.createElement('canvas')]
@@ -724,6 +734,8 @@ $('start').onclick=async()=>{
   if(s!==session)return
   const track=media.getVideoTracks()[0]
   cameraTools.start(track)
+  $('bagPrompt').hidden=!!current()
+  if(current())showBag(d.active,'open','Bag open','Continue scanning packages')
   $('live').hidden=false;$('live').textContent='Scanning · QR and Data Matrix'
   message('Show the whole code anywhere in view. Checking the active list.')
   resumeCamera()
