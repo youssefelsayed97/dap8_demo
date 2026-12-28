@@ -116,8 +116,8 @@ let blocked=false,shift=0,rackVersion=-1,racks=[],previous=[],refreshPending=fal
 const outbox=new ScanOutbox()
 $('queueRetry').onclick=()=>{sync();outbox.flush().catch(()=>{})}
 $('queueText').onclick=()=>{outbox.notice='';outbox.paint()}
-window.addEventListener('offline',()=>{online=false;outbox.paint()})
-window.addEventListener('online',()=>{outbox.kick(0);sync()})
+window.addEventListener('offline',()=>{online=false;outbox.paint();connectionBadge()})
+window.addEventListener('online',()=>{outbox.kick(0);if(!document.hidden)subscribe();sync()})
 function sendPackages(labels,digests,rack,sid){
  return api('rack_multi',{expected:sid,token:String(counts.batch),codes:[operator,rack,...digests.map((v,i)=>v+':'+labels[i].slice(2).slice(-4)+':'+labels[i])]})
 }
@@ -147,7 +147,6 @@ const shelvesReady=(async()=>{
  }catch{$('mapNote').hidden=false}
 })()
 const current=()=>racks.find(r=>r.id===d.active&&r.mine)
-const rackRequest=(op,target,token,trackingId)=>api(op,{codes:trackingId?[operator,target,trackingId.slice(2).slice(-4),trackingId]:target?[operator,target]:[operator],expected:shift,token})
 function message(t,good=false){$('msg').textContent=t;$('msg').className=good?'good':''}
 function rackLine(name,state,detail){
  const row=document.createElement('div'),label=document.createElement('div'),title=document.createElement('b'),info=document.createElement('small'),badge=document.createElement('span')
@@ -162,8 +161,8 @@ function drawPrevious(){
  zone.hidden=!entries.length
  $('previousRows').replaceChildren(...entries.map(m=>{
   const time=new Date(m.time).toLocaleString('en-GB',{timeZone:'Europe/Vienna',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})
-  const line=rackLine((unlocked?m.id:'AT••••'+m.suffix)+' · '+m.rack,racks.find(r=>r.id===m.rack)?.state||'Not Searched','Last scan · '+time)
-  const state=racks.find(r=>r.id===m.rack)?.state
+  const state=racks.find(r=>r.id===m.rack)?.state||'Not Searched'
+  const line=rackLine((unlocked?m.id:'AT••••'+m.suffix)+' · '+m.rack,state,'Last scan · '+time)
   if(state==='Recheck Required'){line.classList.add('urgentRow');line.lastChild.classList.add('urgent')}
   if(unlocked&&state==='Searched'){
    const btn=document.createElement('button');btn.className='askAgain';btn.textContent='Request Recheck';btn.onclick=()=>requestRecheck(m,btn);line.append(btn)
@@ -265,7 +264,7 @@ async function changeRack(target){
   const rackShift=shift
   if(!await outbox.beforeChange(target)){hideBag();held='';return}
   if(old!==d.active||rackShift!==shift)return
-  const r=await rackRequest(target?'rack_open':'rack_end',id)
+  const r=await api(target?'rack_open':'rack_end',{codes:[operator,id],expected:shift})
   rackVersion=Math.max(rackVersion,r.rack_version)
   const prior=r.prior?r.prior+' · '+(r.completed?'Searched':'Not Searched'):''
   if(r.shift_id!==shift)return
@@ -708,8 +707,8 @@ async function groupFrame(hits){
  multiFrame=[]
  for(const hit of hits){
   const rack=rackName(hit.text),codes=[...new Set(trackingIDs(hit.text))]
-  if(rack){locations.add(rack);multiFrame.push({...hit,rack})}
-  else if(codes.length===1){ids.add(codes[0]);multiFrame.push({...hit,id:codes[0]})}
+  if(rack){locations.add(rack);multiFrame.push({points:hit.points,rack})}
+  else if(codes.length===1){ids.add(codes[0]);multiFrame.push({points:hit.points,id:codes[0]})}
  }
  const rack=[...locations][0],live=$('live')
  if(ids.size||locations.size>1)hideBag()
@@ -800,7 +799,7 @@ async function poll(s){
   if(v===held)return
   held=v
   await scan(v,true)
- }catch(e){message('Scan interrupted. Move the code into view and try again.')}
+ }catch{message('Scan interrupted. Move the code into view and try again.')}
  finally{
   if(s===session){
    // Time spent decoding and checking the list counts toward this interval.
@@ -847,7 +846,7 @@ $('start').onclick=async()=>{
   $('live').hidden=false;$('live').textContent='Scanning · QR and Data Matrix'
   message('Show the whole code anywhere in view. Checking the active list.')
   resumeCamera()
- }catch(e){if(s===session){stop();message('Camera unavailable. Allow camera access or use the scanner field.')}}
+ }catch{if(s===session){stop();message('Camera unavailable. Allow camera access or use the scanner field.')}}
 }
 video.onclick=resumeCamera;video.onplaying=()=>{stalledSince=0}
 

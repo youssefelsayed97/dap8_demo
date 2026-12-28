@@ -86,7 +86,6 @@ function connectionBadge(){
  $('syncState').textContent=online?'Live':'Offline'
  $('syncState').classList.toggle('offline',!online)
 }
-window.addEventListener('offline',()=>{online=false;connectionBadge()})
 $('helpToggle').onclick=()=>{
  $('helpText').hidden=!$('helpText').hidden
  $('helpToggle').setAttribute('aria-expanded',String(!$('helpText').hidden))
@@ -365,7 +364,7 @@ async function refreshScans(background=false){
   if(!items)return
   const {scans,total}=data
   $('scanNote').textContent=(total?total+' package / rack records · Last scan in Vienna time.':'No matching scans.')
-  resultBox.replaceChildren(...scans.map(([id,end,rack,time,found])=>{
+  resultBox.replaceChildren(...scans.map(([id,,rack,time,found])=>{
    const label=id||(q&&!/^\d{4}$/.test(q)?(q.startsWith('AT')?q:'AT'+q):'Full ID unavailable')
    return rackLine(label,found===true?'Found':found===false?'Missing':'Not listed',rack+' · '+scanClock.format(new Date(time)))
   }))
@@ -388,7 +387,6 @@ scanQuery.oninput=()=>{
 setInterval(()=>{if(unlocked&&!document.hidden){connectionBadge();refreshScans(true)}},6000)
 window.addEventListener('hashchange',supervisorRoute)
 supervisorRoute()
-window.addEventListener('online',connect)
 document.addEventListener('visibilitychange',connect)
 window.addEventListener('pageshow',connect)
 setInterval(()=>{if(!document.hidden){subscribe();if(!subscribed||Date.now()-lastSync>15000){lastSync=Date.now();sync()}}},3500)

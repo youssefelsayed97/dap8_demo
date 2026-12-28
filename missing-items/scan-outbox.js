@@ -94,13 +94,13 @@ class ScanOutbox {
   const version=this.revision,sid=shift
   const keys=await Promise.all(labels.map(id=>lookupToken(operator+':'+sid+':'+id)))
   if(!this.usable||sid!==shift||version!==this.revision||rack!==d.active)throw Error('List changed')
-  const rows=labels.map((id,i)=>({id,rack,digest:digests[i],shift:sid,key:crypto.randomUUID(),time:Date.now(),version,
+  const rows=labels.map((id,i)=>({id,rack,digest:digests[i],shift:sid,key:crypto.randomUUID(),time:Date.now(),
    state:this.index.has(keys[i])?(this.index.get(keys[i])?'known':'found'):'absent'}))
   await this.store(rows)
   if(shift!==sid){await this.remove(rows);throw Error('Shift changed')}
   const extra=new Set(digests.filter(k=>!d.scanned.has(k)))
   this.paint();this.kick()
-  return {...counts,shift_id:sid,rack_version:rackVersion,local:true,revision:version,
+  return {batch:counts.batch,shift_id:sid,local:true,revision:version,
    results:rows.map(x=>x.state),confirmed:rows[0].state==='known',matches:rows[0].state==='found',
    rack_total:(current()?.total||0)+extra.size}
  }
