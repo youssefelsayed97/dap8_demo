@@ -63,8 +63,14 @@ function sync(){
  syncing=(async()=>{
   do{
    refreshPending=false
-   try{updateCounts(await rackRequest('rack_board',null,scannerActive()?'active':undefined))}
-   catch{online=false;render();break}
+   try{
+    const row=await api('rack_board',{expected:shift,codes:[operator,'local-v1',outbox.usable?String(outbox.revision):'-1'],token:scannerActive()?'active':undefined})
+    const first=!shift
+    updateCounts(row)
+    if(first&&current()&&!row.local_index)refreshPending=true
+    await outbox.board(row)
+   }
+   catch{online=false;outbox.paint();render();break}
   }while(refreshPending)
  })().finally(()=>{syncing=null})
  return syncing
@@ -107,6 +113,21 @@ const operator=(()=>{
  return value
 })()
 let blocked=false,shift=0,rackVersion=-1,racks=[],previous=[],refreshPending=false
+const outbox=new ScanOutbox()
+$('queueRetry').onclick=()=>{sync();outbox.flush().catch(()=>{})}
+$('queueText').onclick=()=>{outbox.notice='';outbox.paint()}
+window.addEventListener('offline',()=>{online=false;outbox.paint()})
+window.addEventListener('online',()=>{outbox.kick(0);sync()})
+function sendPackages(labels,digests,rack,sid){
+ return api('rack_multi',{expected:sid,token:String(counts.batch),codes:[operator,rack,...digests.map((v,i)=>v+':'+labels[i].slice(2).slice(-4)+':'+labels[i])]})
+}
+async function matchPackages(labels,digests,rack,sid){
+ await outbox.restored
+ if(sid!==shift||rack!==d.active)throw Error('Scan rack again')
+ if(outbox.usable)return outbox.capture(labels,digests,rack)
+ const response=await sendPackages(labels,digests,rack,sid)
+ return {...response,confirmed:response.results[0]==='known',matches:response.results[0]==='found'}
+}
 const rackCodes=new Map()
 function rackName(value){
  const raw=String(value).trim().toUpperCase()
@@ -179,7 +200,7 @@ function render(){
  $('focusAlert').hidden=!todo.length
  $('focusAlert').textContent='Recheck required · '+todo.map(r=>r.id).join(', ')
  $('focusRack').textContent=b?b.id:'Scan a rack'
- $('focusTotal').textContent=b?b.total+' scanned':'Open a bag first'
+ $('focusTotal').textContent=b?b.total+' recorded':'Open a bag first'
  $('focusLeft').textContent=(counts.total-f)+' remaining'
  $('doneBanner').hidden=!complete()
  $('doneCount').textContent=f+' / '+counts.total+' packages found'
@@ -228,7 +249,7 @@ function showBag(id,state,title,hint){
 }
 async function changeRack(target){
  if(multiBusy||checking||saving||!shift||$('hit').open)return
- if(target&&complete())return
+ if(target&&complete()&&!outbox.outstanding.length)return
  if(target&&target===d.active&&current()){blocked=false;showBag(target,'open','Bag open','Continue scanning packages');return message(target+' · Continue scanning packages.')}
  if(multiPending.size){
   showBag(target||d.active,'review','Review matches','Check the packages below first')
@@ -241,6 +262,9 @@ async function changeRack(target){
  const cameraSession=session
  showBag(id,'checking',target?'Checking bag…':'Closing bag…','Please wait')
  try{
+  const rackShift=shift
+  if(!await outbox.beforeChange(target)){hideBag();held='';return}
+  if(old!==d.active||rackShift!==shift)return
   const r=await rackRequest(target?'rack_open':'rack_end',id)
   rackVersion=Math.max(rackVersion,r.rack_version)
   const prior=r.prior?r.prior+' · '+(r.completed?'Searched':'Not Searched'):''
@@ -276,7 +300,7 @@ async function changeRack(target){
   await sync()
  }finally{checking=false;$('finish').disabled=false;if(finger)$('code').focus()}
 }
-$('finish').onclick=()=>changeRack(null)
+$('finish').onclick=()=>inputChain.then(()=>changeRack(null))
 function audioProblem(){
  console.warn('Scan audio unavailable')
 }
@@ -402,7 +426,7 @@ if(complete())return
 signalActivity()
 if(!counts.total)return message('Waiting for supervisor to publish a list.')
 clearRed()
-let id=raw.trim().toUpperCase(),b=current();$('code').value=''
+let id=raw.trim().toUpperCase(),b=current()
 if(finger)$('code').focus()
 const matches=trackingIDs(id)
 if(!matches.length){
@@ -427,11 +451,11 @@ let status
 try{
  message('Checking '+id+'…')
  digest=await lookupToken(id)
- status=await rackRequest('rack_scan',b.id,digest,id)
+ status=await matchPackages([id],[digest],b.id,originalShift)
  if(originalShift!==shift)return
  d.scanned.add(digest);saveActivity()
  if(current()?.id===b.id)current().total=status.rack_total
- updateCounts(status)
+ if(!status.local)updateCounts(status)
  if(complete())return
  if(before!==counts.batch||d.active!==(b?.id||null)||status.batch!==counts.batch||status.revision<counts.revision){held='';return message('List changed. Please rescan.')}
  }catch(e){held='';sync();return message(e.message==='Scan rack again'||e.message==='Shift changed'?'Scan rack again before continuing.':'No result. Check connection and rescan.')}
@@ -449,20 +473,35 @@ async function resolve(ok){
  if(ok){
   saving=true;$('yes').disabled=$('no').disabled=true
   try{
-   const status=await api('confirm',{token:id,expected:counts.batch})
+   const batch=counts.batch,bag=d.active
+   await outbox.flush()
+   if(id!==pending||batch!==counts.batch||bag!==d.active)throw Error('List changed')
+   const status=await api('confirm',{token:id,expected:batch})
    updateCounts(status)
    if(pending!==id)return
   }catch{if(pending===id)$('info').textContent=id+' · Confirmation failed. Retry or close and rescan.';sync();return}
   finally{saving=false;$('yes').disabled=$('no').disabled=false}
  }
+ await outbox.reviewed(id)
  $('hit').close();$('stage').classList.remove('matched');message((ok?'Found · ':'Still Missing · ')+id,ok)
  if(ok){multiPending.delete(id);multiCache.set(id,{state:'known',revision:counts.revision});pendingRows()}
  else multiCache.delete(id)
  showTracking(id,ok?'known':'waiting');pending='';render();resumeCamera();if(finger)$('code').focus()
 }
 $('yes').onclick=()=>resolve(true);$('no').onclick=()=>resolve(false);$('hit').oncancel=e=>{e.preventDefault();resolve(false)}
-$('entry').onsubmit=e=>{e.preventDefault();if(audio?.state!=='running')unlockSound();scan($('code').value)}
-$('code').onkeydown=e=>{if(e.key==='Tab'&&finger&&e.target.value){e.preventDefault();scan(e.target.value)}}
+let inputChain=Promise.resolve(),inputDepth=0
+function keyboardScan(raw){
+ $('code').value=''
+ const sid=shift
+ inputDepth++
+ inputChain=inputChain.then(async()=>{
+  while((pending||saving||checking||multiBusy)&&sid===shift&&!$('finder').hidden)await new Promise(r=>setTimeout(r,35))
+  if(shift!==sid||$('finder').hidden){message('Scan again after reviewing the match.');return}
+  await scan(raw)
+ }).catch(()=>message('Read failed · scan again.')).finally(()=>inputDepth--)
+}
+$('entry').onsubmit=e=>{e.preventDefault();if(audio?.state!=='running')unlockSound();keyboardScan($('code').value)}
+$('code').onkeydown=e=>{if(e.key==='Tab'&&finger&&e.target.value){e.preventDefault();keyboardScan(e.target.value)}}
 let loop,stream,held='',misses=0,missingSince=0
 let retryAt=0,stalledSince=0,lastVideoTime=-1,restarts=0
 function stop(keepPreview=false){$('bagPrompt').hidden=true;hideBag();multiFrame=[];pen.clearRect(0,0,boxes.width,boxes.height);cameraTools.stop();wideDisabled=false;releaseWide();clearRed();$('retry').hidden=true;retryAt=stalledSince=0;lastVideoTime=-1;$('live').hidden=true;session++;clearTimeout(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;focusMode(false);$('vid').srcObject=null;reader=null;held='';misses=0;missingSince=0;if(keepPreview===true){$('vid').hidden=false;$('live').hidden=false;$('live').textContent='Restarting camera…';$('retry').hidden=false;return}$('vid').hidden=true;$('cameraText').textContent='Open camera';$('start').querySelector('svg').hidden=false}
@@ -609,6 +648,7 @@ function pendingRows(){
   skip.textContent='Still Missing';skip.className='skipMatch'
   skip.onclick=()=>{
    if(saving||multiBusy||checking)return
+   outbox.reviewed(id).catch(()=>message('Retry review.'))
    multiPending.delete(id);pendingRows();message('Still missing · '+id)
   }
   line.append(id+' · '+d.active,button,skip);list.append(line)
@@ -617,7 +657,10 @@ function pendingRows(){
    const rack=d.active,batch=counts.batch
    saving=true;button.disabled=true
    try{
+    await outbox.flush()
+    if(rack!==d.active||batch!==counts.batch||!multiPending.has(id))throw Error('List changed')
     const r=await api('confirm',{token:id,expected:batch})
+    await outbox.reviewed(id)
     if(r.revision===counts.revision+1&&r.found===counts.found+1){
      for(const row of multiCache.values())if(row.revision===counts.revision)row.revision=r.revision
     }
@@ -636,11 +679,12 @@ async function recordGroup(ids,rack){
  try{
   const digests=await Promise.all(ids.map(lookupToken))
   if(shift!==originalShift||d.active!==rack||counts.batch!==batch)return
-  const r=await api('rack_multi',{expected:shift,token:String(batch),codes:[operator,rack,...digests.map((v,i)=>v+':'+ids[i].slice(2).slice(-4)+':'+ids[i])]})
+  const r=await matchPackages(ids,digests,rack,originalShift)
   if(shift!==originalShift||d.active!==rack||r.shift_id!==shift)return
   digests.forEach(v=>d.scanned.add(v));saveActivity()
   if(current())current().total=r.rack_total
-  updateCounts(r);render()
+  if(!r.local)updateCounts(r)
+  render()
   if(complete()||r.revision!==counts.revision||r.batch!==batch)return
   let hit=false,miss=false
   ids.forEach((id,i)=>{
@@ -713,7 +757,7 @@ async function poll(s){
  const started=performance.now()
  let idle=0
  try{
-  if(document.hidden||cameraTools.paused||checking||$('hit').open){idle=150;stalledSince=0;return}
+  if(document.hidden||cameraTools.paused||checking||inputDepth||$('hit').open){idle=150;stalledSince=0;return}
   const now=Date.now()
   if(video.paused||video.readyState<2||video.currentTime===lastVideoTime){
    idle=video.paused?100:10
@@ -728,7 +772,7 @@ async function poll(s){
   stalledSince=0;lastVideoTime=video.currentTime;restarts=0
   const activeBag=d.active,version=multiEpoch
   const result=await wideFrame()
-  if(s!==session||cameraTools.paused||checking||document.hidden||$('hit').open||d.active!==activeBag)return
+  if(s!==session||cameraTools.paused||checking||inputDepth||document.hidden||$('hit').open||d.active!==activeBag)return
   if(version!==multiEpoch)return
   if(result?.some(x=>/^[A-F0-9-]{36}$/.test(multi?x.text:x))&&!rackCodes.size)await shelvesReady
   if(s!==session||version!==multiEpoch||activeBag!==d.active)return
