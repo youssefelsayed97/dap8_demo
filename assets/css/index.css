@@ -916,3 +916,46 @@ body #helpOverlay .help-heading{display:grid;grid-template-columns:minmax(0,1fr)
 
 /* Compact contextual repeat-search action */
 body .repeat-location-search{display:flex!important;align-items:center;justify-content:center;gap:7px;box-sizing:border-box;width:100%;min-height:36px;padding:8px 12px!important;margin:8px 0!important;border:1px solid #d6e8fa!important;border-radius:9px!important;background:#eaf4ff!important;color:#12304b!important;font-size:14px!important;font-weight:600;line-height:1.2;box-shadow:none!important}body .repeat-location-search[hidden],body .repeat-location-search svg[hidden]{display:none!important}.repeat-location-search svg{width:18px;height:18px;flex:none}
+
+
+/* Shelf QR focus mode: occupy the viewport, preserving the whole camera frame. */
+body.shelf-camera-active { overflow:hidden; }
+#scannerSection.shelf-camera-focus {
+  position:fixed; inset:0; z-index:2000; display:grid!important;
+  grid-template-rows:auto minmax(0,1fr) auto auto;
+  width:100%; height:100vh; height:100dvh;
+  min-width:0; min-height:0; max-width:none; max-height:none;
+  margin:0!important; border:0!important; border-radius:0!important;
+  padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;
+  overflow:hidden; background:#071522; color:#fff; gap:8px;
+}
+#scannerSection.shelf-camera-focus::backdrop { background:#071522; }
+#scannerSection.shelf-camera-focus .scanner-heading {
+  background:transparent; color:white; font-size:18px; padding:4px 8px; line-height:1.3;
+}
+#scannerSection.shelf-camera-focus #reader {
+  display:flex; align-items:center; justify-content:center;
+  width:100%!important; height:100%!important; min-height:0!important;
+  max-width:none!important; max-height:none!important;
+  margin:0; padding:0; border:0; border-radius:10px; background:#000; overflow:hidden;
+}
+#scannerSection.shelf-camera-focus #reader video {
+  display:block; width:100%!important; height:100%!important;
+  min-height:0!important; max-width:none!important; max-height:100%!important;
+  margin:0!important; object-fit:contain!important;
+}
+#scannerSection.shelf-camera-focus #scanMessage {
+  color:white; font-size:clamp(13px,3.8vw,17px); line-height:1.3;
+  margin:0; padding:3px 6px; min-height:0; overflow-wrap:anywhere;
+}
+#scannerSection.shelf-camera-focus #stopScanButton {
+  width:100%; max-width:540px; justify-self:center;
+  margin:0!important; min-height:44px; padding:10px 12px!important;
+  font-size:16px; line-height:1.2; border-radius:10px;
+}
+@media (max-height:460px) and (orientation:landscape) {
+  #scannerSection.shelf-camera-focus {gap:4px;}
+  #scannerSection.shelf-camera-focus .scanner-heading {font-size:14px;padding:1px 5px;}
+  #scannerSection.shelf-camera-focus #scanMessage {font-size:12px;padding:0;}
+  #scannerSection.shelf-camera-focus #stopScanButton {min-height:36px;padding:6px 10px!important;}
+}
