@@ -1051,6 +1051,22 @@ function findLocationFromQR(scannedValue) {
 // Keep the original HTML5 reader as a full-frame compatibility fallback.
 let shelfScan=null,shelfStopPromise=null;
 const shelfReader=document.getElementById("reader");
+function openShelfFocus(){
+    document.body.classList.add("shelf-camera-active");
+    scannerSection.classList.add("shelf-camera-focus");
+    scannerSection.style.display="grid";
+    try{
+        if(typeof scannerSection.showModal==="function"&&!scannerSection.open)scannerSection.showModal();
+        else scannerSection.setAttribute("open","");
+    }catch{scannerSection.setAttribute("open","");}
+}
+function closeShelfFocus(){
+    if(scannerSection.open&&typeof scannerSection.close==="function")scannerSection.close();
+    scannerSection.removeAttribute("open");
+    scannerSection.classList.remove("shelf-camera-focus");
+    document.body.classList.remove("shelf-camera-active");
+    scannerSection.style.display="none";
+}
 function closeShelfWorker(state){
     clearTimeout(state.timer);clearTimeout(state.deadline);
     state.worker?.terminate();state.worker=null;
@@ -1157,7 +1173,7 @@ async function startScanner(){
     }
     const state=shelfScan={worker:null,stream:null,video:null,canvas:document.createElement("canvas"),lastTime:-1,accepted:false};
     scannerRunning=true;scanButton.disabled=true;
-    scannerSection.style.display="block";
+    openShelfFocus();
     scanMessage.textContent="Starting camera...";
     try {
         const ready=await warmShelfWorker(state);
@@ -1202,7 +1218,7 @@ async function stopScanner(){
     const state=shelfScan;
     if(!state){
         if(shelfStopPromise)return shelfStopPromise;
-        scannerSection.style.display="none";scanButton.disabled=false;
+        closeShelfFocus();scanButton.disabled=false;
         return;
     }
     shelfScan=null;
@@ -1215,12 +1231,13 @@ async function stopScanner(){
         }
         html5QrCode=null;scannerRunning=false;
         shelfReader.replaceChildren();
-        scannerSection.style.display="none";scanButton.disabled=false;
+        closeShelfFocus();scanButton.disabled=false;
     })();
     try{await shelfStopPromise;}finally{shelfStopPromise=null;}
 }
 scanButton.addEventListener("click",startScanner);
 stopScanButton.addEventListener("click",stopScanner);
+scannerSection.addEventListener("cancel",event=>{event.preventDefault();void stopScanner();});
 window.addEventListener("pagehide",()=>{void stopScanner();});
 
 
