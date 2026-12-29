@@ -9,7 +9,7 @@
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://workshopbox.github.io/stem2.0/locations_data.js"></script>
 
-<link rel="stylesheet" href="assets/css/index.css?v=20261212-3">
+<link rel="stylesheet" href="assets/css/index.css?v=20261229-focus">
 
 <link rel="stylesheet" href="assets/css/bulk-print.css?v=20261212-1">
 <link rel="stylesheet" href="assets/css/qr-compact.css?v=20261212-1">
@@ -65,12 +65,12 @@
         Find Location
     </button>
 
-<div class="voice-switch-row"><div class="voice-switch" role="group" aria-label="Voice language"><button type="button" data-voice="en-US" aria-pressed="false">EN</button><button type="button" data-voice="de-DE" aria-pressed="true">DE</button></div><select id="language" hidden aria-label="Voice language"><option value="de-DE">German</option><option value="en-US">English</option></select></div><div class="primary-actions"><button id="micButton" class="mic" type="button"><svg class="action-symbol" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg><span class="mic-label">Start Speaking</span></button><button id="scanButton" class="scan-button" type="button"><svg class="action-symbol" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M4 12h16"/></svg><span>Scan QR</span></button></div>    <div id="scannerSection">
-        <div class="scanner-heading">📷 QR Scanner</div>
+<div class="voice-switch-row"><div class="voice-switch" role="group" aria-label="Voice language"><button type="button" data-voice="en-US" aria-pressed="false">EN</button><button type="button" data-voice="de-DE" aria-pressed="true">DE</button></div><select id="language" hidden aria-label="Voice language"><option value="de-DE">German</option><option value="en-US">English</option></select></div><div class="primary-actions"><button id="micButton" class="mic" type="button"><svg class="action-symbol" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg><span class="mic-label">Start Speaking</span></button><button id="scanButton" class="scan-button" type="button"><svg class="action-symbol" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M4 12h16"/></svg><span>Scan QR</span></button></div>    <dialog id="scannerSection" aria-labelledby="shelfFocusTitle" aria-describedby="scanMessage">
+        <div class="scanner-heading" id="shelfFocusTitle">📷 QR Scanner · Focus Mode</div>
         <div id="reader"></div>
-        <p id="scanMessage">Point your camera at a shelf QR code.</p>
-        <button id="stopScanButton" class="stop-button">Stop Camera</button>
-    </div>
+        <p id="scanMessage" role="status">Point your camera at a shelf QR code.</p>
+        <button id="stopScanButton" class="stop-button" type="button">✕ Close Camera</button>
+    </dialog>
 
     <div id="status"></div>
     <div id="suggestion"></div>
@@ -208,7 +208,7 @@
 
 <dialog id="bulkDialog"><div class="bulk-head"><h2>Bulk QR Printing</h2><button class="btn" id="bulkClose" type="button" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4L12 12M12 4L4 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="bulk-fields"><label>Label width (cm)<input id="bulkWidth" type="number" min="4.5" step="0.1" value="10"></label><label>Label height (cm)<input id="bulkHeight" type="number" min="2.5" step="0.1" value="3"></label><label>Paper size<select id="bulkPaper"><option>A4</option><option>A5</option><option value="LABEL">Label Printer (Custom Size)</option></select></label></div><p id="bulkSummary"></p><strong>Live preview</strong><div id="bulkPreview" class="bulk-preview"></div><p class="bulk-note">For roll labels, match the printer driver media size to the label dimensions. Print at 100% / actual size. Verify the printed dimensions and scan a test label before use.</p><p id="bulkError" role="alert"></p><div class="bulk-footer"><button class="btn" id="bulkPrint" type="button">Print labels</button></div></dialog>
 <script src="assets/js/bulk-print.js?v=20261212-1"></script>
-<script src="assets/js/index.js?v=20261229-1"></script>
+<script src="assets/js/index.js?v=20261229-focus"></script>
 <script src="assets/js/index-help.js?v=20261212-5"></script>
 <script src="assets/js/index-employee-login.js"></script><script src="assets/js/index-print.js"></script></body>
 </html>
