@@ -1047,144 +1047,181 @@ function findLocationFromQR(scannedValue) {
 // ========================================
 // 17. QR SCANNER
 // ========================================
-
-async function startScanner() {
-    if(employeeScanner || employeeBusy || scanButton.disabled || scannerRunning) return;
-    if (listening || voiceStarting) {
+// Full-frame QR detection using the Missing Items Finder's ZXing-WASM engine.
+// Keep the original HTML5 reader as a full-frame compatibility fallback.
+let shelfScan=null,shelfStopPromise=null;
+const shelfReader=document.getElementById("reader");
+function closeShelfWorker(state){
+    clearTimeout(state.timer);clearTimeout(state.deadline);
+    state.worker?.terminate();state.worker=null;
+    state.warmResolve?.(false);state.warmResolve=null;
+}
+function releaseShelfStream(state){
+    state.stream?.getTracks().forEach(track=>track.stop());
+    state.stream=null;
+    if(state.video){state.video.srcObject=null;state.video.remove();state.video=null;}
+    clearTimeout(state.timer);clearTimeout(state.deadline);
+}
+function warmShelfWorker(state){
+    if(!window.Worker||!window.DecompressionStream)return Promise.resolve(false);
+    return new Promise(resolve=>{
+        const finish=ok=>{
+            clearTimeout(state.deadline);state.warmResolve=null;resolve(ok);
+        };
+        state.warmResolve=finish;
+        try{
+            const worker=state.worker=new Worker("assets/js/shelf-qr-worker.js?v=20261229-1");
+            worker.onmessage=({data})=>finish(data?.ready===true);
+            worker.onerror=()=>finish(false);
+            state.deadline=setTimeout(()=>finish(false),5000);
+        }catch{finish(false);}
+    });
+}
+function acceptShelfCodes(state,codes){
+    if(shelfScan!==state||state.accepted)return false;
+    const locations=[...new Set(codes.filter(code=>typeof code==="string").map(findLocationFromQR).filter(Boolean))];
+    if(locations.length!==1){
+        if(locations.length>1)scanMessage.textContent="Show one shelf QR code at a time.";
+        else if(codes.length)scanMessage.textContent="Unknown QR code. Show a shelf QR code.";
+        else scanMessage.textContent="Show the whole shelf QR code anywhere in view.";
+        return false;
+    }
+    state.accepted=true;
+    const location=locations[0];
+    void (async()=>{
+        await stopScanner();
+        setSearchOrigin("scan");
+        showStatus("Scanned location: " + location);
+        showScannedColumn(location);
+    })();
+    return true;
+}
+function scheduleShelfFrame(state,ms=25){
+    clearTimeout(state.timer);
+    if(shelfScan===state)state.timer=setTimeout(()=>readShelfFrame(state),ms);
+}
+function readShelfFrame(state){
+    if(shelfScan!==state||!state.worker||state.accepted)return;
+    const video=state.video;
+    if(document.hidden||!video||video.readyState<2||video.paused||video.currentTime===state.lastTime){
+        if(!document.hidden&&video?.paused)video.play().catch(()=>{});
+        scheduleShelfFrame(state,100);return;
+    }
+    state.lastTime=video.currentTime;
+    try{
+        const scale=Math.min(1,1600/Math.max(video.videoWidth,video.videoHeight));
+        const w=Math.round(video.videoWidth*scale),h=Math.round(video.videoHeight*scale);
+        if(!w||!h){scheduleShelfFrame(state,100);return;}
+        const canvas=state.canvas;
+        if(canvas.width!==w)canvas.width=w;
+        if(canvas.height!==h)canvas.height=h;
+        const ctx=canvas.getContext("2d",{willReadFrequently:true});
+        ctx.drawImage(video,0,0,w,h);
+        const image=ctx.getImageData(0,0,w,h);
+        state.deadline=setTimeout(()=>startShelfFallback(state),4500);
+        state.worker.postMessage({image},[image.data.buffer]);
+    }catch{void startShelfFallback(state);}
+}
+async function startShelfFallback(state){
+    if(shelfScan!==state||state.fallback||state.accepted)return;
+    closeShelfWorker(state);releaseShelfStream(state);
+    scanMessage.textContent="Starting compatibility camera...";
+    try{
+        if(typeof Html5Qrcode==="undefined")throw new Error("QR reader could not load.");
+        const formats=typeof Html5QrcodeSupportedFormats!=="undefined"?Html5QrcodeSupportedFormats:null;
+        const reader=state.fallback=html5QrCode=new Html5Qrcode("reader",formats?{formatsToSupport:[formats.QR_CODE]}:undefined);
+        // No qrbox: scan the entire camera image, including edges.
+        state.fallbackStart=reader.start({facingMode:{ideal:"environment"}},{
+            fps:15,
+            videoConstraints:{facingMode:{ideal:"environment"},width:{ideal:1600},height:{ideal:900}}
+        },text=>acceptShelfCodes(state,[text]),()=>{});
+        await state.fallbackStart;
+        if(shelfScan===state)scanMessage.textContent="Show the whole shelf QR code anywhere in view.";
+    }catch(error){
+        if(shelfScan===state){
+            await stopScanner();
+            showError("Could not start camera: "+error.message+"\nPlease allow camera permission and try again.");
+        }
+    }
+}
+async function startScanner(){
+    if(employeeScanner||employeeBusy||qrActionBusy||scanButton.disabled||scannerRunning)return;
+    if(listening||voiceStarting){
         cancelVoiceSearch();
         showError("Microphone is closing. Tap Scan QR again when it has stopped.");
         return;
     }
-
-    hideError();
-    hideStatus();
-
-    if (typeof Html5Qrcode === "undefined") {
-        showError("QR Scanner library could not be loaded. Please refresh.");
-        return;
+    hideError();hideStatus();
+    if(!navigator.mediaDevices?.getUserMedia){
+        showError("Camera access requires HTTPS and a supported browser.");return;
     }
-
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showError("Camera access requires HTTPS and a supported browser.");
-        return;
-    }
-
-    scannerSection.style.display = "block";
-    scanMessage.textContent = "Starting camera...";
-
-    scanButton.disabled = true;
-
+    const state=shelfScan={worker:null,stream:null,video:null,canvas:document.createElement("canvas"),lastTime:-1,accepted:false};
+    scannerRunning=true;scanButton.disabled=true;
+    scannerSection.style.display="block";
+    scanMessage.textContent="Starting camera...";
     try {
-
-        html5QrCode = new Html5Qrcode("reader");
-
-        const cameras = await Html5Qrcode.getCameras();
-
-        if (!cameras || cameras.length === 0) {
-            throw new Error("No camera found.");
-        }
-
-        // Prefer the back camera on mobile devices
-        let cameraId = cameras[cameras.length - 1].id;
-
-        const backCamera = cameras.find(camera =>
-            /back|rear|environment/i.test(camera.label)
-        );
-
-        if (backCamera) {
-            cameraId = backCamera.id;
-        }
-
-        await html5QrCode.start(
-            cameraId,
-            {
-                fps: 10,
-                qrbox: {
-                    width: 250,
-                    height: 250
-                },
-                aspectRatio: 1
-            },
-
-            async decodedText => {
-
-                // Stop after the first successful scan
-                await stopScanner();
-
-                const location = findLocationFromQR(decodedText);
-
-                if (!location) {
-                    showError(
-                        "QR scanned, but its UUID was not found in LOCATIONS_DATA."
-                    );
-                    return;
-                }
-
-                setSearchOrigin("scan");
-                showStatus("Scanned location: " + location);
-
-                // Display all four levels of the same column
-                showScannedColumn(location);
-            },
-
-            () => {
-                // Ignore unsuccessful frame scans
+        const ready=await warmShelfWorker(state);
+        if(shelfScan!==state)return;
+        if(!ready){await startShelfFallback(state);return;}
+        const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1600},height:{ideal:900}},audio:false});
+        if(shelfScan!==state){stream.getTracks().forEach(track=>track.stop());return;}
+        state.stream=stream;
+        const video=state.video=document.createElement("video");
+        video.autoplay=true;video.muted=true;video.playsInline=true;
+        video.setAttribute("playsinline","");
+        shelfReader.replaceChildren(video);video.srcObject=stream;
+        const track=stream.getVideoTracks()[0];
+        try{
+            if(track.getCapabilities?.().focusMode?.includes("continuous"))
+                track.applyConstraints({advanced:[{focusMode:"continuous"}]}).catch(()=>{});
+        }catch{}
+        track.onended=()=>{
+            if(shelfScan===state&&!state.fallback){
+                void (async()=>{await stopScanner();showError("Camera disconnected. Tap Scan QR to try again.");})();
             }
-        );
-
-        scannerRunning = true;
-        scanMessage.textContent = "Point your camera at a shelf QR code.";
-
-    } catch (error) {
-
-        await stopScanner();
-
-        showError(
-            "Could not start camera: " + error.message +
-            "\nPlease allow camera permission and try again."
-        );
-
-    } finally {
-        scanButton.disabled = false;
-    }
-}
-
-
-async function stopScanner() {
-
-    if (html5QrCode && scannerRunning) {
-
-        try {
-            await html5QrCode.stop();
-            await html5QrCode.clear();
-        } catch (error) {
-            console.log("Scanner stop:", error);
-        }
-
-    } else if (html5QrCode) {
-
-        try {
-            await html5QrCode.clear();
-        } catch (error) {
-            console.log("Scanner clear:", error);
+        };
+        await video.play();
+        if(shelfScan!==state)return;
+        state.worker.onmessage=({data})=>{
+            clearTimeout(state.deadline);
+            if(shelfScan!==state||state.fallback)return;
+            if(!Array.isArray(data?.codes)){void startShelfFallback(state);return;}
+            if(!acceptShelfCodes(state,data.codes))scheduleShelfFrame(state,10);
+        };
+        state.worker.onerror=()=>{void startShelfFallback(state);};
+        scanMessage.textContent="Show the whole shelf QR code anywhere in view.";
+        scheduleShelfFrame(state,0);
+    }catch(error){
+        if(shelfScan===state){
+            await stopScanner();
+            showError("Could not start camera: "+error.message+"\nPlease allow camera permission and try again.");
         }
     }
-
-    html5QrCode = null;
-    scannerRunning = false;
-
-    scannerSection.style.display = "none";
-    scanButton.disabled = false;
 }
-
-
-// Scanner buttons
-
-scanButton.addEventListener("click", startScanner);
-
-stopScanButton.addEventListener("click", async () => {
-    await stopScanner();
-});
+async function stopScanner(){
+    const state=shelfScan;
+    if(!state){
+        if(shelfStopPromise)return shelfStopPromise;
+        scannerSection.style.display="none";scanButton.disabled=false;
+        return;
+    }
+    shelfScan=null;
+    closeShelfWorker(state);releaseShelfStream(state);
+    shelfStopPromise=(async()=>{
+        if(state.fallback){
+            try{await state.fallbackStart;}catch{}
+            try{if(state.fallback.isScanning)await state.fallback.stop();}catch{}
+            try{await state.fallback.clear();}catch{}
+        }
+        html5QrCode=null;scannerRunning=false;
+        shelfReader.replaceChildren();
+        scannerSection.style.display="none";scanButton.disabled=false;
+    })();
+    try{await shelfStopPromise;}finally{shelfStopPromise=null;}
+}
+scanButton.addEventListener("click",startScanner);
+stopScanButton.addEventListener("click",stopScanner);
+window.addEventListener("pagehide",()=>{void stopScanner();});
 
 
 // ========================================
